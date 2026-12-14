@@ -1,4 +1,4 @@
-# 火星餐館 Mars Diner — v0.8.1（Unity）
+# 火星餐館 Mars Diner — v0.9（Unity）
 
 早上種田、白天出艙探勘、晚上經營殖民地餐館的 2.5D 遊戲。玩法參考《潛水員戴夫》與《星露谷物語》，舞台換到火星。
 畫面是 **3D 場景＋2D 像素角色**：地層是往後擠出的 3D 方塊，洞穴是凹進去的立體隧道，有即時光影；太空人、甲殼蟲、客人、廚師都是站在 3D 世界裡的像素立牌。
@@ -36,7 +36,7 @@
 
 | 區域 | 位置 | 有什麼 |
 |---|---|---|
-| 農場 | 西南 | 你的家（每天早上從門口出發）、18×11 格農地、水箱、告示牌 |
+| 農場 | 西南 | 你的家（可以進去，每天早上在家裡醒來）、18×11 格農地、水箱、告示牌 |
 | 赤岩殖民地 | 北邊 | 指揮中心、火星餐館、工作坊、生物實驗室、種子攤、6 塊建地（蓋好的建築會出現在這裡）、所有 NPC |
 | 赤岩荒地 | 西北 | 可以採集的冰晶、火星菇、廢金屬（鐵／銅）、發光微生物，採完過 2～4 天會再長；冰池與岩塊 |
 | 地底氣閘 | 東南 | 走進去按 E 出發探勘（取代原本的「出發探勘」按鈕） |
@@ -45,6 +45,25 @@
   任務完成後要去找委託人回報才會拿到下一個任務（右上角的任務面板會寫要找誰）。
 - 種子商店改成在**殖民地的種子攤**按 E 打開。
 - 舊存檔可以直接讀：原本 10×6 的田會放到新農地的左下角。
+
+### 可以進去的房子（v0.9）
+
+建築放大成 1.5 倍，**走到門口往上走（或按 E）就會進去**，往下走出門口的地墊就出來。每天早上在**自己家裡的床邊**醒來。
+
+| 室內 | 有什麼 |
+|---|---|
+| 你的家 | 床、餐桌、書架、收納箱、地毯 |
+| 火星餐館 | 黑白格地板、圓桌、廚房（小鍋在這裡） |
+| 指揮中心 | 控制台、牆上大螢幕（按 E 看殖民地現況：天數、資金、聲望、建設、最深紀錄）；莉亞指揮官在這裡 |
+| 工作坊 | 工作台、工具架、木箱、探勘車；阿德在這裡 |
+| 生物實驗室 | 實驗桌、發光的培養槽；米拉博士在這裡 |
+
+室內房間放在地圖的右邊很遠的地方（`WorldMap` → `Interiors`），鏡頭進門後只會拍那個房間。
+
+**新增一間可以進去的房子**：
+1. 在 `Interiors` 底下複製一個 `Room_xxx`，拖到沒用到的地方（跟其他房間隔 60 格以上），改 `InteriorRoom` 的 `roomName`，用 Tile Palette 在它自己的 `Floor`／`Walls` 畫地板和牆。
+2. 戶外放好建築圖片後，複製一個 `Door_xxx`（`DoorLink`）放在門口，`target` 拖成房間裡的 `Entry`。
+3. 房間裡的 `Exit`（`DoorLink`）的 `target` 拖成門外的 `Outside_xxx` 點。
 
 ### 怎麼擴充世界（後期更新用）
 
@@ -60,6 +79,7 @@
 | 新增採集點 | 複製 `Forage_xxx`，改 `itemId`（ice、fungus、microbe、iron、copper…）、數量、幾天長回來，`spotId` 要唯一 |
 | 告示牌／可查看的東西 | 加 `InfoSign`，填標題和內容 |
 | 新地區名稱 | 新增物件加 `AreaZone`，填名稱和範圍 |
+| 新的房子／室內 | 見上面「可以進去的房子」 |
 | 新的互動物件 | 寫一個繼承 `Interactable` 的元件（實作 `Prompt` 和 `Interact`），掛到物件上就能按 E 互動 |
 | 新增地圖磚 | 48×48 PNG 放進 `Resources/World/Tiles`，執行 **Mars Diner → World → Rebuild Tiles and Palette**；檔名以 `cliff`、`ice`、`fence`、`wall` 開頭的會自動變成牆 |
 
@@ -183,6 +203,9 @@ Assets/MarsDiner/
     FarmArea.cs        可以耕作的範圍
     Interactable.cs    可以按 E 互動的物件的基底
     NpcActor.cs, SeedShopCounter.cs, WaterTank.cs, AirlockGate.cs, ForageSpot.cs, InfoSign.cs, BuildingSlot.cs
+    InteriorRoom.cs    室內房間（鏡頭範圍、名稱）
+    DoorLink.cs        門：按 E 或走進門口就傳送到另一邊（淡出淡入）
+    ColonyBoard.cs     指揮中心的殖民地現況大螢幕
     AreaZone.cs, PlayerSpawn.cs, WorldArt.cs
   Resources/World/     開放世界的圖（Tiles 地圖磚、Objects 建築物件、Chars 角色）與 WorldMap.prefab
   World/               地圖磚 Tile 資產與 MarsWorld 調色盤（編輯器自動產生）
@@ -206,6 +229,7 @@ Assets/MarsDiner/
 Tools/gen_art.py       重新產生全部佔位像素圖（需要 Pillow）
 Tools/gen_world_art.py 重新產生開放世界的佔位像素圖（會覆蓋重繪版，一般不用再跑）
 Tools/slice_world_sheet.py 把整張美術總表切成開放世界的個別圖
+Tools/gen_interior_art.py  產生室內的地板、牆壁、家具佔位圖
 ```
 
 > 編輯器腳本會把 Unity 的 **Script Changes While Playing** 設成「停止 Play 後才重新編譯」，避免遊戲進行中改程式造成狀態被清空。

@@ -1,0 +1,21 @@
+using System.Linq;
+
+namespace MarsDiner
+{
+    /// <summary>指揮中心的大螢幕：顯示殖民地現況（天數、資金、聲望、建築、主線章節）。</summary>
+    public class ColonyBoard : Interactable
+    {
+        public override string Prompt { get { return "查看殖民地現況"; } }
+
+        public override void Interact(WorldPhase world)
+        {
+            int built = GameState.Buildings.Count(b => GameState.Has(b.Id));
+            string chapter = Story.AllDone ? "主線已完成" : StoryData.ChapterNames[Story.Chapter];
+            string text = "<color=#ffd24a>赤岩殖民地　現況報告</color>\n" +
+                          "第 " + GameState.Day + " 個火星日　資金 $" + GameState.Money + "　聲望 ★" + GameState.Reputation + "\n" +
+                          "殖民地建設 " + built + " / " + GameState.Buildings.Length + "　出餐總數 " + Story.Stat("served") + "　最深紀錄 " + Story.Stat("maxdepth") + " 公尺\n" +
+                          "<color=#8a93a8>" + chapter + "</color>";
+            DialogueBox.Play(new[] { new Line { Text = text } }, null);
+        }
+    }
+}

@@ -244,6 +244,97 @@ namespace MarsDiner.EditorTools
             s.range = 1.3f;
         }
 
+        const float HouseScale = 1.5f;
+
+        static Transform Point(Transform parent, string name, float x, float y)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3(x, y, 0);
+            return go.transform;
+        }
+
+        /// <summary>放大的建築＋門（按 E 或往上走進去），門通往 room 的入口；房間出口通回門外。</summary>
+        static void House(string id, string label, string sprite, float x, float y, Vector2 footprint, Room room)
+        {
+            var b = Obj(objects, "House_" + id, sprite, x, y, footprint);
+            b.transform.localScale = new Vector3(HouseScale, HouseScale, 1);
+            var outside = Point(objects, "Outside_" + id, x, y - 0.9f);
+            var go = new GameObject("Door_" + id);
+            go.transform.SetParent(objects, false);
+            go.transform.position = new Vector3(x, y - 0.15f, 0);
+            var door = go.AddComponent<DoorLink>();
+            door.label = "進入" + label;
+            door.walkIn = new Vector2(0, 1);
+            door.range = 1.4f;
+            door.autoRadius = 1.0f;
+            door.target = room.entry;
+            room.exit.target = outside;
+        }
+
+        class Room
+        {
+            public Transform root, entry;
+            public DoorLink exit;
+            public Tilemap floor, walls;
+            public float ox, oy;
+            public GameObject Add(string name, string sprite, float fx, float fy, Vector2 footprint)
+            {
+                return Obj(root, name, sprite, ox + fx, oy + fy, footprint);
+            }
+        }
+
+        /// <summary>
+        /// 室內房間：w×h 格，地板在 1..w-2 × 1..h-3，上面兩排是牆面，左右與下面是深色牆，下方中間是出口。
+        /// 房間放在戶外地圖很遠的地方（x ≥ 100），鏡頭只會拍到所在的房間。
+        /// </summary>
+        static Room MakeRoom(Transform rootParent, string id, string name, float ox, float oy, int w, int h, string floorTile, string wallTile)
+        {
+            var r = new Room { ox = ox, oy = oy };
+            var go = new GameObject("Room_" + id);
+            go.transform.SetParent(rootParent, false);
+            go.transform.position = new Vector3(ox, oy, 0);
+            r.root = go.transform;
+            var ir = go.AddComponent<InteriorRoom>();
+            ir.roomName = name;
+            var g = new GameObject("Grid");
+            g.transform.SetParent(go.transform, false);
+            g.AddComponent<Grid>();
+            r.floor = ir.floor = MakeTilemap(g.transform, "Floor", -5000, false);
+            r.walls = ir.walls = MakeTilemap(g.transform, "Walls", -4600, true);
+            Fill(r.floor, 1, 1, w - 2, h - 3, floorTile);
+            Fill(r.walls, 1, h - 2, w - 2, h - 1, wallTile);
+            Fill(r.walls, 0, -1, 0, h - 1, "wall_dark");
+            Fill(r.walls, w - 1, -1, w - 1, h - 1, "wall_dark");
+            int gap = w / 2;
+            for (int x = 1; x < w - 1; x++) if (x != gap - 1 && x != gap) Put(r.walls, x, 0, "wall_dark");
+            Fill(r.floor, gap - 1, 0, gap, 0, floorTile);
+            Fill(r.walls, gap - 1, -1, gap, -1, "wall_dark");
+            Obj(r.root, "DoorMat", "Objects/door_mat", ox + gap, oy + 0.55f, Vector2.zero);
+            var ex = new GameObject("Exit");
+            ex.transform.SetParent(r.root, false);
+            ex.transform.position = new Vector3(ox + gap, oy + 0.55f, 0);
+            r.exit = ex.AddComponent<DoorLink>();
+            r.exit.label = "出去";
+            r.exit.walkIn = new Vector2(0, -1);
+            r.exit.range = 1.2f;
+            r.exit.autoRadius = 0.7f;
+            r.entry = Point(r.root, "Entry", ox + gap, oy + 1.7f);
+            return r;
+        }
+
+        static void RoomSign(Room r, string name, float fx, float fy, string title, string text, float range = 1.3f, float offY = -0.3f)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(r.root, false);
+            go.transform.position = new Vector3(r.ox + fx, r.oy + fy, 0);
+            var s = go.AddComponent<InfoSign>();
+            s.title = title;
+            s.text = text;
+            s.range = range;
+            s.interactOffset = new Vector2(0, offY);
+        }
+
         static void Npc(string id, float x, float y, int fromChapter = 1)
         {
             var go = Obj(npcs, "NPC_" + id, "Chars/npc_" + id + "_0", x, y, new Vector2(0.6f, 0.3f));
@@ -316,8 +407,8 @@ namespace MarsDiner.EditorTools
             Fill(ground, 44, 15, 52, 16, "path");
             Fill(ground, 51, 3, 52, 16, "path");
             Fill(ground, 51, 3, 62, 4, "path");
-            Fill(ground, 17, 18, 18, 22, "path");
-            Fill(ground, 17, 21, 31, 22, "path");
+            Fill(ground, 17, 18, 18, 24, "path");
+            Fill(ground, 17, 23, 34, 24, "path");
 
             // ---- 牆：地圖邊緣的懸崖
             Fill(walls, 0, 0, 1, H - 1, "cliff");
@@ -353,12 +444,27 @@ namespace MarsDiner.EditorTools
             farm.transform.position = new Vector3(9, 7, 0);
             farm.AddComponent<FarmArea>().size = new Vector2Int(18, 11);
 
-            Sign(objects, "Home", 30.5f, 18.2f, "你的家", "火星主廚的小屋。每天早上從這裡出門。\n門前就是農場，往東走是通往小鎮和氣閘的路。",
-                "Objects/home", new Vector2(2.7f, 1.4f), new Vector2(0, -0.4f));
+            // ---- 室內房間（放在地圖右邊很遠的地方）
+            var interiors = new GameObject("Interiors").transform;
+            interiors.SetParent(root.transform, false);
+
+            var home = MakeRoom(interiors, "home", "你的家", 100, 0, 10, 8, "floor_wood", "wall_cream");
+            home.Add("Bed", "Objects/bed", 2f, 3.4f, new Vector2(1.1f, 1.5f));
+            RoomSign(home, "BedSign", 2f, 3.4f, "你的床", "每天晚上打烊後回到這裡睡覺，早上從這裡出門。\n（存檔在每天早上自動進行）", 1.4f, -0.2f);
+            home.Add("Rug", "Objects/rug", 5f, 1.4f, Vector2.zero);
+            home.Add("Table", "Objects/table_wood", 6.5f, 3.2f, new Vector2(1.4f, 0.4f));
+            home.Add("Chair", "Objects/chair", 5.3f, 3.1f, new Vector2(0.5f, 0.3f));
+            home.Add("Chair", "Objects/chair", 7.7f, 3.1f, new Vector2(0.5f, 0.3f));
+            home.Add("Chest", "Objects/chest", 8.3f, 5.2f, new Vector2(1.1f, 0.5f));
+            home.Add("Shelf", "Objects/shelf", 5f, 5.3f, new Vector2(1.2f, 0.5f));
+            home.Add("Plant", "Objects/plant", 1.4f, 5.4f, new Vector2(0.5f, 0.4f));
+            home.Add("Window", "Objects/window", 3f, 6.2f, Vector2.zero);
+            home.Add("Window", "Objects/window", 7f, 6.2f, Vector2.zero);
             var spawn = new GameObject("PlayerSpawn");
             spawn.transform.SetParent(root.transform, false);
-            spawn.transform.position = new Vector3(30.5f, 16.6f, 0);
+            spawn.transform.position = new Vector3(100 + 3.6f, 3.0f, 0);   // 早上在家裡、床邊醒來
             spawn.AddComponent<PlayerSpawn>();
+            House("home", "你的家", "Objects/home", 30.5f, 18.2f, new Vector2(2.7f, 1.4f), home);
 
             var tank = Obj(objects, "WaterTank", "Objects/water_tank", 29.5f, 12f, new Vector2(1.2f, 0.7f));
             var wt = tank.AddComponent<WaterTank>();
@@ -368,14 +474,63 @@ namespace MarsDiner.EditorTools
                 Ui.Key("1") + " 鋤頭翻土、" + Ui.Key("3~6") + " 播種、" + Ui.Key("2") + " 澆水。\n作物當天有澆水、過夜才會長大；成熟後用任何工具都能收成。\n水壺沒水了，到圍欄東邊的水箱按 " + Ui.Key("E") + " 補水。");
 
             // ---- 殖民地小鎮
-            Sign(objects, "CommandCenter", 43.5f, 41f, "指揮中心", "赤岩殖民地的指揮中心。莉亞指揮官通常在門口。",
-                "Objects/command", new Vector2(3.3f, 1.4f), new Vector2(0, -0.4f));
-            Sign(objects, "Diner", 54.5f, 41f, "火星餐館", "你的餐館。每天探勘回來之後，晚上在這裡營業。",
-                "Objects/diner", new Vector2(4.8f, 1.6f), new Vector2(0, -0.4f));
-            Sign(objects, "Workshop", 64.5f, 41f, "工作坊", "工程師阿德的工作坊，到處都是零件。",
-                "Objects/workshop", new Vector2(3.3f, 1.4f), new Vector2(0, -0.4f));
-            Sign(objects, "Lab", 64.5f, 29.6f, "生物實驗室", "米拉博士的實驗室。窗邊的培養皿在發光。",
-                "Objects/lab", new Vector2(2.8f, 1.4f), new Vector2(0, -0.4f));
+            // 火星餐館
+            var diner = MakeRoom(interiors, "diner", "火星餐館", 160, 0, 16, 10, "floor_check", "wall_red");
+            diner.Add("NeonSign", "Objects/neon_sign", 8f, 8.6f, Vector2.zero);
+            diner.Add("Kitchen", "Objects/kitchen_counter", 8f, 6.1f, new Vector2(2.9f, 1.0f));
+            RoomSign(diner, "KitchenSign", 8f, 6.1f, "廚房", "晚上營業時，小鍋和你會在這裡做菜。\n菜色在探勘回來後的「備菜」畫面決定。", 1.6f);
+            float[] tx = { 3f, 6.5f, 10f, 13f };
+            for (int i = 0; i < tx.Length; i++)
+            {
+                float ty = i == 3 ? 4.6f : 3.2f;
+                diner.Add("Table", "Objects/diner_table", tx[i], ty, new Vector2(1.0f, 0.4f));
+                diner.Add("Stool", "Objects/stool", tx[i] - 1f, ty - 0.2f, new Vector2(0.45f, 0.3f));
+                diner.Add("Stool", "Objects/stool", tx[i] + 1f, ty - 0.2f, new Vector2(0.45f, 0.3f));
+            }
+            diner.Add("Jukebox", "Objects/jukebox", 14.3f, 6.3f, new Vector2(0.8f, 0.4f));
+            diner.Add("Plant", "Objects/plant", 1.5f, 6.4f, new Vector2(0.5f, 0.4f));
+            diner.Add("Plant", "Objects/plant", 4f, 6.4f, new Vector2(0.5f, 0.4f));
+
+            // 指揮中心
+            var cmd = MakeRoom(interiors, "command", "指揮中心", 220, 0, 12, 9, "floor_plate", "wall_metal");
+            cmd.Add("BigScreen", "Objects/big_screen", 6f, 6.9f, Vector2.zero);
+            var boardGo = new GameObject("ColonyBoard");
+            boardGo.transform.SetParent(cmd.root, false);
+            boardGo.transform.position = new Vector3(cmd.ox + 6f, cmd.oy + 6.4f, 0);
+            var board = boardGo.AddComponent<ColonyBoard>();
+            board.range = 2.0f;
+            cmd.Add("Console", "Objects/console", 2.8f, 4.6f, new Vector2(1.9f, 0.6f));
+            cmd.Add("Console", "Objects/console", 9.2f, 4.6f, new Vector2(1.9f, 0.6f));
+            cmd.Add("Plant", "Objects/plant", 1.4f, 6.4f, new Vector2(0.5f, 0.4f));
+            cmd.Add("Plant", "Objects/plant", 10.6f, 6.4f, new Vector2(0.5f, 0.4f));
+            cmd.Add("Crate", "Objects/crate", 10.2f, 1.4f, new Vector2(0.9f, 0.5f));
+
+            // 工作坊
+            var shop = MakeRoom(interiors, "workshop", "工作坊", 280, 0, 12, 9, "floor_concrete", "wall_wood");
+            shop.Add("ToolRack", "Objects/tool_rack", 6f, 7.0f, Vector2.zero);
+            shop.Add("Workbench", "Objects/workbench", 3.2f, 5.5f, new Vector2(1.9f, 0.5f));
+            shop.Add("Workbench", "Objects/workbench", 8.8f, 5.5f, new Vector2(1.9f, 0.5f));
+            shop.Add("Crate", "Objects/crate", 9.8f, 1.4f, new Vector2(0.9f, 0.5f));
+            shop.Add("Crate", "Objects/crate", 9.8f, 2.4f, new Vector2(0.9f, 0.5f));
+            shop.Add("Crate", "Objects/crate", 8.8f, 1.4f, new Vector2(0.9f, 0.5f));
+            shop.Add("Rover", "Objects/rover", 2.6f, 1.6f, new Vector2(1.8f, 0.6f));
+            RoomSign(shop, "BenchSign", 3.2f, 5.5f, "工作台", "阿德正在組裝新的採礦雷射零件。\n裝備升級在晚上的補給站進行。", 1.5f);
+
+            // 生物實驗室
+            var lab = MakeRoom(interiors, "lab", "生物實驗室", 340, 0, 12, 9, "floor_lab", "wall_white");
+            lab.Add("Bench", "Objects/lab_bench", 3.2f, 5.5f, new Vector2(1.9f, 0.5f));
+            lab.Add("Bench", "Objects/lab_bench", 8.8f, 5.5f, new Vector2(1.9f, 0.5f));
+            lab.Add("Tank", "Objects/specimen_tank", 1.5f, 5.7f, new Vector2(0.8f, 0.4f));
+            lab.Add("Tank", "Objects/specimen_tank", 10.5f, 5.7f, new Vector2(0.8f, 0.4f));
+            lab.Add("Tank", "Objects/specimen_tank", 10.5f, 2.4f, new Vector2(0.8f, 0.4f));
+            lab.Add("Shelf", "Objects/shelf", 6f, 6.3f, new Vector2(1.2f, 0.5f));
+            lab.Add("Plant", "Objects/plant", 1.4f, 1.4f, new Vector2(0.5f, 0.4f));
+            RoomSign(lab, "TankSign", 10.5f, 2.4f, "培養槽", "地底的發光微生物。\n仔細看，每一隻都用同樣的節奏閃爍。", 1.3f, -0.2f);
+
+            House("command", "指揮中心", "Objects/command", 42.5f, 41f, new Vector2(3.3f, 1.4f), cmd);
+            House("diner", "火星餐館", "Objects/diner", 53.5f, 41f, new Vector2(4.8f, 1.6f), diner);
+            House("workshop", "工作坊", "Objects/workshop", 64f, 41f, new Vector2(3.3f, 1.4f), shop);
+            House("lab", "生物實驗室", "Objects/lab", 64.5f, 27.8f, new Vector2(2.8f, 1.4f), lab);
             var stall = Obj(objects, "SeedStall", "Objects/seed_stall", 47.5f, 29.6f, new Vector2(2.2f, 1.0f));
             var ss = stall.AddComponent<SeedShopCounter>();
             ss.range = 1.6f;
@@ -395,15 +550,16 @@ namespace MarsDiner.EditorTools
                 b.interactOffset = new Vector2(0, -0.3f);
             }
             for (int i = 0; i < 6; i++) Obj(objects, "Lamp", "Objects/lamp", 38f + i * 6f, 37.2f, new Vector2(0.3f, 0.3f));
-            Obj(objects, "Solar", "Objects/solar", 39.5f, 46f, new Vector2(1.8f, 0.5f));
-            Obj(objects, "Solar", "Objects/solar", 42.5f, 46f, new Vector2(1.8f, 0.5f));
-            Obj(objects, "Dome", "Objects/dome", 61.5f, 45.5f, new Vector2(2.4f, 1.2f));
-            Obj(objects, "Dome", "Objects/dome", 66f, 45.5f, new Vector2(2.4f, 1.2f));
+            Obj(objects, "Solar", "Objects/solar", 38.8f, 46.4f, new Vector2(1.8f, 0.5f));
+            Obj(objects, "Solar", "Objects/solar", 47.2f, 46.4f, new Vector2(1.8f, 0.5f));
+            Obj(objects, "Dome", "Objects/dome", 59.2f, 46.2f, new Vector2(2.4f, 1.2f));
+            Obj(objects, "Dome", "Objects/dome", 67.6f, 46.2f, new Vector2(2.4f, 1.2f));
 
-            Npc("lia", 43.5f, 39.6f);
-            Npc("kettle", 56.6f, 39.6f);
-            Npc("ade", 62.2f, 39.6f);
-            Npc("mira", 61.5f, 30.2f);
+            // NPC：大家都在自己的地方（室內），葛雷第四章才來、站在廣場上
+            Npc("lia", 220 + 6f, 3.6f);
+            Npc("kettle", 160 + 5.6f, 5.4f);
+            Npc("ade", 280 + 6f, 4.2f);
+            Npc("mira", 340 + 6f, 4.0f);
             Npc("gray", 51f, 37.8f, 4);
 
             // ---- 地底氣閘（東南）

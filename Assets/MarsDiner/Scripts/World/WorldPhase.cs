@@ -41,6 +41,13 @@ namespace MarsDiner
         FarmArea[] farmAreas;
         Interactable[] interactables;
         AreaZone[] zones;
+        InteriorRoom[] rooms;
+        InteriorRoom room;          // 現在在哪個室內（null = 戶外）
+        Bounds outdoorBounds;
+        DoorLink[] doors;
+        float doorCooldown;
+        Image fade;
+        bool fading;
         Interactable focus;
         readonly Dictionary<Vector2Int, SpriteRenderer> crops = new Dictionary<Vector2Int, SpriteRenderer>();
         readonly Dictionary<Vector2Int, SpriteRenderer> sprinklerObjs = new Dictionary<Vector2Int, SpriteRenderer>();
@@ -88,10 +95,12 @@ namespace MarsDiner
             }
             map = Instantiate(prefab, transform).GetComponent<WorldMap>();
             map.name = "WorldMap";
-            bounds = map.WorldBounds();
+            bounds = outdoorBounds = map.WorldBounds();
             farmAreas = map.GetComponentsInChildren<FarmArea>(true);
             interactables = map.GetComponentsInChildren<Interactable>(true);
             zones = map.GetComponentsInChildren<AreaZone>(true);
+            rooms = map.GetComponentsInChildren<InteriorRoom>(true);
+            doors = map.GetComponentsInChildren<DoorLink>(true);
 
             // 地圖上的靜態圖片依 Y 排序（越下面越前面）；Tilemap 已經在編輯器設好 -5000 以下的順序
             foreach (var sr in map.GetComponentsInChildren<SpriteRenderer>(true)) WorldArt.Sort(sr);
@@ -104,6 +113,7 @@ namespace MarsDiner
             str.sortingOrder = -4900;
 
             BuildPlayer();
+            UpdateRoom();
 
             var cgo = new GameObject("Cursor");
             cgo.transform.SetParent(transform, false);
@@ -114,7 +124,7 @@ namespace MarsDiner
             foreach (var c in GameState.Farm.Keys.ToList()) RefreshTile(c);
             RefreshHotbar();
             SnapCamera(true);
-            ShowMsg("第 " + GameState.Day + " 個火星日・早上｜照顧農場、逛逛殖民地，準備好就到東南邊的氣閘出發探勘", 5f);
+            ShowMsg("第 " + GameState.Day + " 個火星日・早上｜出門照顧農場、逛逛殖民地，準備好就到東南邊的氣閘出發探勘", 5f);
         }
 
         void BuildPlayer()
@@ -179,8 +189,18 @@ namespace MarsDiner
             }
             else walkT = 0;
 
+            doorCooldown -= Time.deltaTime;
+            if (!fading && doorCooldown <= 0 && moveInput.sqrMagnitude > 0.01f)
+                foreach (var d in doors)
+                    if (d != null && d.Available && Vector2.Dot(moveInput, d.walkIn.normalized) > 0.7f && NearDoor(d))
+                    {
+                        UseDoor(d);
+                        break;
+                    }
+
             UpdateFocus();
             UpdateTarget();
+            if (fading) { UpdateUi(); return; }
             if (Keys.UsePressed && focus != null) focus.Interact(this);
             else
             {
@@ -396,6 +416,65 @@ namespace MarsDiner
             }
         }
 
+        // ================================================================ 門與室內
+
+        /// <summary>腳在門口的範圍內：左右 autoRadius、前後 0.75 格（被門框擋住時也算）。</summary>
+        bool NearDoor(DoorLink d)
+        {
+            var delta = Feet - d.Point;
+            return Mathf.Abs(delta.x) <= d.autoRadius && Mathf.Abs(delta.y) <= 0.75f;
+        }
+
+        /// <summary>穿過門：畫面淡出 → 傳送到另一邊 → 淡入。</summary>
+        public void UseDoor(DoorLink door)
+        {
+            if (fading || door == null || door.target == null) return;
+            StartCoroutine(DoorRoutine(door));
+        }
+
+        System.Collections.IEnumerator DoorRoutine(DoorLink door)
+        {
+            fading = true;
+            moveInput = Vector2.zero;
+            for (float t = 0; t < 1f; t += Time.unscaledDeltaTime / 0.15f) { SetFade(t); yield return null; }
+            SetFade(1f);
+            Vector2 to = door.target.position;
+            body.position = to;
+            player.transform.position = to;
+            facing = door.walkIn.y < 0 ? Vector2.down : (door.walkIn.y > 0 ? Vector2.up : facing);
+            UpdateRoom();
+            SnapCamera(true);
+            yield return null;
+            for (float t = 1f; t > 0; t -= Time.unscaledDeltaTime / 0.2f) { SetFade(t); yield return null; }
+            SetFade(0f);
+            doorCooldown = 0.5f;
+            fading = false;
+        }
+
+        void SetFade(float a)
+        {
+            if (fade == null) return;
+            fade.color = new Color(0.02f, 0.02f, 0.04f, Mathf.Clamp01(a));
+            fade.gameObject.SetActive(a > 0.001f);
+        }
+
+        /// <summary>依玩家位置判斷在哪個室內，切換鏡頭範圍與地區名稱。</summary>
+        void UpdateRoom()
+        {
+            var p = (Vector2)player.transform.position;
+            InteriorRoom now = null;
+            if (rooms != null) foreach (var r in rooms) if (r != null && r.isActiveAndEnabled && r.Contains(p)) { now = r; break; }
+            room = now;
+            bounds = room != null ? room.RoomBounds() : outdoorBounds;
+            if (room != null && areaName != room.roomName)
+            {
+                areaName = room.roomName;
+                areaLabel.text = areaName;
+                areaT = 1.8f;
+            }
+            else if (room == null) areaCheckT = 0;
+        }
+
         // ================================================================ 互動物件呼叫的動作
 
         public void RefillWater()
@@ -473,6 +552,11 @@ namespace MarsDiner
             hintLabel = Ui.Label(h.transform, "", 18, null, false);
 
             BuildShop();
+
+            fade = Ui.Image(canvas.transform, "ui_white", new Color(0, 0, 0, 0));
+            Ui.Stretch(fade.rectTransform);
+            fade.raycastTarget = false;
+            fade.gameObject.SetActive(false);
         }
 
         static string SlotIcon(string s)
@@ -518,7 +602,7 @@ namespace MarsDiner
 
             // 地區名稱
             areaCheckT -= Time.deltaTime;
-            if (areaCheckT <= 0 && zones != null && player != null)
+            if (areaCheckT <= 0 && zones != null && player != null && room == null)
             {
                 areaCheckT = 0.25f;
                 var z = zones.Where(q => q != null && q.isActiveAndEnabled && q.Contains(Feet)).OrderByDescending(q => q.priority).FirstOrDefault();
