@@ -1,0 +1,551 @@
+[
+{
+"f": "Chars/npc_ade_0.png",
+"x": 0,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Chars/npc_ade_1.png",
+"x": 70,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Chars/npc_gray_0.png",
+"x": 140,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Chars/npc_gray_1.png",
+"x": 210,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Chars/npc_kettle_0.png",
+"x": 280,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Chars/npc_kettle_1.png",
+"x": 350,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Chars/npc_lia_0.png",
+"x": 420,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Chars/npc_lia_1.png",
+"x": 490,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Chars/npc_mira_0.png",
+"x": 560,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Chars/npc_mira_1.png",
+"x": 630,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Chars/player_down_0.png",
+"x": 700,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Chars/player_down_1.png",
+"x": 770,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Chars/player_down_2.png",
+"x": 840,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Chars/player_side_0.png",
+"x": 910,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Chars/player_side_1.png",
+"x": 980,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Chars/player_side_2.png",
+"x": 1050,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Chars/player_up_0.png",
+"x": 1120,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Chars/player_up_1.png",
+"x": 1190,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Chars/player_up_2.png",
+"x": 1260,
+"y": 0,
+"w": 64,
+"h": 96,
+"ow": 16,
+"oh": 24
+},
+{
+"f": "Objects/airlock.png",
+"x": 0,
+"y": 102,
+"w": 256,
+"h": 192,
+"ow": 64,
+"oh": 48
+},
+{
+"f": "Objects/bld_expand.png",
+"x": 262,
+"y": 102,
+"w": 192,
+"h": 144,
+"ow": 48,
+"oh": 36
+},
+{
+"f": "Objects/bld_greenhouse.png",
+"x": 460,
+"y": 102,
+"w": 160,
+"h": 144,
+"ow": 40,
+"oh": 36
+},
+{
+"f": "Objects/bld_icemaker.png",
+"x": 626,
+"y": 102,
+"w": 144,
+"h": 144,
+"ow": 36,
+"oh": 36
+},
+{
+"f": "Objects/bld_o2plant.png",
+"x": 776,
+"y": 102,
+"w": 144,
+"h": 160,
+"ow": 36,
+"oh": 40
+},
+{
+"f": "Objects/bld_refinery.png",
+"x": 926,
+"y": 102,
+"w": 160,
+"h": 160,
+"ow": 40,
+"oh": 40
+},
+{
+"f": "Objects/bld_tower.png",
+"x": 1092,
+"y": 102,
+"w": 112,
+"h": 256,
+"ow": 28,
+"oh": 64
+},
+{
+"f": "Objects/boulder.png",
+"x": 1210,
+"y": 102,
+"w": 96,
+"h": 80,
+"ow": 24,
+"oh": 20
+},
+{
+"f": "Objects/command.png",
+"x": 0,
+"y": 364,
+"w": 224,
+"h": 192,
+"ow": 56,
+"oh": 48
+},
+{
+"f": "Objects/diner.png",
+"x": 230,
+"y": 364,
+"w": 320,
+"h": 224,
+"ow": 80,
+"oh": 56
+},
+{
+"f": "Objects/dome.png",
+"x": 556,
+"y": 364,
+"w": 160,
+"h": 128,
+"ow": 40,
+"oh": 32
+},
+{
+"f": "Objects/forage_empty.png",
+"x": 722,
+"y": 364,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Objects/forage_fungus.png",
+"x": 792,
+"y": 364,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Objects/forage_ice.png",
+"x": 862,
+"y": 364,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Objects/forage_microbe.png",
+"x": 932,
+"y": 364,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Objects/forage_scrap.png",
+"x": 1002,
+"y": 364,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Objects/home.png",
+"x": 1072,
+"y": 364,
+"w": 192,
+"h": 160,
+"ow": 48,
+"oh": 40
+},
+{
+"f": "Objects/lab.png",
+"x": 1270,
+"y": 364,
+"w": 192,
+"h": 176,
+"ow": 48,
+"oh": 44
+},
+{
+"f": "Objects/lamp.png",
+"x": 1468,
+"y": 364,
+"w": 32,
+"h": 112,
+"ow": 8,
+"oh": 28
+},
+{
+"f": "Objects/plot_empty.png",
+"x": 0,
+"y": 594,
+"w": 128,
+"h": 128,
+"ow": 32,
+"oh": 32
+},
+{
+"f": "Objects/rover.png",
+"x": 134,
+"y": 594,
+"w": 128,
+"h": 96,
+"ow": 32,
+"oh": 24
+},
+{
+"f": "Objects/seed_stall.png",
+"x": 268,
+"y": 594,
+"w": 160,
+"h": 144,
+"ow": 40,
+"oh": 36
+},
+{
+"f": "Objects/sign.png",
+"x": 434,
+"y": 594,
+"w": 48,
+"h": 64,
+"ow": 12,
+"oh": 16
+},
+{
+"f": "Objects/solar.png",
+"x": 488,
+"y": 594,
+"w": 128,
+"h": 80,
+"ow": 32,
+"oh": 20
+},
+{
+"f": "Objects/sprinkler.png",
+"x": 622,
+"y": 594,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Objects/talk_mark.png",
+"x": 692,
+"y": 594,
+"w": 32,
+"h": 48,
+"ow": 8,
+"oh": 12
+},
+{
+"f": "Objects/water_tank.png",
+"x": 730,
+"y": 594,
+"w": 96,
+"h": 112,
+"ow": 24,
+"oh": 28
+},
+{
+"f": "Objects/workshop.png",
+"x": 832,
+"y": 594,
+"w": 224,
+"h": 176,
+"ow": 56,
+"oh": 44
+},
+{
+"f": "Tiles/cliff.png",
+"x": 1062,
+"y": 594,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Tiles/crater.png",
+"x": 1132,
+"y": 594,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Tiles/farmland.png",
+"x": 1202,
+"y": 594,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Tiles/fence.png",
+"x": 1272,
+"y": 594,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Tiles/gravel.png",
+"x": 1342,
+"y": 594,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Tiles/ice.png",
+"x": 1412,
+"y": 594,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Tiles/metal.png",
+"x": 0,
+"y": 776,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Tiles/moss.png",
+"x": 70,
+"y": 776,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Tiles/path.png",
+"x": 140,
+"y": 776,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Tiles/pebbles.png",
+"x": 210,
+"y": 776,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Tiles/sand_0.png",
+"x": 280,
+"y": 776,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Tiles/sand_1.png",
+"x": 350,
+"y": 776,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Tiles/sand_2.png",
+"x": 420,
+"y": 776,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+},
+{
+"f": "Tiles/sand_3.png",
+"x": 490,
+"y": 776,
+"w": 64,
+"h": 64,
+"ow": 16,
+"oh": 16
+}
+]

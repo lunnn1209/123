@@ -10,7 +10,10 @@ namespace MarsDiner
 #endif
     public static class WorldArt
     {
+        /// <summary>世界的「像素格」：1 格 = 16 個遊戲像素（鏡頭對齊、舊 Art 貼圖用）。</summary>
         public const float PPU = 16f;
+        /// <summary>Resources/World 的圖：1 格 = 48 像素（3 倍解析度）。</summary>
+        public const float SpritePPU = 48f;
         static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
         static readonly Dictionary<string, Tile> tiles = new Dictionary<string, Tile>();
 
@@ -26,9 +29,9 @@ namespace MarsDiner
                 var tex = Resources.Load<Texture2D>("World/" + path);
                 if (tex != null)
                 {
-                    tex.filterMode = FilterMode.Point;
+                    tex.filterMode = FilterMode.Bilinear;
                     bool tile = path.StartsWith("Tiles/");
-                    s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), tile ? new Vector2(0.5f, 0.5f) : new Vector2(0.5f, 0f), PPU);
+                    s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), tile ? new Vector2(0.5f, 0.5f) : new Vector2(0.5f, 0f), SpritePPU);
                 }
             }
             sprites[path] = s;

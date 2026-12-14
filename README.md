@@ -1,4 +1,4 @@
-# 火星餐館 Mars Diner — v0.8（Unity）
+# 火星餐館 Mars Diner — v0.8.1（Unity）
 
 早上種田、白天出艙探勘、晚上經營殖民地餐館的 2.5D 遊戲。玩法參考《潛水員戴夫》與《星露谷物語》，舞台換到火星。
 畫面是 **3D 場景＋2D 像素角色**：地層是往後擠出的 3D 方塊，洞穴是凹進去的立體隧道，有即時光影；太空人、甲殼蟲、客人、廚師都是站在 3D 世界裡的像素立牌。
@@ -61,7 +61,7 @@
 | 告示牌／可查看的東西 | 加 `InfoSign`，填標題和內容 |
 | 新地區名稱 | 新增物件加 `AreaZone`，填名稱和範圍 |
 | 新的互動物件 | 寫一個繼承 `Interactable` 的元件（實作 `Prompt` 和 `Interact`），掛到物件上就能按 E 互動 |
-| 新增地圖磚 | 16×16 PNG 放進 `Resources/World/Tiles`，執行 **Mars Diner → World → Rebuild Tiles and Palette**；檔名以 `cliff`、`ice`、`fence`、`wall` 開頭的會自動變成牆 |
+| 新增地圖磚 | 48×48 PNG 放進 `Resources/World/Tiles`，執行 **Mars Diner → World → Rebuild Tiles and Palette**；檔名以 `cliff`、`ice`、`fence`、`wall` 開頭的會自動變成牆 |
 
 > **Rebuild Default World** 會用程式重新產生預設地圖，**覆蓋你所有的修改**（會先跳確認）。改過地圖之後就不要再按。
 > 目前 GitHub repo 沒有存 `.meta` 檔，所以你在編輯器改過的地圖不會跟著上傳。想把地圖也放進版本控制，要把整個 Unity 專案（含 `.meta`）放進 git。
@@ -204,7 +204,8 @@ Assets/MarsDiner/
   Resources/Art/       像素圖（Tools/gen_art.py 產生的佔位美術）
   Resources/Fonts/     俐方體 11 號（Cubic 11，SIL OFL 授權）
 Tools/gen_art.py       重新產生全部佔位像素圖（需要 Pillow）
-Tools/gen_world_art.py 重新產生開放世界的佔位像素圖
+Tools/gen_world_art.py 重新產生開放世界的佔位像素圖（會覆蓋重繪版，一般不用再跑）
+Tools/slice_world_sheet.py 把整張美術總表切成開放世界的個別圖
 ```
 
 > 編輯器腳本會把 Unity 的 **Script Changes While Playing** 設成「停止 Play 後才重新編譯」，避免遊戲進行中改程式造成狀態被清空。
@@ -216,6 +217,15 @@ Tools/gen_world_art.py 重新產生開放世界的佔位像素圖
 - 食譜、售價、升級價格、礦物售價、建築費用與效果、作物天數與種子價格、體力、水壺容量、背包容量、氧氣上限：`GameState.cs`
 - 重力、跳躍、噴射、雷射距離、方塊硬度、礦脈深度與機率、地圖大小、鏡頭距離：`DivePhase.cs`
 - 營業時間、烹飪時間、客人耐心與小費、餐館鏡頭角度：`NightPhase.cs`
+
+## 開放世界美術（v0.8.1）
+
+`Resources/World` 的圖已換成重繪版（原始總表在 `Tools/art_source/world_sheet.png`），解析度是 **1 格 = 48 像素**，平滑縮放顯示。
+對話提示「!」（`Objects/talk_mark`）保留原本的設計。
+
+**之後要換美術**：照同樣的排列畫一整張總表（排列見 `Tools/art_source/world_sheet_layout.json`，就是原本佔位圖的總表），
+存成 `Tools/art_source/world_sheet.png`，執行 `python Tools/slice_world_sheet.py`，會自動對位、去背、切成 61 張圖覆蓋。
+也可以直接替換單張 PNG（1 格 = 48 像素，建築／角色的支點在底部中央）。換完回 Unity 執行 **Mars Diner → World → Rebuild Tiles and Palette**。
 
 ## 換成正式美術
 

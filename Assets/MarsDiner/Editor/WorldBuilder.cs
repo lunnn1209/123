@@ -14,7 +14,7 @@ namespace MarsDiner.EditorTools
     ///   Edit World Map           打開世界地圖 Prefab 來編輯
     ///   Rebuild Default World    重新產生預設地圖（會覆蓋你的修改！）
     ///   Rebuild Tiles and Palette 重新產生 Tile 資產與調色盤（新增圖片後用）
-    /// 新增地圖磚：把 16×16 PNG 放進 Resources/World/Tiles，執行 Rebuild Tiles and Palette。
+    /// 新增地圖磚：把 48×48 PNG（1 格 = 48 像素）放進 Resources/World/Tiles，執行 Rebuild Tiles and Palette。
     /// 檔名以 cliff、ice、fence、wall 開頭的會自動變成「不能走」的牆。
     /// </summary>
 #if UNITY_6000_5_OR_NEWER
@@ -34,8 +34,9 @@ namespace MarsDiner.EditorTools
         {
             ti.textureType = TextureImporterType.Sprite;
             ti.spriteImportMode = SpriteImportMode.Single;
-            ti.spritePixelsPerUnit = 16;
-            ti.filterMode = FilterMode.Point;
+            // v0.8.1 起開放世界的圖是 3 倍解析度（1 格 = 48 像素），用平滑縮放顯示細節
+            ti.spritePixelsPerUnit = WorldArt.SpritePPU;
+            ti.filterMode = FilterMode.Bilinear;
             ti.mipmapEnabled = false;
             ti.textureCompression = TextureImporterCompression.Uncompressed;
             ti.alphaIsTransparency = true;
@@ -54,7 +55,7 @@ namespace MarsDiner.EditorTools
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 var ti = AssetImporter.GetAtPath(path) as TextureImporter;
                 if (ti == null) continue;
-                if (ti.textureType != TextureImporterType.Sprite || Math.Abs(ti.spritePixelsPerUnit - 16) > 0.01f)
+                if (ti.textureType != TextureImporterType.Sprite || Math.Abs(ti.spritePixelsPerUnit - WorldArt.SpritePPU) > 0.01f)
                 {
                     ApplySpriteSettings(ti, path);
                     ti.SaveAndReimport();
