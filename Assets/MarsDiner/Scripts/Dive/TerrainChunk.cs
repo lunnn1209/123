@@ -116,7 +116,9 @@ namespace MarsDiner
             for (int i = 0; i < keys.Count; i++)
             {
                 mesh.SetTriangles(tris[keys[i]], i);
-                mats[i] = Art.Lit(keys[i], false, true);
+                // 稀土結晶會發光
+                if (keys[i] == "ore_rare") Art.Tex("ore_rare", true);
+                mats[i] = keys[i] == "ore_rare" ? Art.Glow("ore_rare", Color.white, 1.5f, false) : Art.Lit(keys[i], false, true);
             }
             mesh.RecalculateBounds();
             mr.sharedMaterials = mats;

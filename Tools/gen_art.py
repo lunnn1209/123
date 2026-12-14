@@ -598,3 +598,45 @@ for i, (seed, base_y, col, rough) in enumerate([(1, 140, "#d58a5e", 4), (2, 160,
     save(layer, f"mesa_{i}")
 
 print("unity extras done")
+
+
+# ================================================================== v0.4：更多礦物（礦脈方塊＋背包圖示）
+def ore_tile(name, base, light, dark, chunks, glow=False):
+    img = speckled(base, light, dark, sum(map(ord, name)), 4, 6, 0)
+    d = ImageDraw.Draw(img)
+    r = random.Random(len(name) * 31)
+    spots = [(3, 3), (10, 4), (5, 10), (11, 11), (7, 7)]
+    for (x, y) in spots[: 4 + (1 if glow else 0)]:
+        x += r.randint(-1, 1); y += r.randint(-1, 1)
+        c0, c1, c2 = chunks
+        d.rectangle([x, y, x + 2, y + 2], fill=c1)
+        d.point((x, y), fill=c0); d.point((x + 1, y), fill=c0)
+        d.point((x + 2, y + 2), fill=c2)
+        if glow:
+            d.point((x + 1, y - 1), fill=c0); d.point((x - 1, y + 1), fill=c0)
+    save(img, name)
+
+
+ROCKB = (ROCK, ROCK_L, ROCK_D)
+ore_tile("ore_copper", SOIL, SOIL_L, SOIL_D, (hx("#ffc48a"), hx("#d9733a"), hx("#3fae8c")))
+ore_tile("ore_titanium", *ROCKB, (hx("#ffffff"), hx("#d6e2f2"), hx("#7f8ba3")))
+ore_tile("ore_gold", *ROCKB, (hx("#fff4b0"), hx("#ffcc33"), hx("#b07a12")))
+ore_tile("ore_rare", hx("#4a2a4a"), hx("#5e3560"), hx("#341c36"), (hx("#ffe0ff"), hx("#d68cff"), hx("#7a3fb0")), glow=True)
+
+
+def icon(name, light, mid, dark):
+    img = Image.new("RGBA", (12, 10), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    K = hx("#1a1c24")
+    d.polygon([(2, 8), (1, 5), (3, 2), (6, 1), (9, 2), (11, 5), (10, 8)], fill=mid, outline=K)
+    d.polygon([(3, 3), (6, 2), (7, 4), (4, 5)], fill=light)
+    d.line([(4, 7), (9, 7)], fill=dark)
+    save(img, name)
+
+
+icon("icon_iron", hx("#eef4ff"), hx("#9fb3d6"), hx("#5d6c8e"))
+icon("icon_copper", hx("#ffc48a"), hx("#d9733a"), hx("#7a3a14"))
+icon("icon_titanium", hx("#ffffff"), hx("#d6e2f2"), hx("#7f8ba3"))
+icon("icon_gold", hx("#fff4b0"), hx("#ffcc33"), hx("#b07a12"))
+icon("icon_rare", hx("#ffe0ff"), hx("#d68cff"), hx("#7a3fb0"))
+print("v0.4 minerals done")

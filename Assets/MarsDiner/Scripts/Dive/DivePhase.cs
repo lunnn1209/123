@@ -11,13 +11,17 @@ namespace MarsDiner
     /// 遊戲邏輯是 2D 格子物理（座標：x 往右、y 往下，1 格 = 1 單位），畫面才轉成 3D（世界 y = -格子 y）。
     /// Demo = true 時當作標題畫面背景（不能操作，只顯示地表與標題面板）。
     /// </summary>
+#if UNITY_6000_5_OR_NEWER
+    // 靜態資料都是唯讀或在標題畫面手動重設，不需要 Unity 6.5+ 的自動清除
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public class DivePhase : MonoBehaviour
     {
         public const int COLS = 64;
         public const int ROWS = 90;
         public const int SURF = 6;
         public const int METERS_PER_TILE = 2;
-        public const byte EMPTY = 0, SOIL = 1, ROCK = 2, ORE = 3, ICE = 4, BEDROCK = 5;
+        public const byte EMPTY = 0, SOIL = 1, ROCK = 2, ORE = 3, ICE = 4, BEDROCK = 5, COPPER = 6, TITANIUM = 7, GOLD = 8, RARE = 9;
         const int AIRLOCK_LEFT = 1, AIRLOCK_RIGHT = 9;
 
         // 火星重力低：跳得高、落得慢（數值與 Godot 版相同，換算成 1 格 = 1 單位）
@@ -26,7 +30,16 @@ namespace MarsDiner
         const float ZC = 0.2f; // 角色站的深度（在隧道裡）
         static readonly Vector2 P_SIZE = new Vector2(0.625f, 1.125f);
         static readonly Vector2 CR_SIZE = new Vector2(0.75f, 0.5f);
-        static readonly Dictionary<byte, float> HARDNESS = new Dictionary<byte, float> { { SOIL, 0.55f }, { ROCK, 1.7f }, { ORE, 1.3f }, { ICE, 0.8f } };
+        static readonly Dictionary<byte, float> HARDNESS = new Dictionary<byte, float>
+        {
+            { SOIL, 0.55f }, { ROCK, 1.7f }, { ORE, 1.3f }, { ICE, 0.8f },
+            { COPPER, 1.1f }, { TITANIUM, 2.4f }, { GOLD, 2.0f }, { RARE, 3.0f },
+        };
+        /// <summary>挖掉方塊會得到的東西（ORE = 鐵礦）。</summary>
+        static readonly Dictionary<byte, string> DROPS = new Dictionary<byte, string>
+        {
+            { ORE, "iron" }, { ICE, "ice" }, { COPPER, "copper" }, { TITANIUM, "titanium" }, { GOLD, "gold" }, { RARE, "rare" },
+        };
 
         public bool Demo;
         public Action OnStartGame;
@@ -97,11 +110,12 @@ namespace MarsDiner
             BuildChunks();
             BuildBackdrop();
             BuildHabitat();
+            BuildColony();
 
             oxygen = GameState.MaxOxygen;
             pPos = new Vector2(4f, SURF - P_SIZE.y - 0.01f);
             player = Art.SpriteQuad("astro_idle", world);
-            headlamp = Art.PointLight(player.transform, new Vector3(0, 0.9f, -0.6f), GameState.Hex("#ffe9c8"), 7f, 0f, true);
+            headlamp = Art.PointLight(player.transform, new Vector3(0, 0.9f, -0.6f), GameState.Hex("#ffe9c8"), 7f, 0f, false);
             jetFlame = new GameObject("jet");
             jetFlame.transform.SetParent(player.transform, false);
             var flame = Art.SpriteQuad("ui_white", jetFlame.transform, false);
@@ -162,6 +176,10 @@ namespace MarsDiner
                 case ROCK: return "rock_" + (h % 3);
                 case ORE: return "ore";
                 case ICE: return "ice";
+                case COPPER: return "ore_copper";
+                case TITANIUM: return "ore_titanium";
+                case GOLD: return "ore_gold";
+                case RARE: return "ore_rare";
                 default: return y == SURF ? "metal" : "bedrock";
             }
         }
@@ -193,7 +211,12 @@ namespace MarsDiner
                         {
                             t = Rand() < 0.1f + d * 0.75f ? ROCK : SOIL;
                             float r = Rand();
-                            if (y > SURF + 6 && r < 0.035f + d * 0.04f) t = ORE;
+                            // 礦脈依深度分層：淺層銅、鐵；中層鈦；深層金；最深處稀土結晶
+                            if (y > SURF + 6 && d > 0.75f && r < 0.008f) t = RARE;
+                            else if (y > SURF + 6 && d > 0.6f && r < 0.024f) t = GOLD;
+                            else if (y > SURF + 6 && d > 0.4f && r < 0.05f) t = TITANIUM;
+                            else if (y > SURF + 4 && d < 0.7f && r < 0.08f) t = COPPER;
+                            else if (y > SURF + 4 && r < 0.115f + d * 0.04f) t = ORE;
                             else if (d < 0.6f && y > SURF + 2 && r > 0.95f) t = ICE;
                         }
                     }
@@ -320,6 +343,79 @@ namespace MarsDiner
                 var panel = Art.Box(h, new Vector3(8.9f + i * 1.1f, 0.9f, 0.3f), new Vector3(0.9f, 0.05f, 1.2f), Art.Solid(GameState.Hex("#2f4f9a"), 0.8f, 0.3f), "solar");
                 panel.transform.localRotation = Quaternion.Euler(-35, 0, 0);
                 Art.Box(h, new Vector3(8.9f + i * 1.1f, 0.4f, 0.3f), new Vector3(0.08f, 0.8f, 0.08f), gray, "pole");
+            }
+        }
+
+        /// <summary>
+        /// 地表後方的平原與殖民地建築（補給站蓋好的才會出現；沒蓋的顯示成空建地）。
+        /// 建築都是 3D 幾何體，放在地形後面，形成 2.5D 的景深。
+        /// </summary>
+        void BuildColony()
+        {
+            var col = new GameObject("colony").transform;
+            col.SetParent(world, false);
+            Art.Box(col, new Vector3(COLS / 2f, -SURF - 0.5f, TerrainChunk.BACK + 7f), new Vector3(COLS + 60f, 1f, 14f),
+                Art.Solid(GameState.Hex("#b5653c"), 0.1f), "plain");
+            string[] order = { "greenhouse", "icemaker", "o2plant", "refinery", "expand", "tower" };
+            for (int i = 0; i < order.Length; i++)
+            {
+                var site = new GameObject("site_" + order[i]).transform;
+                site.SetParent(col, false);
+                site.localPosition = new Vector3(19f + i * 7f, -SURF, 6f);
+                if (GameState.Has(order[i])) BuildBuilding(order[i], site);
+                else Art.Box(site, new Vector3(0, 0.03f, 0), new Vector3(3.2f, 0.06f, 2.6f), Art.Solid(GameState.Hex("#7a3a24"), 0.05f), "empty_plot");
+            }
+        }
+
+        void BuildBuilding(string id, Transform s)
+        {
+            var white = Art.Solid(GameState.Hex("#e6e9f0"), 0.55f);
+            var gray = Art.Solid(GameState.Hex("#7c8394"), 0.45f, 0.5f);
+            var dark = Art.Solid(GameState.Hex("#2b2d36"), 0.3f);
+            switch (id)
+            {
+                case "greenhouse":
+                    Art.Box(s, new Vector3(0, 0.25f, 0), new Vector3(3.2f, 0.5f, 2.4f), white, "base");
+                    var dome = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    Destroy(dome.GetComponent<Collider>());
+                    dome.transform.SetParent(s, false);
+                    dome.transform.localPosition = new Vector3(0, 0.5f, 0);
+                    dome.transform.localScale = new Vector3(3f, 2.4f, 2.2f);
+                    dome.GetComponent<MeshRenderer>().sharedMaterial = Art.Solid(GameState.Hex("#8fe8b0"), 0.95f, 0.1f);
+                    Art.PointLight(s, new Vector3(0, 1.2f, -1.6f), GameState.Hex("#9dffb8"), 4f, 1.2f);
+                    break;
+                case "icemaker":
+                    Art.Box(s, new Vector3(0, 0.9f, 0), new Vector3(2.6f, 1.8f, 2.2f), gray, "body");
+                    Art.Box(s, new Vector3(0, 1.0f, -1.12f), new Vector3(1.4f, 0.6f, 0.05f), Art.Glow(null, GameState.Hex("#7fe6ff"), 2.2f, false), "window");
+                    Art.Cylinder(s, new Vector3(1.6f, 0.7f, 0), new Vector3(0.3f, 0.7f, 0.3f), white, "pipe");
+                    Art.Box(s, new Vector3(0, 2.05f, 0), new Vector3(0.6f, 0.5f, 0.6f), Art.Glow(null, GameState.Hex("#bff4ff"), 1.6f, false), "ice_block");
+                    break;
+                case "o2plant":
+                    for (int k = 0; k < 3; k++)
+                    {
+                        Art.Cylinder(s, new Vector3(-1.1f + k * 1.1f, 1.0f, 0), new Vector3(0.85f, 1.0f, 0.85f), white, "tank");
+                        Art.Cylinder(s, new Vector3(-1.1f + k * 1.1f, 1.3f, 0), new Vector3(0.9f, 0.08f, 0.9f), Art.Solid(GameState.Hex("#3f8fe0"), 0.4f), "ring");
+                    }
+                    Art.Box(s, new Vector3(0, 0.25f, 0), new Vector3(3.4f, 0.5f, 1.2f), gray, "base");
+                    break;
+                case "refinery":
+                    Art.Box(s, new Vector3(0, 0.8f, 0), new Vector3(3f, 1.6f, 2.4f), dark, "body");
+                    Art.Box(s, new Vector3(-0.6f, 0.9f, -1.22f), new Vector3(1.2f, 0.4f, 0.05f), Art.Glow(null, GameState.Hex("#ff8a3a"), 2.6f, false), "furnace");
+                    Art.Cylinder(s, new Vector3(1.0f, 2.2f, 0.3f), new Vector3(0.45f, 0.9f, 0.45f), gray, "chimney");
+                    break;
+                case "expand":
+                    Art.Box(s, new Vector3(0, 0.75f, 0), new Vector3(3.2f, 1.5f, 2.2f), Art.Solid(GameState.Hex("#c43a40"), 0.4f), "diner");
+                    Art.Box(s, new Vector3(0, 1.65f, -1.12f), new Vector3(2.8f, 0.12f, 0.05f), Art.Glow(null, GameState.Hex("#ff6a9a"), 3.5f, false), "neon");
+                    Art.Box(s, new Vector3(0, 0.7f, -1.12f), new Vector3(1.6f, 0.6f, 0.05f), Art.Glow(null, GameState.Hex("#ffe9a8"), 1.6f, false), "window");
+                    break;
+                case "tower":
+                    Art.Cylinder(s, new Vector3(0, 2.2f, 0), new Vector3(0.18f, 2.2f, 0.18f), gray, "mast");
+                    Art.Box(s, new Vector3(0, 0.2f, 0), new Vector3(1.4f, 0.4f, 1.4f), white, "base");
+                    var dish = Art.Cylinder(s, new Vector3(0.5f, 3.4f, -0.2f), new Vector3(1.4f, 0.06f, 1.4f), white, "dish");
+                    dish.transform.localRotation = Quaternion.Euler(-55f, 0, 25f);
+                    var tip = Art.Cylinder(s, new Vector3(0, 4.5f, 0), new Vector3(0.2f, 0.1f, 0.2f), Art.Glow(null, GameState.Hex("#ff4a3a"), 4f, false), "tip");
+                    tip.AddComponent<Blinker>();
+                    break;
             }
         }
 
@@ -510,8 +606,8 @@ namespace MarsDiner
                     grid[i] = EMPTY;
                     mineProgress.Remove(i);
                     MarkDirty(hitCell.x, hitCell.y);
-                    if (t == ORE) Give("ore", hitCell);
-                    else if (t == ICE) Give("ice", hitCell);
+                    string drop;
+                    if (DROPS.TryGetValue(t, out drop)) Give(drop, hitCell);
                 }
                 else mineProgress[i] = prog;
             }

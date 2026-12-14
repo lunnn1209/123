@@ -11,11 +11,15 @@ namespace MarsDiner
     /// 客人入座點餐 → 按廚房按鈕烹飪 → 菜放上出餐台 → 點客人出餐收錢。
     /// 客人等越久小費越少，等太久會生氣離開、扣聲望。
     /// </summary>
+#if UNITY_6000_5_OR_NEWER
+    // 靜態資料都是唯讀或在標題畫面手動重設，不需要 Unity 6.5+ 的自動清除
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public class NightPhase : MonoBehaviour
     {
         const float NIGHT_LENGTH = 80f, COOK_TIME = 1.6f;
         const int COUNTER_MAX = 3;
-        static readonly float[] TABLE_X = { -6f, 0f, 6f };
+        float[] TABLE_X; // 擴建後 4 張桌子
         const float TABLE_Z = 2.6f, WALK_Z = 0.6f, DOOR_X = 10.4f, SEAT_Y = 0.42f;
         static readonly float[] POT_X = { -2.6f, -1.2f, 0.2f };
         const float COUNTER_Z = -2.6f, COUNTER_TOP = 1.15f, PASS_X = 3.6f;
@@ -94,6 +98,7 @@ namespace MarsDiner
             GameManager.I.Sun.intensity = 0.15f;
             GameManager.I.SetAmbient(GameState.Hex("#3a3448"));
 
+            TABLE_X = GameState.Seats > 6 ? new[] { -7.2f, -2.4f, 2.4f, 7.2f } : new[] { -6f, 0f, 6f };
             world = new GameObject("Diner").transform;
             world.SetParent(transform, false);
             BuildRoom();
@@ -140,10 +145,10 @@ namespace MarsDiner
             Plane("shelves", new Vector3(8.2f, 3.5f, 5.94f), Vector3.zero, 4f, 1.8f, Art.Lit("shelves", false));
 
             // 霓虹招牌
-            Plane("sign_frame", new Vector3(0, 4.45f, 5.92f), Vector3.zero, 6.2f, 2.07f, Art.Lit("sign_frame"));
+            Plane("sign_frame", new Vector3(0, 4.0f, 5.92f), Vector3.zero, 6.2f, 2.07f, Art.Lit("sign_frame"));
             signGlow = new Material(Art.Glow("sign_glow", Color.white, 3.2f));
-            Plane("sign_glow", new Vector3(0, 4.45f, 5.9f), Vector3.zero, 6.2f, 2.07f, signGlow);
-            Art.PointLight(world, new Vector3(0, 4.0f, 4.8f), GameState.Hex("#ff6a9a"), 6f, 2.2f);
+            Plane("sign_glow", new Vector3(0, 4.0f, 5.9f), Vector3.zero, 6.2f, 2.07f, signGlow);
+            Art.PointLight(world, new Vector3(0, 3.6f, 4.8f), GameState.Hex("#ff6a9a"), 6f, 2.2f);
 
             // 門
             Art.Box(world, new Vector3(DOOR_X + 0.4f, 1.6f, 1.2f), new Vector3(0.2f, 3.2f, 1.8f), Art.Solid(GameState.Hex("#3a3f4c"), 0.4f, 0.5f), "door");
@@ -168,7 +173,7 @@ namespace MarsDiner
                 Art.Cylinder(world, new Vector3(tx, 5.9f, TABLE_Z), new Vector3(0.03f, 0.8f, 0.03f), steel, "cord");
                 Art.Cylinder(world, new Vector3(tx, 5.05f, TABLE_Z), new Vector3(0.7f, 0.12f, 0.7f), Art.Solid(GameState.Hex("#3a3f4c"), 0.5f, 0.5f), "lamp");
                 Art.Cylinder(world, new Vector3(tx, 4.96f, TABLE_Z), new Vector3(0.5f, 0.02f, 0.5f), Art.Glow(null, GameState.Hex("#ffe9a8"), 3f, false), "bulb");
-                Art.PointLight(world, new Vector3(tx, 4.6f, TABLE_Z), GameState.Hex("#ffd9a0"), 7f, 2.6f, tx == 0f);
+                Art.PointLight(world, new Vector3(tx, 4.6f, TABLE_Z), GameState.Hex("#ffd9a0"), 7f, 2.6f, false);
             }
 
             // 廚房前檯（靠近鏡頭）
@@ -259,7 +264,7 @@ namespace MarsDiner
             if (spawnT <= 0)
             {
                 TrySpawn();
-                spawnT = UnityEngine.Random.Range(3f, 5.5f) * Mathf.Max(0.55f, 1f - GameState.Reputation * 0.02f);
+                spawnT = UnityEngine.Random.Range(3f, 5.5f) * Mathf.Max(0.55f, 1f - GameState.Reputation * 0.02f) * GameState.SpawnMult;
             }
 
             UpdateCustomers(dt);
@@ -465,12 +470,12 @@ namespace MarsDiner
             counter.RemoveAt(i);
             RefreshPlates();
             float ratio = c.Patience / c.Max;
-            int tip = Mathf.RoundToInt(r.Price * 0.4f * c.Type.Tip * ratio);
+            int tip = Mathf.RoundToInt(r.Price * 0.4f * c.Type.Tip * ratio * GameState.TipMult);
             income += r.Price + tip;
             tips += tip;
             served++;
             GameState.Money += r.Price + tip;
-            GameState.Reputation += 1;
+            GameState.Reputation += GameState.RepPerServe;
             c.State = State.Eating;
             c.T = 3f;
             var plate = Art.SpriteQuad(r.Icon, world, false);

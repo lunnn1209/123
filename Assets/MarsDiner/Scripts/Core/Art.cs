@@ -7,6 +7,10 @@ namespace MarsDiner
     /// 載入像素圖（Resources/Art）、建立材質與像素立牌。
     /// 1 世界單位 = 16 美術像素；所有像素圖都用點取樣，維持銳利。
     /// </summary>
+#if UNITY_6000_5_OR_NEWER
+    // 靜態資料都是唯讀或在標題畫面手動重設，不需要 Unity 6.5+ 的自動清除
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class Art
     {
         public const float PPU = 16f;
@@ -44,6 +48,10 @@ namespace MarsDiner
                     t.wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 }
                 textures[name] = t;
+            }
+            else if (repeat && t != Texture2D.whiteTexture && t.wrapMode != TextureWrapMode.Repeat)
+            {
+                t.wrapMode = TextureWrapMode.Repeat;
             }
             return t;
         }

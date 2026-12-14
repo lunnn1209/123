@@ -8,6 +8,10 @@ namespace MarsDiner
     /// 用程式建立 uGUI（深藍金屬面板主題，參考概念圖）。
     /// 參考解析度 1280x720；字型是 12px 像素字，字級用 12 的倍數最清楚。
     /// </summary>
+#if UNITY_6000_5_OR_NEWER
+    // 靜態資料都是唯讀或在標題畫面手動重設，不需要 Unity 6.5+ 的自動清除
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class Ui
     {
         public static readonly Color Yellow = GameState.Hex("#ffd24a");

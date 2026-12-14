@@ -1,17 +1,26 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace MarsDiner
 {
-    /// <summary>殖民地補給站：升級探勘裝備，然後出發迎接下一個火星日。</summary>
+    /// <summary>
+    /// 殖民地補給站（兩欄）：
+    /// 左：裝備升級、礦物倉庫（出售礦物換錢）
+    /// 右：殖民地建設（花錢＋礦物蓋建築，蓋好永久生效，也會出現在地表上）
+    /// </summary>
+#if UNITY_6000_5_OR_NEWER
+    // 靜態資料都是唯讀或在標題畫面手動重設，不需要 Unity 6.5+ 的自動清除
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public class ShopScreen : MonoBehaviour
     {
         public Action NextDay;
         Canvas canvas;
-        GameObject panel;
+        GameObject root;
+
+        static readonly Color Dim = new Color(1, 1, 1, 0.7f);
 
         void Start()
         {
@@ -22,59 +31,143 @@ namespace MarsDiner
 
         void Build()
         {
-            if (panel != null) Destroy(panel);
-            var v = Ui.CenterPanel(canvas.transform, 880);
-            panel = v.gameObject;
-            Ui.Header(v.transform, "殖民地補給站");
-            Ui.Label(v.transform, "資金 " + Ui.Y("$" + GameState.Money) + "　　餐館聲望 " + Ui.Y("★" + GameState.Reputation), 24);
-            Ui.Label(v.transform, "冷藏庫：" + GameState.ItemsText(GameState.Storage), 18, new Color(1, 1, 1, .8f));
+            if (root != null) Destroy(root);
+            var rt = Ui.Rect(canvas.transform, "shop");
+            Ui.Stretch(rt);
+            root = rt.gameObject;
 
+            // ---------------------------------------------------------- 左欄
+            var left = Ui.Panel(rt, 560, "ui_panel", 16, 8);
+            Ui.Place((RectTransform)left.transform, new Vector2(0.5f, 1), new Vector2(1, 1), new Vector2(-6, -12), new Vector2(560, 100));
+            Ui.Header(left.transform, "殖民地補給站", 30);
+            Ui.Label(left.transform, "資金 " + Ui.Y("$" + GameState.Money) + "　　聲望 " + Ui.Y("★" + GameState.Reputation), 24);
+            Ui.Label(left.transform, "冷藏庫：" + GameState.ItemsText(GameState.Storage), 18, Dim);
+
+            Ui.Label(left.transform, Ui.C("■ 裝備升級"), 18);
             foreach (var u in GameState.Upgrades)
             {
                 var id = u.Id;
                 int lv = GameState.Levels[id];
-                var row = Ui.Row(v.transform, 14);
+                var row = Ui.Row(left.transform, 10);
                 var stars = new string('■', lv) + new string('□', GameState.MaxLevel - lv);
-                var l = Ui.Label(row.transform, u.Name + "　" + Ui.C(stars) + "\n<size=18>" + u.Desc + "</size>", 24);
+                var l = Ui.Label(row.transform, u.Name + " " + Ui.C(stars) + "\n<size=12>" + u.Desc + "</size>", 18);
                 Ui.Size(l, -1, -1, 1);
                 Button b;
                 if (lv >= GameState.MaxLevel)
                 {
-                    b = Ui.Button(row.transform, "已滿級", null);
+                    b = Ui.Button(row.transform, "已滿級", null, 18);
                     Ui.SetInteractable(b, false);
                 }
                 else
                 {
                     int cost = GameState.UpgradeCost(id);
-                    b = Ui.Button(row.transform, "升級　$" + cost, () => Buy(id));
+                    b = Ui.Button(row.transform, "升級 $" + cost, () => BuyUpgrade(id), 18);
                     Ui.SetInteractable(b, GameState.Money >= cost);
                 }
-                Ui.Size(b, 210, 56);
+                Ui.Size(b, 150, 40);
             }
 
-            if (GameState.Money >= GameState.ColonyGoal) GameState.GoalReached = true;
+            Ui.Label(left.transform, Ui.C("■ 礦物倉庫") + "<size=12>　蓋建築要用，用不到的可以賣" + (GameState.Has("refinery") ? "（精煉廠：售價 ×1.5）" : "") + "</size>", 18);
+            foreach (var mid in GameState.MineralIds)
+            {
+                var id = mid;
+                var item = GameState.Item(id);
+                int have = GameState.Minerals[id];
+                var row = Ui.Row(left.transform, 8);
+                Ui.Size(Ui.Image(row.transform, item.Icon, null, false), 30, 26);
+                var l = Ui.Label(row.transform, item.Name + " ×" + Ui.Y(have + "") + "<size=12>　$" + GameState.SellPrice(id) + "/個</size>", 18, null, false);
+                Ui.Size(l, -1, -1, 1);
+                var s1 = Ui.Button(row.transform, "賣 1", () => Sell(id, 1), 18);
+                Ui.Size(s1, 80, 32);
+                Ui.SetInteractable(s1, have > 0);
+                var sa = Ui.Button(row.transform, "全賣", () => Sell(id, GameState.Minerals[id]), 18);
+                Ui.Size(sa, 80, 32);
+                Ui.SetInteractable(sa, have > 0);
+            }
+
+            // ---------------------------------------------------------- 右欄
+            var right = Ui.Panel(rt, 620, "ui_panel", 16, 8);
+            Ui.Place((RectTransform)right.transform, new Vector2(0.5f, 1), new Vector2(0, 1), new Vector2(6, -12), new Vector2(620, 100));
+            Ui.Header(right.transform, "殖民地建設　" + GameState.Built.Count + " / " + GameState.Buildings.Length, 30);
+            foreach (var bd in GameState.Buildings)
+            {
+                var id = bd.Id;
+                bool built = GameState.Has(id);
+                var card = Ui.Image(right.transform, built ? "ui_header" : "ui_btn");
+                var cv = card.gameObject.AddComponent<VerticalLayoutGroup>();
+                cv.padding = new RectOffset(10, 10, 6, 6);
+                cv.childControlWidth = cv.childControlHeight = true;
+                cv.childForceExpandWidth = true;
+                cv.childForceExpandHeight = false;
+                var row = Ui.Row(card.transform, 10);
+                var info = Ui.Rect(row.transform, "info");
+                var iv = info.gameObject.AddComponent<VerticalLayoutGroup>();
+                iv.childControlWidth = iv.childControlHeight = true;
+                iv.childForceExpandWidth = true;
+                iv.childForceExpandHeight = false;
+                iv.spacing = 2;
+                Ui.Size(info, -1, -1, 1);
+                Ui.Label(info, (built ? Ui.C("■ ") : "") + bd.Name + "<size=12>　" + bd.Desc + "</size>", 18);
+                if (!built) Ui.Label(info, CostText(bd), 12);
+                Button b;
+                if (built)
+                {
+                    b = Ui.Button(row.transform, "已建成", null, 18);
+                    Ui.SetInteractable(b, false);
+                }
+                else
+                {
+                    b = Ui.Button(row.transform, "建造", () => BuildIt(id), 18);
+                    Ui.SetInteractable(b, GameState.CanBuild(id));
+                }
+                Ui.Size(b, 110, 44);
+            }
             if (GameState.GoalReached)
-            {
-                Ui.Label(v.transform, "殖民地擴建完成！新的客人與更深的區域會在正式版開放。（垂直切片到此結束，可以繼續玩）", 18, GameState.Hex("#8cff7a"));
-            }
+                Ui.Label(right.transform, "所有建築完成，殖民地擴建成功！（垂直切片目標達成，可以繼續玩）", 18, GameState.Hex("#8cff7a"));
             else
-            {
-                Ui.Label(v.transform, "殖民地擴建目標：資金 " + Ui.Y("$" + GameState.Money) + " / $" + GameState.ColonyGoal, 18);
-                Image fill;
-                var bar = Ui.Bar(v.transform, GameState.Hex("#4fb4ff"), out fill);
-                Ui.Size(bar, -1, 16);
-                fill.fillAmount = Mathf.Clamp01(GameState.Money / (float)GameState.ColonyGoal);
-            }
-            Ui.Button(v.transform, "出發：第 " + (GameState.Day + 1) + " 個火星日", () => { if (NextDay != null) NextDay(); });
+                Ui.Label(right.transform, "<size=12>蓋好的建築會出現在地表的平原上。目標：蓋完全部 " + GameState.Buildings.Length + " 棟。</size>", 18, Dim);
+
+            // ---------------------------------------------------------- 出發
+            var go = Ui.Button(rt, "出發：第 " + (GameState.Day + 1) + " 個火星日", () => { if (NextDay != null) NextDay(); }, 24);
+            Ui.Place((RectTransform)go.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(420, 50));
         }
 
-        void Buy(string id)
+        /// <summary>費用一行：夠的綠色、不夠的紅色。</summary>
+        static string CostText(BuildingDef b)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            parts.Add(Col(GameState.Money >= b.Cost, "$" + b.Cost));
+            foreach (var kv in b.Needs)
+                parts.Add(Col(GameState.Minerals[kv.Key] >= kv.Value, GameState.ItemName(kv.Key) + " " + GameState.Minerals[kv.Key] + "/" + kv.Value));
+            return "需要：" + string.Join("　", parts.ToArray());
+        }
+
+        static string Col(bool ok, string s)
+        {
+            return "<color=" + (ok ? "#8cff7a" : "#ff7a6a") + ">" + s + "</color>";
+        }
+
+        void BuyUpgrade(string id)
         {
             int cost = GameState.UpgradeCost(id);
             if (GameState.Money < cost || GameState.Levels[id] >= GameState.MaxLevel) return;
             GameState.Money -= cost;
             GameState.Levels[id] += 1;
             Build();
+        }
+
+        void Sell(string id, int n)
+        {
+            n = Mathf.Min(n, GameState.Minerals[id]);
+            if (n <= 0) return;
+            GameState.Minerals[id] -= n;
+            GameState.Money += n * GameState.SellPrice(id);
+            Build();
+        }
+
+        void BuildIt(string id)
+        {
+            if (GameState.Build(id)) Build();
         }
     }
 }

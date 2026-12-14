@@ -13,6 +13,10 @@ namespace MarsDiner
     /// 主流程：標題 → 白天探勘 → 探勘結算 → 備菜 → 晚上餐館 → 營業結算 → 補給站 → 下一個火星日。
     /// 場景裡只需要一個掛著 GameManager 的物件；鏡頭、燈光、後處理、UI 都由程式建立。
     /// </summary>
+#if UNITY_6000_5_OR_NEWER
+    // 靜態資料都是唯讀或在標題畫面手動重設，不需要 Unity 6.5+ 的自動清除
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public class GameManager : MonoBehaviour
     {
         public static GameManager I;
@@ -115,19 +119,36 @@ namespace MarsDiner
             if (blackout) lines.Add("<color=#ff6a5a>【警告】氧氣耗盡！救援無人機把你拖回基地，背包裡的東西掉了一半。</color>");
             lines.Add("最深到達：地下 " + Ui.Y(depth + "") + " 公尺");
             var food = new Dictionary<string, int>();
+            var minerals = new Dictionary<string, int>();
             foreach (var kv in bag)
             {
-                if (kv.Key == "ore") continue;
-                food[kv.Key] = kv.Value;
-                GameState.Storage[kv.Key] += kv.Value;
+                if (GameState.IsMineral(kv.Key))
+                {
+                    minerals[kv.Key] = kv.Value;
+                    GameState.Minerals[kv.Key] += kv.Value;
+                }
+                else
+                {
+                    food[kv.Key] = kv.Value;
+                    GameState.Storage[kv.Key] += kv.Value;
+                }
             }
             lines.Add("帶回食材：" + GameState.ItemsText(food));
-            int ore;
-            bag.TryGetValue("ore", out ore);
-            GameState.Money += ore * GameState.OrePrice;
-            lines.Add("鐵礦 " + ore + " 個，賣給殖民地工廠得到 " + Ui.Y("$" + ore * GameState.OrePrice));
+            lines.Add("帶回礦物：" + GameState.ItemsText(minerals) + "（存進礦物倉庫，可以蓋建築或到補給站出售）");
+            // 殖民地建築的每日產出
+            if (GameState.Has("greenhouse"))
+            {
+                GameState.Storage["fungus"] += 2;
+                lines.Add(Ui.C("溫室收成：火星菇 ×2"));
+            }
+            if (GameState.Has("icemaker"))
+            {
+                GameState.Storage["ice"] += 3;
+                lines.Add(Ui.C("製冰廠產出：冰晶 ×3"));
+            }
             lines.Add("");
-            lines.Add("冷藏庫現有：" + GameState.ItemsText(GameState.Storage));
+            lines.Add("冷藏庫：" + GameState.ItemsText(GameState.Storage));
+            lines.Add("礦物倉庫：" + GameState.ItemsText(GameState.Minerals));
             var s = Switch<InfoScreen>("DiveResult");
             s.Setup("第 " + GameState.Day + " 個火星日｜探勘結束", string.Join("\n", lines.ToArray()), "回餐館準備今晚的菜單", "sky_bg", ShowPrep);
         }
