@@ -1,4 +1,4 @@
-# 火星餐館 Mars Diner — 2.5D 垂直切片 v0.5（Unity）
+# 火星餐館 Mars Diner — v0.6（Unity）
 
 早上種田、白天出艙探勘、晚上經營殖民地餐館的 2.5D 遊戲。玩法參考《潛水員戴夫》與《星露谷物語》，舞台換到火星。
 畫面是 **3D 場景＋2D 像素角色**：地層是往後擠出的 3D 方塊，洞穴是凹進去的立體隧道，有即時光影；太空人、甲殼蟲、客人、廚師都是站在 3D 世界裡的像素立牌。
@@ -28,6 +28,15 @@
 
 如果場景沒有自動打開：選單 **Mars Diner → Play Game**（直接開始）或 **Open Scene**。像素圖看起來模糊：**Mars Diner → Reimport Art**。
 
+## 主選單、存檔與設定（v0.6）
+
+- **主選單**：繼續遊戲（自動找最近的存檔）、新遊戲、讀取存檔、設定、離開遊戲。
+- **存檔**：3 個存檔欄位，**每天早上到農場時自動存檔**（跟星露谷一樣，一天開始時存）。可以在讀檔畫面刪除存檔；新遊戲選到有進度的欄位會先確認是否覆蓋。
+  存檔位置：`Application.persistentDataPath/save_0~2.json`（Windows 在 `%USERPROFILE%\AppData\LocalLow\<公司名>\<產品名>\`）。
+- **設定**（存在 PlayerPrefs，跟存檔分開）：顯示模式、解析度、垂直同步、畫面更新率上限、光暈特效、對話文字速度、主音量（之後加音效時生效）。
+  在 Unity 編輯器裡解析度與顯示模式不會改變，打包後才生效。
+- **暫停選單**：遊戲中按 **ESC**。可以繼續、改設定、回主選單或離開（今天早上之後的進度不會保留）。暫停時時間與氧氣都會停住。
+
 ## 操作
 
 | 按鍵 | 動作 |
@@ -36,6 +45,7 @@
 | W / 空白鍵 | 跳躍（火星重力低）；在空中按住＝噴射背包，耗氧 ×4 |
 | 滑鼠左鍵（按住） | 採礦雷射：朝滑鼠方向挖掘、攻擊甲殼蟲 |
 | E | 在居住艙氣閘門口返回基地 |
+| ESC | 暫停選單 |
 | 滑鼠點擊 | 晚上：按廚房按鈕烹飪、點客人出餐 |
 
 **早上的農場**
@@ -104,7 +114,7 @@ Assets/MarsDiner/
     Ui.cs              用程式建立 uGUI（深藍金屬面板主題）
     Keys.cs            輸入包裝（新舊 Input 都能用）
   Scripts/Dive/
-    DivePhase.cs       白天探勘：地形生成、格子物理、雷射、甲殼蟲、氧氣、HUD；也當標題畫面背景
+    DivePhase.cs       白天探勘：地形生成、格子物理、雷射、甲殼蟲、氧氣、HUD；也當主選單背景
     TerrainChunk.cs    把 16x16 格子做成 3D 擠出網格（正面＋側壁＋凹進去的背牆）
     Blinker.cs         天線燈閃爍
   Scripts/Farm/
@@ -112,12 +122,19 @@ Assets/MarsDiner/
   Scripts/Night/
     NightPhase.cs      晚上餐館：3D 房間、卡座、霓虹招牌、廚房、客人、點擊出餐
   Scripts/Screens/     結算、備菜、補給站畫面
+  Scripts/Save/
+    SaveSystem.cs      3 個存檔欄位（JSON），每天早上自動存檔、讀檔、刪除
+    Settings.cs        玩家設定（PlayerPrefs）與設定面板
+  Scripts/Menu/
+    Menus.cs           主選單、存檔欄位選擇、確認視窗、ESC 暫停選單
   Editor/
     MarsDinerSetup.cs  像素圖匯入設定、建立材質與場景、Mars Diner 選單
   Resources/Art/       像素圖（Tools/gen_art.py 產生的佔位美術）
   Resources/Fonts/     俐方體 11 號（Cubic 11，SIL OFL 授權）
 Tools/gen_art.py       重新產生全部佔位像素圖（需要 Pillow）
 ```
+
+> 編輯器腳本會把 Unity 的 **Script Changes While Playing** 設成「停止 Play 後才重新編譯」，避免遊戲進行中改程式造成狀態被清空。
 
 所有場景物件都由程式建立，場景檔裡只有一個掛著 `GameManager` 的物件，方便之後替換美術與調整。
 

@@ -10,7 +10,7 @@ using UnityEngine.InputSystem.UI;
 namespace MarsDiner
 {
     /// <summary>
-    /// 主流程：標題 → 白天探勘 → 探勘結算 → 備菜 → 晚上餐館 → 營業結算 → 補給站 → 下一個火星日。
+    /// 主流程：主選單（新遊戲／讀檔）→ 早上農場（自動存檔）→ 白天探勘 → 探勘結算 → 備菜 → 晚上餐館 → 營業結算 → 補給站 → 下一個火星日。
     /// 場景裡只需要一個掛著 GameManager 的物件；鏡頭、燈光、後處理、UI 都由程式建立。
     /// </summary>
 #if UNITY_6000_5_OR_NEWER
@@ -20,6 +20,11 @@ namespace MarsDiner
     public class GameManager : MonoBehaviour
     {
         public static GameManager I;
+        /// <summary>正在遊戲中（不是主選單）。</summary>
+        public static bool InGame;
+        /// <summary>暫停選單開著：各階段的 Update 會直接 return。</summary>
+        public static bool Paused;
+        Bloom bloom;
 
         public Camera Cam;
         public Light Sun;
@@ -28,7 +33,9 @@ namespace MarsDiner
         void Awake()
         {
             I = this;
-            Application.targetFrameRate = 60;
+            InGame = false;
+            Paused = false;
+            Time.timeScale = 1f;
 
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
@@ -55,7 +62,7 @@ namespace MarsDiner
             var vol = volGo.AddComponent<Volume>();
             vol.isGlobal = true;
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            var bloom = profile.Add<Bloom>(true);
+            bloom = profile.Add<Bloom>(true);
             bloom.threshold.Override(0.95f);
             bloom.intensity.Override(1.1f);
             bloom.scatter.Override(0.65f);
@@ -82,7 +89,20 @@ namespace MarsDiner
 
         void Start()
         {
+            Settings.Load();
+            Settings.Apply(false);
+            gameObject.AddComponent<PauseMenu>();
             ShowTitle();
+        }
+
+        void Update()
+        {
+            if (InGame && !Paused) GameState.PlayTime += Time.unscaledDeltaTime;
+        }
+
+        public void SetBloom(bool on)
+        {
+            if (bloom != null) bloom.active = on;
         }
 
         T Switch<T>(string name) where T : Component
@@ -101,15 +121,32 @@ namespace MarsDiner
 
         public void ShowTitle()
         {
+            InGame = false;
+            Paused = false;
+            Time.timeScale = 1f;
             GameState.Reset();
             var d = Switch<DivePhase>("Title");
             d.Demo = true;
-            d.OnStartGame = StartFarm;
+            var menu = current.AddComponent<MainMenu>();
+            menu.NewGame = slot =>
+            {
+                GameState.Reset();
+                GameState.Slot = slot;
+                InGame = true;
+                StartFarm();
+            };
+            menu.LoadGame = slot =>
+            {
+                if (!SaveSystem.Load(slot)) return;
+                InGame = true;
+                StartFarm();
+            };
         }
 
-        /// <summary>每天早上先到農場（星露谷式種田），再出發探勘。</summary>
+        /// <summary>每天早上先到農場（星露谷式種田），再出發探勘。一天開始時自動存檔。</summary>
         void StartFarm()
         {
+            SaveSystem.Save(GameState.Slot);
             var f = Switch<FarmPhase>("Farm");
             f.Finished = StartDive;
         }

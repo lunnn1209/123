@@ -195,6 +195,13 @@ namespace MarsDiner
         public static Dictionary<string, int> Minerals = new Dictionary<string, int>();
         public static Dictionary<string, int> Levels = new Dictionary<string, int>();
         public static HashSet<string> Built = new HashSet<string>();
+        /// <summary>目前使用的存檔欄位（0~2）。</summary>
+        public static int Slot;
+        /// <summary>累計遊玩秒數（暫停時不算）。</summary>
+        public static float PlayTime;
+        /// <summary>劇情／任務進度旗標（v0.7 起使用）。</summary>
+        public static Dictionary<string, int> Flags = new Dictionary<string, int>();
+        public static int Flag(string k) { int v; return Flags.TryGetValue(k, out v) ? v : 0; }
 
         static GameState()
         {
@@ -213,6 +220,8 @@ namespace MarsDiner
             foreach (var id in MineralIds) Minerals[id] = 0;
             Levels = new Dictionary<string, int> { { "tank", 0 }, { "drill", 0 }, { "bag", 0 } };
             Built = new HashSet<string>();
+            PlayTime = 0;
+            Flags = new Dictionary<string, int>();
             Farm = new FarmTile[FarmW, FarmH];
             for (int x = 0; x < FarmW; x++)
                 for (int z = 0; z < FarmH; z++) Farm[x, z] = new FarmTile();

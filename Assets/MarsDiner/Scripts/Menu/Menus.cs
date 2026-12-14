@@ -1,0 +1,227 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace MarsDiner
+{
+    /// <summary>是 / 否 確認視窗。</summary>
+    public static class Dialog
+    {
+        public static GameObject Confirm(Transform canvas, string text, string yes, Action onYes, Action onNo = null, bool danger = true)
+        {
+            var shade = Ui.Image(canvas, "ui_white", new Color(0.02f, 0.03f, 0.06f, 0.8f));
+            Ui.Stretch(shade.rectTransform);
+            shade.raycastTarget = true;
+            var go = shade.gameObject;
+            var v = Ui.CenterPanel(shade.transform, 620);
+            Ui.Label(v.transform, text, 24, null, true, TextAnchor.MiddleCenter);
+            var row = Ui.Row(v.transform, 14, true);
+            Ui.Button(row.transform, yes, () => { Destroy(go); if (onYes != null) onYes(); }, 24, danger);
+            Ui.Button(row.transform, "取消", () => { Destroy(go); if (onNo != null) onNo(); });
+            return go;
+        }
+
+        static void Destroy(GameObject g) { UnityEngine.Object.Destroy(g); }
+    }
+
+    /// <summary>選存檔欄位：新遊戲（可覆蓋）或讀取存檔（可刪除）。</summary>
+    public class SlotPanel : MonoBehaviour
+    {
+        bool forNewGame;
+        Action<int> onPick;
+        Action onClose;
+        Transform canvas;
+
+        public static SlotPanel Open(Transform canvas, bool forNewGame, Action<int> onPick, Action onClose)
+        {
+            var shade = Ui.Image(canvas, "ui_white", new Color(0.02f, 0.03f, 0.06f, 0.75f));
+            Ui.Stretch(shade.rectTransform);
+            shade.raycastTarget = true;
+            var p = shade.gameObject.AddComponent<SlotPanel>();
+            p.canvas = canvas;
+            p.forNewGame = forNewGame;
+            p.onPick = onPick;
+            p.onClose = onClose;
+            p.Build();
+            return p;
+        }
+
+        void Build()
+        {
+            foreach (Transform c in transform) Destroy(c.gameObject);
+            var v = Ui.CenterPanel(transform, 820);
+            Ui.Header(v.transform, forNewGame ? "新遊戲｜選擇存檔欄位" : "讀取存檔");
+            for (int i = 0; i < SaveSystem.SlotCount; i++)
+            {
+                int slot = i;
+                bool exists = SaveSystem.Exists(slot);
+                var row = Ui.Row(v.transform, 10);
+                var b = Ui.Button(row.transform, "", () => Pick(slot), 24);
+                var t = Ui.ButtonText(b);
+                t.text = Ui.C("存檔 " + (slot + 1)) + "　" + SaveSystem.Summary(slot);
+                t.alignment = TextAnchor.MiddleLeft;
+                t.fontSize = 22;
+                Ui.Size(b, 600, 84, 1);
+                if (!forNewGame && SaveSystem.Peek(slot) == null) Ui.SetInteractable(b, false);
+                if (exists)
+                {
+                    var d = Ui.Button(row.transform, "刪除", () => AskDelete(slot), 22, true);
+                    Ui.Size(d, 110, 84);
+                }
+            }
+            if (forNewGame) Ui.Label(v.transform, "<color=#8a93a8>每天早上到農場時會自動存檔到這個欄位。</color>", 18);
+            Ui.Button(v.transform, "返回", Close);
+        }
+
+        void Pick(int slot)
+        {
+            if (forNewGame && SaveSystem.Exists(slot))
+            {
+                Dialog.Confirm(canvas, "存檔 " + (slot + 1) + " 已經有進度了。\n要覆蓋它、開始新遊戲嗎？", "覆蓋並開始", () => Done(slot));
+                return;
+            }
+            Done(slot);
+        }
+
+        void AskDelete(int slot)
+        {
+            Dialog.Confirm(canvas, "確定要刪除存檔 " + (slot + 1) + " 嗎？\n刪除後無法復原。", "刪除", () => { SaveSystem.Delete(slot); Build(); });
+        }
+
+        void Done(int slot)
+        {
+            Destroy(gameObject);
+            if (onPick != null) onPick(slot);
+        }
+
+        void Update()
+        {
+            if (Keys.EscPressed) Close();
+        }
+
+        void Close()
+        {
+            Menus.ClosedFrame = Time.frameCount;
+            Destroy(gameObject);
+            if (onClose != null) onClose();
+        }
+    }
+
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
+    public static class Menus
+    {
+        public const string Version = "v0.6";
+        /// <summary>子視窗用 ESC 關閉的那一幀，避免同一個 ESC 又把暫停選單關掉。</summary>
+        public static int ClosedFrame = -1;
+    }
+
+    /// <summary>主選單（背景是地表的 DivePhase Demo）。</summary>
+    public class MainMenu : MonoBehaviour
+    {
+        public Action<int> NewGame;
+        public Action<int> LoadGame;
+        Canvas canvas;
+        GameObject panel;
+
+        void Start()
+        {
+            canvas = Ui.MakeCanvas(transform, 20);
+            Build();
+        }
+
+        void Build()
+        {
+            if (panel != null) Destroy(panel);
+            var v = Ui.Panel(canvas.transform, 520, "ui_panel", 22, 12);
+            panel = v.gameObject;
+            Ui.Place((RectTransform)v.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -50), new Vector2(520, 100));
+            var title = Ui.Label(v.transform, "火星餐館", 72, Ui.Yellow, false);
+            Ui.Outline(title, GameState.Hex("#5a1e10"), 4);
+            Ui.Label(v.transform, "MARS DINER", 24, Ui.Cyan, false);
+            Ui.Label(v.transform, "早上種田，白天出艙探勘挖礦，晚上經營殖民地餐館。", 24);
+
+            int latest = SaveSystem.Latest();
+            if (latest >= 0)
+            {
+                var s = SaveSystem.Peek(latest);
+                var c = Ui.Button(v.transform, "繼續遊戲（存檔 " + (latest + 1) + "・第 " + s.day + " 天）", () => LoadGame(latest), 30);
+                Ui.Size(c, -1, 64);
+            }
+            Ui.Size(Ui.Button(v.transform, "新遊戲", () => SlotPanel.Open(canvas.transform, true, NewGame, Build), 30), -1, 60);
+            var load = Ui.Button(v.transform, "讀取存檔", () => SlotPanel.Open(canvas.transform, false, LoadGame, Build), 30);
+            Ui.Size(load, -1, 60);
+            if (latest < 0) Ui.SetInteractable(load, false);
+            Ui.Size(Ui.Button(v.transform, "設定", () => SettingsPanel.Open(canvas.transform, null), 30), -1, 60);
+            Ui.Size(Ui.Button(v.transform, "離開遊戲", Quit, 30, true), -1, 60);
+            Ui.Label(v.transform, "<color=#8a93a8>" + Menus.Version + "（Unity）</color>", 18, null, false, TextAnchor.MiddleRight);
+        }
+
+        public static void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+    }
+
+    /// <summary>遊戲中按 ESC 的暫停選單。</summary>
+    public class PauseMenu : MonoBehaviour
+    {
+        Canvas canvas;
+        GameObject root;
+
+        void Awake()
+        {
+            canvas = Ui.MakeCanvas(transform, 50);
+            canvas.gameObject.name = "PauseCanvas";
+        }
+
+        public bool IsOpen { get { return root != null; } }
+
+        void Update()
+        {
+            if (!GameManager.InGame) { if (IsOpen) Close(); return; }
+            if (!Keys.EscPressed || Menus.ClosedFrame == Time.frameCount) return;
+            if (IsOpen)
+            {
+                // 子視窗（設定、確認）開著時，ESC 交給它們處理
+                if (root.transform.childCount > 1) return;
+                Close();
+            }
+            else Open();
+        }
+
+        void Open()
+        {
+            GameManager.Paused = true;
+            Time.timeScale = 0f;
+            var shade = Ui.Image(canvas.transform, "ui_white", new Color(0.02f, 0.03f, 0.06f, 0.7f));
+            Ui.Stretch(shade.rectTransform);
+            shade.raycastTarget = true;
+            root = shade.gameObject;
+            var v = Ui.CenterPanel(root.transform, 480);
+            Ui.Header(v.transform, "暫停");
+            Ui.Label(v.transform, "第 " + Ui.Y(GameState.Day + "") + " 個火星日　存檔 " + (GameState.Slot + 1) +
+                                  "\n遊玩時間 " + SaveSystem.FormatTime(GameState.PlayTime), 22, null, true, TextAnchor.MiddleCenter);
+            Ui.Button(v.transform, "繼續遊戲", Close, 28);
+            Ui.Button(v.transform, "設定", () => SettingsPanel.Open(root.transform, () => Menus.ClosedFrame = Time.frameCount), 28);
+            Ui.Button(v.transform, "回到主選單", () => Dialog.Confirm(root.transform,
+                "回到主選單？\n遊戲會在每天早上自動存檔，今天早上之後的進度不會保留。", "回到主選單", () => { Close(); GameManager.I.ShowTitle(); }), 28);
+            Ui.Button(v.transform, "離開遊戲", () => Dialog.Confirm(root.transform,
+                "離開遊戲？\n今天早上之後的進度不會保留。", "離開", MainMenu.Quit), 28, true);
+            Ui.Label(v.transform, "<color=#8a93a8>" + Ui.Key("ESC") + " 繼續</color>", 18, null, false, TextAnchor.MiddleCenter);
+        }
+
+        public void Close()
+        {
+            if (root != null) Destroy(root);
+            root = null;
+            GameManager.Paused = false;
+            Time.timeScale = 1f;
+        }
+    }
+}

@@ -9,7 +9,7 @@ namespace MarsDiner
     /// <summary>
     /// 白天探勘（2.5D）：3D 擠出的火星地層＋像素立牌角色。
     /// 遊戲邏輯是 2D 格子物理（座標：x 往右、y 往下，1 格 = 1 單位），畫面才轉成 3D（世界 y = -格子 y）。
-    /// Demo = true 時當作標題畫面背景（不能操作，只顯示地表與標題面板）。
+    /// Demo = true 時當作主選單背景（不能操作，只顯示地表；選單由 MainMenu 建立）。
     /// </summary>
 #if UNITY_6000_5_OR_NEWER
     // 靜態資料都是唯讀或在標題畫面手動重設，不需要 Unity 6.5+ 的自動清除
@@ -42,7 +42,6 @@ namespace MarsDiner
         };
 
         public bool Demo;
-        public Action OnStartGame;
         public Action<Dictionary<string, int>, bool, int> Finished;
 
         class Crawler
@@ -141,8 +140,7 @@ namespace MarsDiner
             SnapCamera();
 
             canvas = Ui.MakeCanvas(transform);
-            if (Demo) BuildTitleUi();
-            else
+            if (!Demo)
             {
                 BuildHud();
                 ShowMsg("第 " + GameState.Day + " 個火星日｜沙塵暴過後，地形改變了。氧氣用完前回到氣閘！", 4.5f);
@@ -471,7 +469,7 @@ namespace MarsDiner
                 FollowCamera(new Vector3(9f, -SURF + 2.2f, 0), true);
                 return;
             }
-            if (ended) return;
+            if (ended || GameManager.Paused) return;
             float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
             time += dt;
             UpdatePlayer(dt);
@@ -806,19 +804,6 @@ namespace MarsDiner
             var h = Ui.Panel(canvas.transform, 0, "ui_panel", 12, 0);
             Ui.Place((RectTransform)h.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(100, 50));
             hintLabel = Ui.Label(h.transform, "", 24, null, false);
-        }
-
-        void BuildTitleUi()
-        {
-            var v = Ui.Panel(canvas.transform, 560, "ui_panel", 22, 14);
-            Ui.Place((RectTransform)v.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -60), new Vector2(560, 100));
-            var title = Ui.Label(v.transform, "火星餐館", 72, Ui.Yellow, false);
-            Ui.Outline(title, GameState.Hex("#5a1e10"), 4);
-            Ui.Label(v.transform, "MARS DINER — 2.5D 垂直切片 v0.5（Unity）", 24, Ui.Cyan, false);
-            Ui.Label(v.transform, "早上種田，白天穿上太空衣出艙探勘、挖礦、獵捕甲殼蟲，晚上回殖民地經營餐館。用賺來的錢和礦物升級裝備、蓋殖民地建築。", 24);
-            Ui.Label(v.transform, Ui.Key("A/D") + " 移動　" + Ui.Key("W/空白鍵") + " 跳躍／噴射背包\n" + Ui.Key("滑鼠左鍵") + " 採礦雷射　" + Ui.Key("E") + " 在氣閘返回", 24, null, false);
-            var b = Ui.Button(v.transform, "開始第一個火星日", () => { if (OnStartGame != null) OnStartGame(); }, 36);
-            Ui.Size(b, -1, 68);
         }
 
         void ShowMsg(string t, float dur)

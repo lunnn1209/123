@@ -204,7 +204,7 @@ namespace MarsDiner
 
         void Update()
         {
-            if (ended) return;
+            if (ended || GameManager.Paused) return;
             float dt = Time.deltaTime;
             time += dt;
 
