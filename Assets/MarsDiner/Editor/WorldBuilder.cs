@@ -244,7 +244,7 @@ namespace MarsDiner.EditorTools
             s.range = 1.3f;
         }
 
-        const float HouseScale = 2.2f;
+        const float HouseScale = 2.0f;
 
         static Transform Point(Transform parent, string name, float x, float y)
         {
@@ -454,10 +454,12 @@ namespace MarsDiner.EditorTools
             Track(17, 19, 18, 25, false);
             Track(17, 26, 36, 27, true);
             // 警示線：圍出建築區、建地區
-            HazardBox(38, 46, 86, 57);
-            HazardBox(39, 33, 78, 39);
-            // 管線
-            for (int x = 66; x <= 79; x++) Put(decor, x, 31, "pipe_h");
+            // 小鎮規劃：北邊一排主要建築、西邊工作坊、中間廣場、東邊建地、東南角居住圓頂
+            HazardBox(41, 47, 83, 57);   // 主要建築區
+            HazardBox(51, 31, 64, 45);   // 中央廣場
+            HazardBox(66, 31, 85, 45);   // 建地
+            // 管線（餐館和實驗室之間）
+            for (int x = 67; x <= 73; x++) Put(decor, x, 46, "pipe_h");
 
             // ---- 牆：地圖邊緣的懸崖
             Fill(walls, 0, 0, 1, H - 1, "cliff");
@@ -522,8 +524,8 @@ namespace MarsDiner.EditorTools
             spawn.transform.position = new Vector3(150 + 3.6f, 3.0f, 0);   // 早上在家裡、床邊醒來
             spawn.AddComponent<PlayerSpawn>();
             // 你的家：HAB-01 居住艙（圖片本身就是 12 格寬，不再放大）
-            House("home", "你的家", "Objects/home", 33.5f, 17.4f, new Vector2(11.2f, 1.1f), home, 1f, -0.65f);
-            Obj(objects, "Lantern", "Objects/lantern", 40.6f, 17.3f, new Vector2(0.3f, 0.2f));
+            House("home", "你的家", "Objects/home", 33.5f, 17.4f, new Vector2(11.2f, 1.1f), home, 0.85f, -0.55f);
+            Obj(objects, "Lantern", "Objects/lantern", 39.4f, 17.3f, new Vector2(0.3f, 0.2f));
 
             var tank = Obj(objects, "WaterTank", "Objects/water_tank", 29.5f, 12f, new Vector2(1.2f, 0.7f));
             var wt = tank.AddComponent<WaterTank>();
@@ -587,21 +589,23 @@ namespace MarsDiner.EditorTools
             RoomSign(lab, "TankSign", 10.5f, 2.4f, "培養槽", "地底的發光微生物。\n仔細看，每一隻都用同樣的節奏閃爍。", 1.3f, -0.2f);
 
             // 建築一排在廣場北邊（y = 48），放大 HouseScale 倍
-            House("command", "指揮中心", "Objects/command", 43f, 48f, new Vector2(3.4f, 1.0f), cmd);
-            House("diner", "火星餐館", "Objects/diner", 56f, 48f, new Vector2(5.0f, 1.0f), diner);
-            House("workshop", "工作坊", "Objects/workshop", 69f, 48f, new Vector2(3.4f, 1.0f), shop);
-            House("lab", "生物實驗室", "Objects/lab", 81f, 48f, new Vector2(3.1f, 1.0f), lab);
-            var stall = Obj(objects, "SeedStall", "Objects/seed_stall", 47.5f, 29.6f, new Vector2(2.2f, 1.0f));
+            // 北邊一排：指揮中心｜火星餐館（正中間）｜生物實驗室；西邊：工作坊
+            House("command", "指揮中心", "Objects/command", 46f, 49f, new Vector2(3.4f, 1.0f), cmd);
+            House("diner", "火星餐館", "Objects/diner", 62f, 49f, new Vector2(5.0f, 1.0f), diner);
+            House("lab", "生物實驗室", "Objects/lab", 78f, 49f, new Vector2(3.1f, 1.0f), lab);
+            House("workshop", "工作坊", "Objects/workshop", 45f, 36.5f, new Vector2(3.4f, 1.0f), shop);
+            var stall = Obj(objects, "SeedStall", "Objects/seed_stall", 49f, 29.8f, new Vector2(2.2f, 1.0f));
             var ss = stall.AddComponent<SeedShopCounter>();
             ss.range = 1.6f;
             ss.interactOffset = new Vector2(0, -0.3f);
-            Sign(objects, "TownSign", 41f, 27.6f, "赤岩殖民地", "地球最遠的家。\n種子攤在廣場南邊；晚上打烊後可以在補給站蓋新建築，蓋好會出現在廣場中央的建地上。");
+            Sign(objects, "TownSign", 41f, 27.6f, "赤岩殖民地", "地球最遠的家。\n北邊是指揮中心、火星餐館和實驗室，西邊是工作坊，種子攤在入口旁邊。\n晚上打烊後可以在補給站蓋新建築，蓋好會出現在廣場東邊的建地上。");
 
             string[] bids = { "greenhouse", "icemaker", "o2plant", "refinery", "expand", "tower" };
-            float[] bx = { 41f, 48f, 55f, 62f, 69f, 76f };
+            float[] bx = { 69f, 75.5f, 82f, 69f, 75.5f, 82f };
+            float[] by = { 33.5f, 33.5f, 33.5f, 40f, 40f, 40f };
             for (int i = 0; i < bids.Length; i++)
             {
-                var go = Obj(objects, "Building_" + bids[i], "Objects/plot_empty", bx[i], 36f, new Vector2(1.8f, 0.9f));
+                var go = Obj(objects, "Building_" + bids[i], "Objects/plot_empty", bx[i], by[i], new Vector2(1.8f, 0.9f));
                 var b = go.AddComponent<BuildingSlot>();
                 b.buildingId = bids[i];
                 b.emptySprite = S("Objects/plot_empty");
@@ -609,46 +613,48 @@ namespace MarsDiner.EditorTools
                 b.range = 1.6f;
                 b.interactOffset = new Vector2(0, -0.3f);
             }
-            for (int i = 0; i < 7; i++) Obj(objects, "Lamp", "Objects/lamp", 40f + i * 7.5f, 44.2f, new Vector2(0.3f, 0.3f));
+            float[] lamps = { 41.5f, 51.5f, 57f, 67f, 73f, 83f };
+            foreach (var lx in lamps) Obj(objects, "Lamp", "Objects/lamp", lx, 46f, new Vector2(0.3f, 0.3f));
             // 建築之間的小東西
-            Obj(objects, "Dish", "Objects/dish", 48.6f, 48.2f, new Vector2(0.7f, 0.3f));
-            Obj(objects, "Generator", "Objects/generator", 63.6f, 48.2f, new Vector2(1.0f, 0.4f));
-            Obj(objects, "Capsule", "Objects/capsule", 75.1f, 48.2f, new Vector2(0.7f, 0.4f));
-            Obj(objects, "LabDevice", "Objects/lab_device", 86f, 48.2f, new Vector2(0.8f, 0.4f));
-            Obj(objects, "Drone", "Objects/drone", 59f, 42.6f, Vector2.zero);
-            // 廣場東南：太陽能板、居住圓頂、探勘車
-            Obj(objects, "Solar", "Objects/solar", 72.5f, 29f, new Vector2(1.6f, 0.4f));
-            Obj(objects, "Solar", "Objects/solar", 76.5f, 29f, new Vector2(1.6f, 0.4f));
-            Obj(objects, "Dome", "Objects/dome", 83.5f, 28.4f, new Vector2(2.3f, 1.0f));
-            Obj(objects, "HabDomes", "Objects/hab_domes", 83.3f, 36.6f, new Vector2(7.6f, 1.0f));
-            Obj(objects, "RobotRover", "Objects/robot_rover", 64f, 30f, new Vector2(1.6f, 0.6f));
-            // 貨箱、回收桶
-            Obj(objects, "Crate", "Objects/crate_a", 39.6f, 42.4f, new Vector2(1.9f, 0.6f));
-            Obj(objects, "Crate", "Objects/crate_b", 85.6f, 42.4f, new Vector2(1.9f, 0.6f));
-            Obj(objects, "Crate", "Objects/crate_a", 84.6f, 31.6f, new Vector2(1.9f, 0.6f));
-            Obj(objects, "Bins", "Objects/bins", 51.6f, 45.2f, new Vector2(1.5f, 0.4f));
+            Obj(objects, "Dish", "Objects/dish", 51.5f, 49.2f, new Vector2(0.7f, 0.3f));
+            Obj(objects, "Bins", "Objects/bins", 54.5f, 49.2f, new Vector2(1.5f, 0.4f));
+            Obj(objects, "Generator", "Objects/generator", 69.6f, 49.2f, new Vector2(1.0f, 0.4f));
+            Obj(objects, "Capsule", "Objects/capsule", 72.6f, 49.2f, new Vector2(0.7f, 0.4f));
+            Obj(objects, "LabDevice", "Objects/lab_device", 84f, 49.3f, new Vector2(0.8f, 0.4f));
+            Obj(objects, "Drone", "Objects/drone", 60f, 42.6f, Vector2.zero);
+            // 西邊：太陽能板、工作坊旁的貨箱
+            Obj(objects, "Solar", "Objects/solar", 39.5f, 45.4f, new Vector2(1.6f, 0.4f));
+            Obj(objects, "Solar", "Objects/solar", 39.5f, 42.6f, new Vector2(1.6f, 0.4f));
+            Obj(objects, "Crate", "Objects/crate_a", 50f, 37.6f, new Vector2(1.9f, 0.6f));
+            Obj(objects, "Crate", "Objects/crate_b", 50f, 34.4f, new Vector2(1.9f, 0.6f));
+            // 中央廣場：探勘車
+            Obj(objects, "RobotRover", "Objects/robot_rover", 58f, 33.6f, new Vector2(1.6f, 0.6f));
+            // 東南角：居住圓頂
+            Obj(objects, "HabDomes", "Objects/hab_domes", 81f, 27.9f, new Vector2(7.6f, 1.0f));
+            Obj(objects, "Dome", "Objects/dome", 86.1f, 27.8f, new Vector2(2.3f, 1.0f));
+            Obj(objects, "Crate", "Objects/crate_b", 85.6f, 46.2f, new Vector2(1.9f, 0.6f));
 
             // NPC：大家都在自己的地方（室內），葛雷第四章才來、站在廣場上
             Npc("lia", 270 + 6f, 3.6f);
             Npc("kettle", 210 + 5.6f, 5.4f);
             Npc("ade", 330 + 6f, 4.2f);
             Npc("mira", 390 + 6f, 4.0f);
-            Npc("gray", 57.6f, 45.2f, 4);
+            Npc("gray", 59.5f, 46.2f, 4);
 
             // 殖民地居民：在家附近隨機走動，個性設定在 TownsfolkData.cs
             var folk = new GameObject("Townsfolk").transform;
             folk.SetParent(root.transform, false);
-            Folk(folk, "chef", 56f, 44.6f);       // 餐館門口
+            Folk(folk, "chef", 62f, 46.3f);       // 餐館門口
             Folk(folk, "miner", 55f, 13.5f);      // 往氣閘的路上
-            Folk(folk, "alien", 60f, 40f);        // 廣場
+            Folk(folk, "alien", 57.5f, 38.5f);        // 廣場
             Folk(folk, "farmer", 17.5f, 12f);     // 你的農場裡
-            Folk(folk, "bot", 62f, 38f);          // 整個廣場跑來跑去
-            Folk(folk, "mechanic", 69f, 44.6f);   // 工作坊門口
+            Folk(folk, "bot", 66f, 40f);          // 整個廣場跑來跑去
+            Folk(folk, "mechanic", 45f, 34.3f);   // 工作坊門口
             Folk(folk, "traveler", 46f, 21f);     // 農場和小鎮之間的沙地
-            Folk(folk, "officer", 43f, 44.6f);    // 指揮中心門口巡邏
+            Folk(folk, "officer", 46f, 46.3f);    // 指揮中心門口巡邏
             Folk(folk, "scientist", 20f, 40f);    // 荒地
-            Folk(folk, "kid", 50f, 31.5f);        // 種子攤附近
-            Point(objects, "GatherPoint", 60f, 40f);   // 美食節時大家聚集的地方
+            Folk(folk, "kid", 52.5f, 31.8f);        // 種子攤附近
+            Point(objects, "GatherPoint", 57.5f, 38.5f);   // 美食節時大家聚集的地方
 
             // ---- 地底氣閘（東南）
             var air = Obj(objects, "Airlock", "Objects/airlock", 61f, 5f, new Vector2(4.2f, 1.0f));
