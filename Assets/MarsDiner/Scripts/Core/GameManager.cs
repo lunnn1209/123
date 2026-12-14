@@ -1,0 +1,168 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem.UI;
+#endif
+
+namespace MarsDiner
+{
+    /// <summary>
+    /// 主流程：標題 → 白天探勘 → 探勘結算 → 備菜 → 晚上餐館 → 營業結算 → 補給站 → 下一個火星日。
+    /// 場景裡只需要一個掛著 GameManager 的物件；鏡頭、燈光、後處理、UI 都由程式建立。
+    /// </summary>
+    public class GameManager : MonoBehaviour
+    {
+        public static GameManager I;
+
+        public Camera Cam;
+        public Light Sun;
+        GameObject current;
+
+        void Awake()
+        {
+            I = this;
+            Application.targetFrameRate = 60;
+
+            var camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            Cam = camGo.AddComponent<Camera>();
+            Cam.fieldOfView = 35f;
+            Cam.nearClipPlane = 0.3f;
+            Cam.farClipPlane = 200f;
+            Cam.clearFlags = CameraClearFlags.SolidColor;
+            Cam.backgroundColor = GameState.Hex("#0b0d14");
+            var camData = camGo.AddComponent<UniversalAdditionalCameraData>();
+            camData.renderPostProcessing = true;
+            camData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+
+            var sunGo = new GameObject("Sun");
+            Sun = sunGo.AddComponent<Light>();
+            Sun.type = LightType.Directional;
+            Sun.shadows = LightShadows.Soft;
+            Sun.color = GameState.Hex("#ffd9b8");
+            Sun.intensity = 1.2f;
+            sunGo.transform.rotation = Quaternion.Euler(38f, -28f, 0f);
+
+            // 後處理：Bloom 讓霓虹、雷射、發光微生物發光
+            var volGo = new GameObject("PostProcess");
+            var vol = volGo.AddComponent<Volume>();
+            vol.isGlobal = true;
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            var bloom = profile.Add<Bloom>(true);
+            bloom.threshold.Override(0.95f);
+            bloom.intensity.Override(1.1f);
+            bloom.scatter.Override(0.65f);
+            var vig = profile.Add<Vignette>(true);
+            vig.intensity.Override(0.3f);
+            var tone = profile.Add<Tonemapping>(true);
+            tone.mode.Override(TonemappingMode.Neutral);
+            var ca = profile.Add<ColorAdjustments>(true);
+            ca.saturation.Override(12f);
+            ca.contrast.Override(8f);
+            vol.profile = profile;
+
+            if (FindAnyObjectByType<EventSystem>() == null)
+            {
+                var es = new GameObject("EventSystem");
+                es.AddComponent<EventSystem>();
+#if ENABLE_INPUT_SYSTEM
+                es.AddComponent<InputSystemUIInputModule>();
+#else
+                es.AddComponent<StandaloneInputModule>();
+#endif
+            }
+        }
+
+        void Start()
+        {
+            ShowTitle();
+        }
+
+        T Switch<T>(string name) where T : Component
+        {
+            if (current != null) Destroy(current);
+            current = new GameObject(name);
+            return current.AddComponent<T>();
+        }
+
+        /// <summary>設定環境光（探勘時隨深度變暗）。</summary>
+        public void SetAmbient(Color c)
+        {
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = c;
+        }
+
+        public void ShowTitle()
+        {
+            GameState.Reset();
+            var d = Switch<DivePhase>("Title");
+            d.Demo = true;
+            d.OnStartGame = StartDive;
+        }
+
+        void StartDive()
+        {
+            var d = Switch<DivePhase>("Dive");
+            d.Finished = OnDiveFinished;
+        }
+
+        void OnDiveFinished(Dictionary<string, int> bag, bool blackout, int depth)
+        {
+            var lines = new List<string>();
+            if (blackout) lines.Add("<color=#ff6a5a>【警告】氧氣耗盡！救援無人機把你拖回基地，背包裡的東西掉了一半。</color>");
+            lines.Add("最深到達：地下 " + Ui.Y(depth + "") + " 公尺");
+            var food = new Dictionary<string, int>();
+            foreach (var kv in bag)
+            {
+                if (kv.Key == "ore") continue;
+                food[kv.Key] = kv.Value;
+                GameState.Storage[kv.Key] += kv.Value;
+            }
+            lines.Add("帶回食材：" + GameState.ItemsText(food));
+            int ore;
+            bag.TryGetValue("ore", out ore);
+            GameState.Money += ore * GameState.OrePrice;
+            lines.Add("鐵礦 " + ore + " 個，賣給殖民地工廠得到 " + Ui.Y("$" + ore * GameState.OrePrice));
+            lines.Add("");
+            lines.Add("冷藏庫現有：" + GameState.ItemsText(GameState.Storage));
+            var s = Switch<InfoScreen>("DiveResult");
+            s.Setup("第 " + GameState.Day + " 個火星日｜探勘結束", string.Join("\n", lines.ToArray()), "回餐館準備今晚的菜單", "sky_bg", ShowPrep);
+        }
+
+        void ShowPrep()
+        {
+            var p = Switch<PrepScreen>("Prep");
+            p.Confirmed = plan =>
+            {
+                var n = Switch<NightPhase>("Night");
+                n.Setup(plan, OnNightFinished);
+            };
+        }
+
+        void OnNightFinished(int income, int tips, int served, int lost, bool refunded)
+        {
+            var lines = new List<string>();
+            lines.Add("服務客人：" + Ui.Y(served + "") + " 位　　等太久生氣離開：" + lost + " 位");
+            lines.Add("今晚營收：" + Ui.Y("$" + income) + "（其中小費 $" + tips + "）");
+            lines.Add("餐館聲望：" + Ui.Y("★" + GameState.Reputation));
+            if (refunded) lines.Add("沒煮完的份量，食材已退回冷藏庫。");
+            lines.Add("");
+            lines.Add("目前資金：" + Ui.Y("$" + GameState.Money));
+            var s = Switch<InfoScreen>("NightResult");
+            s.Setup("第 " + GameState.Day + " 個火星日｜打烊", string.Join("\n", lines.ToArray()), "前往補給站", "diner_bg", ShowShop);
+        }
+
+        void ShowShop()
+        {
+            var sh = Switch<ShopScreen>("Shop");
+            sh.NextDay = () =>
+            {
+                GameState.Day += 1;
+                StartDive();
+            };
+        }
+    }
+}

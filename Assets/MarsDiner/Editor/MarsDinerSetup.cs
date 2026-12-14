@@ -1,0 +1,107 @@
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace MarsDiner.EditorTools
+{
+    /// <summary>像素圖匯入設定：點取樣、不壓縮、不產生 mipmap，維持像素銳利。</summary>
+    public class PixelArtImporter : AssetPostprocessor
+    {
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.Replace('\\', '/').Contains("MarsDiner/Resources/Art/")) return;
+            var ti = (TextureImporter)assetImporter;
+            ti.textureType = TextureImporterType.Default;
+            ti.filterMode = FilterMode.Point;
+            ti.mipmapEnabled = false;
+            ti.textureCompression = TextureImporterCompression.Uncompressed;
+            ti.npotScale = TextureImporterNPOTScale.None;
+            ti.alphaIsTransparency = true;
+            ti.sRGBTexture = true;
+            ti.wrapMode = TextureWrapMode.Clamp;
+        }
+    }
+
+    /// <summary>
+    /// 第一次匯入時自動：建立 URP 材質（讓打包時一定包含 URP 著色器）、建立遊戲場景並打開。
+    /// 也可以從選單「Mars Diner」手動執行。
+    /// </summary>
+    [InitializeOnLoad]
+    public static class MarsDinerSetup
+    {
+        const string Root = "Assets/MarsDiner";
+        const string ScenePath = Root + "/Scenes/MarsDiner.unity";
+        const string MatDir = Root + "/Resources/Materials";
+
+        static MarsDinerSetup()
+        {
+            EditorApplication.delayCall += AutoSetup;
+        }
+
+        static void AutoSetup()
+        {
+            if (SessionState.GetBool("MarsDinerSetupDone", false)) return;
+            SessionState.SetBool("MarsDinerSetupDone", true);
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            EnsureMaterials();
+            if (!File.Exists(ScenePath))
+            {
+                CreateScene();
+                Debug.Log("[MarsDiner] 已建立並打開遊戲場景 " + ScenePath + "，按 Play 開始。");
+            }
+        }
+
+        [MenuItem("Mars Diner/打開遊戲場景")]
+        public static void OpenScene()
+        {
+            EnsureMaterials();
+            if (!File.Exists(ScenePath)) CreateScene();
+            else if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) EditorSceneManager.OpenScene(ScenePath);
+        }
+
+        [MenuItem("Mars Diner/重新匯入像素圖")]
+        public static void ReimportArt()
+        {
+            AssetDatabase.ImportAsset(Root + "/Resources/Art", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
+        }
+
+        static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            var parent = Path.GetDirectoryName(path).Replace('\\', '/');
+            EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
+        }
+
+        static void EnsureMaterials()
+        {
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            var unlit = Shader.Find("Universal Render Pipeline/Unlit");
+            if (lit == null || unlit == null)
+            {
+                Debug.LogError("[MarsDiner] 找不到 URP 著色器。請用 Unity 6 的「Universal 3D」範本建立專案（README 有步驟）。");
+                return;
+            }
+            EnsureFolder(MatDir);
+            if (AssetDatabase.LoadAssetAtPath<Material>(MatDir + "/MD_Lit.mat") == null)
+                AssetDatabase.CreateAsset(new Material(lit), MatDir + "/MD_Lit.mat");
+            if (AssetDatabase.LoadAssetAtPath<Material>(MatDir + "/MD_Unlit.mat") == null)
+                AssetDatabase.CreateAsset(new Material(unlit), MatDir + "/MD_Unlit.mat");
+            AssetDatabase.SaveAssets();
+        }
+
+        static void CreateScene()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            EnsureFolder(Root + "/Scenes");
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            new GameObject("MarsDiner").AddComponent<GameManager>();
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            var list = EditorBuildSettings.scenes.Where(s => s.path != ScenePath).ToList();
+            list.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
+            EditorBuildSettings.scenes = list.ToArray();
+        }
+    }
+}

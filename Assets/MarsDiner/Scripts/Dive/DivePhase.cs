@@ -1,0 +1,761 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace MarsDiner
+{
+    /// <summary>
+    /// 白天探勘（2.5D）：3D 擠出的火星地層＋像素立牌角色。
+    /// 遊戲邏輯是 2D 格子物理（座標：x 往右、y 往下，1 格 = 1 單位），畫面才轉成 3D（世界 y = -格子 y）。
+    /// Demo = true 時當作標題畫面背景（不能操作，只顯示地表與標題面板）。
+    /// </summary>
+    public class DivePhase : MonoBehaviour
+    {
+        public const int COLS = 64;
+        public const int ROWS = 90;
+        public const int SURF = 6;
+        public const int METERS_PER_TILE = 2;
+        public const byte EMPTY = 0, SOIL = 1, ROCK = 2, ORE = 3, ICE = 4, BEDROCK = 5;
+        const int AIRLOCK_LEFT = 1, AIRLOCK_RIGHT = 9;
+
+        // 火星重力低：跳得高、落得慢（數值與 Godot 版相同，換算成 1 格 = 1 單位）
+        const float GRAVITY = 16.25f, MOVE_SPEED = 5.3f, JUMP_V = -11.25f, JET_ACCEL = 29.7f, JET_MAX_UP = -5.94f, MAX_FALL = 15f;
+        const float LASER_RANGE = 4f;
+        const float ZC = 0.2f; // 角色站的深度（在隧道裡）
+        static readonly Vector2 P_SIZE = new Vector2(0.625f, 1.125f);
+        static readonly Vector2 CR_SIZE = new Vector2(0.75f, 0.5f);
+        static readonly Dictionary<byte, float> HARDNESS = new Dictionary<byte, float> { { SOIL, 0.55f }, { ROCK, 1.7f }, { ORE, 1.3f }, { ICE, 0.8f } };
+
+        public bool Demo;
+        public Action OnStartGame;
+        public Action<Dictionary<string, int>, bool, int> Finished;
+
+        class Crawler
+        {
+            public Vector2 Pos, Vel;
+            public int Dir;
+            public float Hp = 3f, Hurt;
+            public SpriteQuad Sq;
+        }
+
+        class Pickup
+        {
+            public Vector2Int Cell;
+            public string Type;
+            public SpriteQuad Sq;
+            public Light Light;
+        }
+
+        class FloatText
+        {
+            public Vector3 World;
+            public Text Label;
+            public float T;
+        }
+
+        byte[] grid;
+        readonly Dictionary<int, float> mineProgress = new Dictionary<int, float>();
+        readonly List<Pickup> pickups = new List<Pickup>();
+        readonly List<Crawler> crawlers = new List<Crawler>();
+        readonly List<FloatText> floats = new List<FloatText>();
+        TerrainChunk[,] chunks;
+        readonly HashSet<TerrainChunk> dirty = new HashSet<TerrainChunk>();
+        System.Random rng;
+
+        Vector2 pPos, pVel;
+        bool pFloor, jetting, jumpPrev, leftBase, lasering, ended;
+        int facing = 1;
+        float jumpHold, invuln, oxygen, time, walkT, msgT;
+        int maxDepth;
+        readonly Dictionary<string, int> bag = new Dictionary<string, int>();
+
+        Transform world;
+        SpriteQuad player;
+        Light headlamp, laserLight;
+        LineRenderer laser;
+        GameObject jetFlame;
+        Camera cam;
+        Vector3 camVel;
+
+        Canvas canvas;
+        Text oxyLabel, depthLabel, bagLabel, bagItems, msgLabel, hintLabel;
+        Image oxyFill;
+        GameObject msgPanel;
+
+        // ================================================================ 建立
+
+        void Start()
+        {
+            cam = GameManager.I.Cam;
+            rng = new System.Random(GameState.Day * 7919 + 17);
+            world = new GameObject("World").transform;
+            world.SetParent(transform, false);
+
+            Generate();
+            BuildChunks();
+            BuildBackdrop();
+            BuildHabitat();
+
+            oxygen = GameState.MaxOxygen;
+            pPos = new Vector2(4f, SURF - P_SIZE.y - 0.01f);
+            player = Art.SpriteQuad("astro_idle", world);
+            headlamp = Art.PointLight(player.transform, new Vector3(0, 0.9f, -0.6f), GameState.Hex("#ffe9c8"), 7f, 0f, true);
+            jetFlame = new GameObject("jet");
+            jetFlame.transform.SetParent(player.transform, false);
+            var flame = Art.SpriteQuad("ui_white", jetFlame.transform, false);
+            flame.SetMaterial(Art.Glow(null, GameState.Hex("#ff9a3a"), 3f, false));
+            flame.transform.localScale = new Vector3(0.6f, 1.2f, 1);
+            flame.transform.localPosition = new Vector3(0, -0.35f, 0.01f);
+            jetFlame.SetActive(false);
+
+            var lgo = new GameObject("laser");
+            lgo.transform.SetParent(world, false);
+            laser = lgo.AddComponent<LineRenderer>();
+            laser.positionCount = 2;
+            laser.startWidth = laser.endWidth = 0.08f;
+            laser.sharedMaterial = Art.Glow(null, GameState.Hex("#8ff4ff"), 4f, false);
+            laser.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            laser.enabled = false;
+            laserLight = Art.PointLight(world, Vector3.zero, GameState.Hex("#6fe8ff"), 2.5f, 2f);
+            laserLight.enabled = false;
+
+            cam.fieldOfView = 35f;
+            cam.transform.rotation = Quaternion.Euler(5f, 0, 0);
+            GameManager.I.Sun.intensity = 1.25f;
+            SnapCamera();
+
+            canvas = Ui.MakeCanvas(transform);
+            if (Demo) BuildTitleUi();
+            else
+            {
+                BuildHud();
+                ShowMsg("第 " + GameState.Day + " 個火星日｜沙塵暴過後，地形改變了。氧氣用完前回到氣閘！", 4.5f);
+            }
+            UpdateVisuals();
+        }
+
+        public byte Cell(int x, int y)
+        {
+            return grid[y * COLS + x];
+        }
+
+        public bool Solid(int x, int y)
+        {
+            if (x < 0 || x >= COLS || y >= ROWS) return true;
+            if (y < 0) return false;
+            return grid[y * COLS + x] != EMPTY;
+        }
+
+        static int Hash(int x, int y)
+        {
+            return Mathf.Abs((x * 73856093) ^ (y * 19349663)) % 1000;
+        }
+
+        public string TileTex(byte t, int x, int y)
+        {
+            int h = Hash(x, y);
+            switch (t)
+            {
+                case SOIL: return "soil_" + (h % 4);
+                case ROCK: return "rock_" + (h % 3);
+                case ORE: return "ore";
+                case ICE: return "ice";
+                default: return y == SURF ? "metal" : "bedrock";
+            }
+        }
+
+        public string WallTex(int x, int y)
+        {
+            return "wall_" + (Hash(x, y) % 4);
+        }
+
+        float Rand() { return (float)rng.NextDouble(); }
+
+        void Generate()
+        {
+            grid = new byte[COLS * ROWS];
+            float ox1 = Rand() * 1000f, oy1 = Rand() * 1000f, ox2 = Rand() * 1000f, oy2 = Rand() * 1000f;
+            for (int y = 0; y < ROWS; y++)
+                for (int x = 0; x < COLS; x++)
+                {
+                    byte t = EMPTY;
+                    if (y == ROWS - 1 || ((x == 0 || x == COLS - 1) && y >= SURF)) t = BEDROCK;
+                    else if (y >= SURF)
+                    {
+                        float d = (y - SURF) / (float)(ROWS - SURF);
+                        // Perlin 雜訊挖洞穴（越深洞越大）
+                        float n = (Mathf.PerlinNoise(ox1 + x * 0.11f, oy1 + y * 0.15f) - 0.5f) * 2f
+                                  + (Mathf.PerlinNoise(ox2 + x * 0.05f, oy2 + y * 0.05f) - 0.5f);
+                        if (y > SURF + 3 && n > 0.32f - d * 0.2f) t = EMPTY;
+                        else
+                        {
+                            t = Rand() < 0.1f + d * 0.75f ? ROCK : SOIL;
+                            float r = Rand();
+                            if (y > SURF + 6 && r < 0.035f + d * 0.04f) t = ORE;
+                            else if (d < 0.6f && y > SURF + 2 && r > 0.95f) t = ICE;
+                        }
+                    }
+                    grid[y * COLS + x] = t;
+                }
+            for (int x = AIRLOCK_LEFT; x <= AIRLOCK_RIGHT; x++) grid[SURF * COLS + x] = BEDROCK; // 居住艙金屬地基
+            for (int y = SURF; y < SURF + 9; y++)
+                for (int x = 12; x < 15; x++) grid[y * COLS + x] = EMPTY; // 起始坑道
+
+            for (int y = SURF + 6; y < ROWS - 1; y++)
+                for (int x = 1; x < COLS - 1; x++)
+                {
+                    if (Cell(x, y) != EMPTY || !Solid(x, y + 1) || Solid(x, y - 1)) continue;
+                    float d = (y - SURF) / (float)(ROWS - SURF);
+                    float r = Rand();
+                    if (d > 0.45f && r < 0.06f) AddPickup(x, y, "microbe");
+                    else if (d > 0.08f && r < 0.11f) AddPickup(x, y, "fungus");
+                }
+
+            int count = 7 + GameState.Day * 2, tries = 0;
+            while (crawlers.Count < count && tries++ < 5000)
+            {
+                int x = rng.Next(2, COLS - 2), y = rng.Next(SURF + 14, ROWS - 2);
+                if (Cell(x, y) == EMPTY && Solid(x, y + 1))
+                {
+                    var c = new Crawler { Pos = new Vector2(x + 0.12f, y + 1 - CR_SIZE.y - 0.01f), Dir = Rand() < 0.5f ? 1 : -1 };
+                    c.Sq = Art.SpriteQuad("crawler_a", world);
+                    crawlers.Add(c);
+                }
+            }
+        }
+
+        void AddPickup(int x, int y, string type)
+        {
+            var p = new Pickup { Cell = new Vector2Int(x, y), Type = type };
+            p.Sq = Art.SpriteQuad(type, world);
+            p.Sq.transform.localPosition = new Vector3(x + 0.5f, -(y + 1), ZC + 0.3f);
+            if (type == "microbe")
+            {
+                p.Sq.SetMaterial(Art.Glow("microbe", Color.white, 2.2f));
+                p.Light = Art.PointLight(world, new Vector3(x + 0.5f, -(y + 0.5f), ZC - 0.2f), GameState.Hex("#6dff92"), 3f, 1.6f);
+            }
+            pickups.Add(p);
+        }
+
+        void BuildChunks()
+        {
+            int nx = Mathf.CeilToInt(COLS / (float)TerrainChunk.SIZE), ny = Mathf.CeilToInt(ROWS / (float)TerrainChunk.SIZE);
+            chunks = new TerrainChunk[nx, ny];
+            for (int i = 0; i < nx; i++)
+                for (int j = 0; j < ny; j++)
+                {
+                    var go = new GameObject("chunk_" + i + "_" + j);
+                    go.transform.SetParent(world, false);
+                    var c = go.AddComponent<TerrainChunk>();
+                    c.Init(this, i, j);
+                    c.Rebuild();
+                    chunks[i, j] = c;
+                }
+        }
+
+        void MarkDirty(int x, int y)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    int gx = x + dx, gy = y + dy;
+                    if (gx < 0 || gy < 0 || gx >= COLS || gy >= ROWS) continue;
+                    dirty.Add(chunks[gx / TerrainChunk.SIZE, gy / TerrainChunk.SIZE]);
+                }
+        }
+
+        /// <summary>遠景：天空與三層平頂山，放在不同深度，透視自然產生視差。</summary>
+        void BuildBackdrop()
+        {
+            var bg = new GameObject("backdrop").transform;
+            bg.SetParent(world, false);
+            Layer(bg, "sky_bg", 60f, 220f, 110f, -SURF - 30f, false);
+            Layer(bg, "mesa_0", 45f, 180f, 90f, -SURF - 24f, true);
+            Layer(bg, "mesa_1", 30f, 140f, 70f, -SURF - 16f, true);
+            Layer(bg, "mesa_2", 16f, 110f, 55f, -SURF - 9f, true);
+        }
+
+        void Layer(Transform parent, string tex, float z, float w, float h, float bottom, bool cutout)
+        {
+            var go = new GameObject(tex);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = new Vector3(COLS / 2f, bottom, z);
+            go.AddComponent<MeshFilter>().sharedMesh = Art.Quad(w, h, false);
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = Art.Glow(tex, Color.white, 1f, cutout);
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+        }
+
+        /// <summary>3D 居住艙（白色圓筒艙＋太陽能板），跟像素角色混搭出 2.5D 感。</summary>
+        void BuildHabitat()
+        {
+            var h = new GameObject("habitat").transform;
+            h.SetParent(world, false);
+            h.localPosition = new Vector3(0, -SURF, 1.35f);
+            var white = Art.Solid(GameState.Hex("#e6e9f0"), 0.55f);
+            var gray = Art.Solid(GameState.Hex("#7c8394"), 0.4f, 0.5f);
+            var orange = Art.Solid(GameState.Hex("#e0622a"), 0.3f);
+            var dark = Art.Solid(GameState.Hex("#2b2d36"), 0.3f);
+            var win = Art.Glow(null, GameState.Hex("#7fd0ff"), 1.6f, false);
+
+            var a = Art.Cylinder(h, new Vector3(3.0f, 1.35f, 0), new Vector3(1.7f, 1.6f, 1.7f), white, "moduleA");
+            a.transform.localRotation = Quaternion.Euler(0, 0, 90);
+            var b = Art.Cylinder(h, new Vector3(6.4f, 1.2f, 0), new Vector3(1.4f, 1.5f, 1.4f), white, "moduleB");
+            b.transform.localRotation = Quaternion.Euler(0, 0, 90);
+            var ring = Art.Cylinder(h, new Vector3(3.0f, 1.35f, 0), new Vector3(1.75f, 0.12f, 1.75f), orange, "ring");
+            ring.transform.localRotation = Quaternion.Euler(0, 0, 90);
+            Art.Box(h, new Vector3(8.0f, 1.05f, -0.2f), new Vector3(0.12f, 1.1f, 0.9f), dark, "door");
+            Art.Box(h, new Vector3(2.2f, 1.5f, -0.86f), new Vector3(0.5f, 0.5f, 0.05f), win, "win1");
+            Art.Box(h, new Vector3(3.6f, 1.5f, -0.86f), new Vector3(0.5f, 0.5f, 0.05f), win, "win2");
+            Art.Box(h, new Vector3(6.4f, 1.3f, -0.71f), new Vector3(0.45f, 0.45f, 0.05f), win, "win3");
+            foreach (var x in new[] { 1.8f, 4.2f, 5.5f, 7.3f }) Art.Box(h, new Vector3(x, 0.25f, 0), new Vector3(0.15f, 0.5f, 0.15f), gray, "leg");
+            Art.Cylinder(h, new Vector3(2.4f, 2.7f, 0), new Vector3(0.05f, 0.6f, 0.05f), gray, "antenna");
+            var tip = Art.Cylinder(h, new Vector3(2.4f, 3.35f, 0), new Vector3(0.14f, 0.07f, 0.14f), Art.Glow(null, GameState.Hex("#ff4a3a"), 4f, false), "tip");
+            tip.AddComponent<Blinker>();
+            for (int i = 0; i < 2; i++)
+            {
+                var panel = Art.Box(h, new Vector3(8.9f + i * 1.1f, 0.9f, 0.3f), new Vector3(0.9f, 0.05f, 1.2f), Art.Solid(GameState.Hex("#2f4f9a"), 0.8f, 0.3f), "solar");
+                panel.transform.localRotation = Quaternion.Euler(-35, 0, 0);
+                Art.Box(h, new Vector3(8.9f + i * 1.1f, 0.4f, 0.3f), new Vector3(0.08f, 0.8f, 0.08f), gray, "pole");
+            }
+        }
+
+        // ================================================================ 格子物理
+
+        bool BoxHits(Vector2 p, Vector2 s)
+        {
+            int x0 = Mathf.FloorToInt(p.x), x1 = Mathf.FloorToInt(p.x + s.x - 0.001f);
+            int y0 = Mathf.FloorToInt(p.y), y1 = Mathf.FloorToInt(p.y + s.y - 0.001f);
+            for (int cy = y0; cy <= y1; cy++)
+                for (int cx = x0; cx <= x1; cx++)
+                    if (Solid(cx, cy)) return true;
+            return false;
+        }
+
+        void MoveBox(ref Vector2 p, Vector2 s, ref Vector2 v, float dt, out bool onFloor, out bool hitWall)
+        {
+            onFloor = false;
+            hitWall = false;
+            var total = v * dt;
+            int n = Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(Mathf.Abs(total.x), Mathf.Abs(total.y)) * 32f));
+            var step = total / n;
+            for (int i = 0; i < n; i++)
+            {
+                if (step.x != 0f)
+                {
+                    var nx = p + new Vector2(step.x, 0);
+                    if (BoxHits(nx, s)) { step.x = 0; v.x = 0; hitWall = true; }
+                    else p = nx;
+                }
+                if (step.y != 0f)
+                {
+                    var ny = p + new Vector2(0, step.y);
+                    if (BoxHits(ny, s))
+                    {
+                        if (step.y > 0) onFloor = true;
+                        step.y = 0; v.y = 0;
+                    }
+                    else p = ny;
+                }
+            }
+            if (!onFloor && BoxHits(p + new Vector2(0, 0.03f), s)) onFloor = true;
+        }
+
+        // ================================================================ 主迴圈
+
+        void Update()
+        {
+            if (Demo)
+            {
+                time += Time.deltaTime;
+                UpdateVisuals();
+                FollowCamera(new Vector3(9f, -SURF + 2.2f, 0), true);
+                return;
+            }
+            if (ended) return;
+            float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
+            time += dt;
+            UpdatePlayer(dt);
+            UpdateLaser(dt);
+            UpdateCrawlers(dt);
+            CollectPickups();
+            foreach (var c in dirty) c.Rebuild();
+            dirty.Clear();
+
+            var center = pPos + P_SIZE / 2;
+            int depthCells = Mathf.FloorToInt(pPos.y + P_SIZE.y) - SURF;
+            int depthM = Mathf.Max(0, depthCells) * METERS_PER_TILE;
+            maxDepth = Mathf.Max(maxDepth, depthM);
+            if (center.x > AIRLOCK_RIGHT + 2 || depthCells > 0) leftBase = true;
+
+            float drain = 1f;
+            float depthRatio = Mathf.Clamp01(depthCells / (float)(ROWS - SURF));
+            if (depthRatio > 0.55f) drain += 0.6f; // 深層極寒區
+            if (jetting) drain += 3f;
+            if (InAirlock()) drain = 0f;
+            oxygen -= drain * dt;
+            if (oxygen <= 0f) { oxygen = 0f; End(true); return; }
+            if (InAirlock() && leftBase && Keys.Use) { End(false); return; }
+
+            // 越深越暗、頭燈越亮
+            float dk = Mathf.Clamp01(depthCells / 18f);
+            GameManager.I.SetAmbient(Color.Lerp(GameState.Hex("#8a6a5e"), GameState.Hex("#1c1418"), dk));
+            headlamp.intensity = Mathf.Lerp(0.3f, 3.2f, dk);
+            invuln -= dt;
+
+            UpdateVisuals();
+            FollowCamera(new Vector3(center.x, -center.y, 0), false);
+            UpdateHud(depthM, depthRatio);
+        }
+
+        bool InAirlock()
+        {
+            var c = pPos + P_SIZE / 2;
+            return c.x >= AIRLOCK_LEFT && c.x <= AIRLOCK_RIGHT + 1 && c.y < SURF;
+        }
+
+        void UpdatePlayer(float dt)
+        {
+            float dir = 0;
+            if (Keys.Left) dir -= 1;
+            if (Keys.Right) dir += 1;
+            if (dir != 0) { facing = (int)Mathf.Sign(dir); walkT += dt; }
+            else walkT = 0;
+            pVel.x = Mathf.MoveTowards(pVel.x, dir * MOVE_SPEED, 40f * dt);
+
+            bool jump = Keys.Jump;
+            jumpHold = jump ? jumpHold + dt : 0f;
+            jetting = false;
+            if (pFloor && jump && !jumpPrev) pVel.y = JUMP_V;
+            else if (!pFloor && jump && jumpHold > 0.18f)
+            {
+                jetting = true;
+                pVel.y = Mathf.Max(pVel.y - JET_ACCEL * dt, JET_MAX_UP);
+            }
+            jumpPrev = jump;
+            pVel.y = Mathf.Min(pVel.y + GRAVITY * dt, MAX_FALL);
+            bool wall;
+            MoveBox(ref pPos, P_SIZE, ref pVel, dt, out pFloor, out wall);
+        }
+
+        Vector2 MouseGrid()
+        {
+            var ray = cam.ScreenPointToRay(Keys.MousePos);
+            if (Mathf.Abs(ray.direction.z) < 1e-4f) return pPos;
+            float t = (ZC - ray.origin.z) / ray.direction.z;
+            var p = ray.origin + ray.direction * t;
+            return new Vector2(p.x, -p.y);
+        }
+
+        void UpdateLaser(float dt)
+        {
+            bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            lasering = Keys.MouseHeld && !overUi;
+            laser.enabled = laserLight.enabled = lasering;
+            if (!lasering) return;
+            var target = MouseGrid();
+            facing = target.x >= pPos.x + P_SIZE.x / 2 ? 1 : -1;
+            var origin = new Vector2(pPos.x + P_SIZE.x / 2 + facing * 0.45f, pPos.y + 0.55f);
+            var dv = target - origin;
+            if (dv.magnitude < 0.01f) return;
+            dv.Normalize();
+
+            float d = 0;
+            Vector2Int hitCell = new Vector2Int(-1, -1);
+            Crawler hitCr = null;
+            while (d < LASER_RANGE)
+            {
+                var pt = origin + dv * d;
+                foreach (var c in crawlers)
+                {
+                    var r = new Rect(c.Pos - new Vector2(0.1f, 0.1f), CR_SIZE + new Vector2(0.2f, 0.2f));
+                    if (r.Contains(pt)) { hitCr = c; break; }
+                }
+                if (hitCr != null) break;
+                int cx = Mathf.FloorToInt(pt.x), cy = Mathf.FloorToInt(pt.y);
+                if (cy >= 0 && Solid(cx, cy)) { hitCell = new Vector2Int(cx, cy); break; }
+                d += 0.125f;
+            }
+            var end = origin + dv * d;
+            laser.SetPosition(0, new Vector3(origin.x, -origin.y, ZC - 0.05f));
+            laser.SetPosition(1, new Vector3(end.x, -end.y, ZC - 0.05f));
+            laserLight.transform.localPosition = new Vector3(end.x, -end.y, ZC - 0.4f);
+
+            float power = GameState.DrillPower;
+            if (hitCr != null)
+            {
+                hitCr.Hp -= power * 2.2f * dt;
+                hitCr.Hurt = 0.1f;
+                if (hitCr.Hp <= 0)
+                {
+                    crawlers.Remove(hitCr);
+                    Destroy(hitCr.Sq.gameObject);
+                    Float(hitCr.Pos, "擊倒甲殼蟲", GameState.Hex("#ffcc80"));
+                    Give("meat", hitCr.Pos);
+                }
+            }
+            else if (hitCell.x >= 0 && hitCell.x < COLS && hitCell.y < ROWS)
+            {
+                int i = hitCell.y * COLS + hitCell.x;
+                byte t = grid[i];
+                if (t == BEDROCK || t == EMPTY) return;
+                float prog;
+                mineProgress.TryGetValue(i, out prog);
+                prog += power * dt;
+                if (prog >= HARDNESS[t])
+                {
+                    grid[i] = EMPTY;
+                    mineProgress.Remove(i);
+                    MarkDirty(hitCell.x, hitCell.y);
+                    if (t == ORE) Give("ore", hitCell);
+                    else if (t == ICE) Give("ice", hitCell);
+                }
+                else mineProgress[i] = prog;
+            }
+        }
+
+        void UpdateCrawlers(float dt)
+        {
+            var pc = pPos + P_SIZE / 2;
+            foreach (var c in crawlers)
+            {
+                var cc = c.Pos + CR_SIZE / 2;
+                float speed = 1.4f;
+                if (Mathf.Abs(cc.x - pc.x) < 5 && Mathf.Abs(cc.y - pc.y) < 1.5f)
+                {
+                    c.Dir = pc.x > cc.x ? 1 : -1;
+                    speed = 2.5f;
+                }
+                c.Vel.x = c.Dir * speed;
+                c.Vel.y = Mathf.Min(c.Vel.y + GRAVITY * dt, MAX_FALL);
+                bool floor, wall;
+                MoveBox(ref c.Pos, CR_SIZE, ref c.Vel, dt, out floor, out wall);
+                if (wall) c.Dir = -c.Dir;
+                else if (floor)
+                {
+                    float ax = c.Pos.x + (c.Dir > 0 ? CR_SIZE.x + 0.06f : -0.06f);
+                    if (!Solid(Mathf.FloorToInt(ax), Mathf.FloorToInt(c.Pos.y + CR_SIZE.y + 0.06f))) c.Dir = -c.Dir;
+                }
+                c.Hurt -= dt;
+                if (invuln <= 0 && new Rect(c.Pos, CR_SIZE).Overlaps(new Rect(pPos, P_SIZE)))
+                {
+                    oxygen -= 10f;
+                    invuln = 1f;
+                    pVel = new Vector2(Mathf.Sign(pc.x - cc.x) * 8f, -6f);
+                    Float(pPos, "-10 氧氣", GameState.Hex("#ff6a5a"));
+                    ShowMsg("太空衣被火星甲殼蟲咬破了！用雷射對付牠們。", 2f);
+                }
+            }
+        }
+
+        void CollectPickups()
+        {
+            var pr = new Rect(pPos, P_SIZE);
+            for (int i = pickups.Count - 1; i >= 0; i--)
+            {
+                var pk = pickups[i];
+                var r = new Rect(pk.Cell.x + 0.2f, pk.Cell.y + 0.25f, 0.6f, 0.75f);
+                if (pr.Overlaps(r) && Give(pk.Type, r.position))
+                {
+                    Destroy(pk.Sq.gameObject);
+                    if (pk.Light != null) Destroy(pk.Light.gameObject);
+                    pickups.RemoveAt(i);
+                }
+            }
+        }
+
+        int BagCount()
+        {
+            int n = 0;
+            foreach (var v in bag.Values) n += v;
+            return n;
+        }
+
+        bool Give(string id, Vector2 at)
+        {
+            if (BagCount() >= GameState.BagCapacity)
+            {
+                if (msgT <= 0) ShowMsg("背包滿了！回氣閘卸貨，或到補給站升級背包。", 2f);
+                return false;
+            }
+            int n;
+            bag.TryGetValue(id, out n);
+            bag[id] = n + 1;
+            Float(at, "+1 " + GameState.ItemName(id), GameState.Item(id).Color);
+            return true;
+        }
+
+        bool Give(string id, Vector2Int cell)
+        {
+            return Give(id, new Vector2(cell.x, cell.y));
+        }
+
+        void End(bool blackout)
+        {
+            ended = true;
+            laser.enabled = laserLight.enabled = false;
+            var b = new Dictionary<string, int>(bag);
+            if (blackout)
+                foreach (var k in new List<string>(b.Keys)) b[k] = b[k] / 2;
+            if (Finished != null) Finished(b, blackout, maxDepth);
+        }
+
+        // ================================================================ 畫面
+
+        void UpdateVisuals()
+        {
+            // 太空人
+            string key = "astro_idle";
+            if (jetting) key = "astro_jet";
+            else if (!pFloor && !Demo) key = "astro_walk1";
+            else if (walkT > 0) key = (walkT % 0.3f) < 0.15f ? "astro_walk1" : "astro_walk2";
+            player.Set(key, facing < 0);
+            player.transform.localPosition = new Vector3(pPos.x + P_SIZE.x / 2, -(pPos.y + P_SIZE.y), ZC);
+            player.SetVisible(!(invuln > 0 && (time % 0.16f) < 0.08f));
+            jetFlame.SetActive(jetting);
+            if (jetting) jetFlame.transform.localScale = new Vector3(1, 0.8f + UnityEngine.Random.value * 0.5f, 1);
+
+            foreach (var c in crawlers)
+            {
+                bool frameA = ((time * 6f + c.Pos.x) % 2f) < 1f;
+                c.Sq.Set(frameA ? "crawler_a" : "crawler_b", c.Dir < 0);
+                c.Sq.transform.localPosition = new Vector3(c.Pos.x + CR_SIZE.x / 2, -(c.Pos.y + CR_SIZE.y) - 0.06f, ZC + 0.1f);
+                c.Sq.SetMaterial(c.Hurt > 0 ? Art.Glow(c.Sq.Width > 0 ? (frameA ? "crawler_a" : "crawler_b") : null, GameState.Hex("#ff9090"), 1.5f) : Art.Lit(frameA ? "crawler_a" : "crawler_b"));
+            }
+
+            foreach (var pk in pickups)
+            {
+                if (pk.Type != "microbe") continue;
+                float bob = Mathf.Round(Mathf.Sin(time * 3f + pk.Cell.x)) * 0.06f;
+                pk.Sq.transform.localPosition = new Vector3(pk.Cell.x + 0.5f, -(pk.Cell.y + 1) + bob, ZC + 0.3f);
+                if (pk.Light != null) pk.Light.intensity = 1.4f + Mathf.Sin(time * 4f + pk.Cell.x) * 0.4f;
+            }
+
+            for (int i = floats.Count - 1; i >= 0; i--)
+            {
+                var f = floats[i];
+                f.T -= Time.deltaTime;
+                f.World += Vector3.up * Time.deltaTime * 0.9f;
+                if (f.T <= 0) { Destroy(f.Label.gameObject); floats.RemoveAt(i); continue; }
+                PlaceAtWorld(f.Label.rectTransform, f.World);
+                var col = f.Label.color;
+                col.a = Mathf.Clamp01(f.T / 0.4f);
+                f.Label.color = col;
+            }
+        }
+
+        void SnapCamera()
+        {
+            var c = Demo ? new Vector3(9f, -SURF + 2.2f, 0) : new Vector3(pPos.x, -pPos.y, 0);
+            cam.transform.position = CamTarget(c);
+        }
+
+        Vector3 CamTarget(Vector3 focus)
+        {
+            // 鏡頭距離 22：看得到約 14 格高；左右限制在地圖內
+            float dist = 22f;
+            float halfW = dist * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * cam.aspect;
+            float x = Mathf.Clamp(focus.x, halfW - 0.5f, COLS - halfW + 0.5f);
+            float y = Mathf.Clamp(focus.y + 1.6f, -ROWS + 7f, 3f);
+            return new Vector3(x, y, TerrainChunk.FRONT - dist);
+        }
+
+        void FollowCamera(Vector3 focus, bool instant)
+        {
+            var target = CamTarget(focus);
+            cam.transform.position = instant ? target : Vector3.SmoothDamp(cam.transform.position, target, ref camVel, 0.12f);
+        }
+
+        void PlaceAtWorld(RectTransform rt, Vector3 world)
+        {
+            var sp = cam.WorldToScreenPoint(world);
+            Vector2 local;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)canvas.transform, sp, null, out local);
+            rt.anchoredPosition = local;
+        }
+
+        void Float(Vector2 gridPos, string text, Color color)
+        {
+            if (Demo) return;
+            var t = Ui.Label(canvas.transform, text, 18, color, false, TextAnchor.MiddleCenter);
+            Ui.Outline(t, new Color(0.05f, 0.06f, 0.1f), 2);
+            t.rectTransform.anchorMin = t.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            t.rectTransform.sizeDelta = new Vector2(300, 30);
+            var f = new FloatText { World = new Vector3(gridPos.x + 0.3f, -gridPos.y + 0.3f, ZC), Label = t, T = 1.2f };
+            floats.Add(f);
+            PlaceAtWorld(t.rectTransform, f.World);
+        }
+
+        // ================================================================ HUD
+
+        void BuildHud()
+        {
+            var v = Ui.Panel(canvas.transform, 340, "ui_panel", 14, 6);
+            Ui.Place((RectTransform)v.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(14, -14), new Vector2(340, 100));
+            oxyLabel = Ui.Label(v.transform, "", 24, null, false);
+            var bar = Ui.Bar(v.transform, GameState.Hex("#4fb4ff"), out oxyFill);
+            Ui.Size(bar, -1, 18);
+            depthLabel = Ui.Label(v.transform, "", 24, null, false);
+            bagLabel = Ui.Label(v.transform, "", 24, null, false);
+            bagItems = Ui.Label(v.transform, "", 12, new Color(1, 1, 1, 0.8f));
+
+            var m = Ui.Panel(canvas.transform, 0, "ui_panel", 12, 0);
+            Ui.Place((RectTransform)m.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(372, -14), new Vector2(100, 50));
+            msgLabel = Ui.Label(m.transform, "", 24, null, false);
+            msgPanel = m.gameObject;
+
+            var h = Ui.Panel(canvas.transform, 0, "ui_panel", 12, 0);
+            Ui.Place((RectTransform)h.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(100, 50));
+            hintLabel = Ui.Label(h.transform, "", 24, null, false);
+        }
+
+        void BuildTitleUi()
+        {
+            var v = Ui.Panel(canvas.transform, 560, "ui_panel", 22, 14);
+            Ui.Place((RectTransform)v.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -60), new Vector2(560, 100));
+            var title = Ui.Label(v.transform, "火星餐館", 72, Ui.Yellow, false);
+            Ui.Outline(title, GameState.Hex("#5a1e10"), 4);
+            Ui.Label(v.transform, "MARS DINER — 2.5D 垂直切片 v0.3（Unity）", 24, Ui.Cyan, false);
+            Ui.Label(v.transform, "白天穿上太空衣出艙探勘，採集冰晶、火星菇、發光微生物，獵捕甲殼蟲。晚上回殖民地經營餐館，用賺來的錢升級裝備，往火星更深處前進。", 24);
+            Ui.Label(v.transform, Ui.Key("A/D") + " 移動　" + Ui.Key("W/空白鍵") + " 跳躍／噴射背包\n" + Ui.Key("滑鼠左鍵") + " 採礦雷射　" + Ui.Key("E") + " 在氣閘返回", 24, null, false);
+            var b = Ui.Button(v.transform, "開始第一個火星日", () => { if (OnStartGame != null) OnStartGame(); }, 36);
+            Ui.Size(b, -1, 68);
+        }
+
+        void ShowMsg(string t, float dur)
+        {
+            if (msgLabel == null) return;
+            msgLabel.text = t;
+            msgT = dur;
+        }
+
+        void UpdateHud(int depthM, float depthRatio)
+        {
+            float mx = GameState.MaxOxygen;
+            oxyFill.fillAmount = oxygen / mx;
+            oxyLabel.text = "氧氣 " + Ui.Y(Mathf.CeilToInt(oxygen) + "") + " / " + (int)mx + " 秒";
+            bool low = oxygen < mx * 0.25f;
+            oxyFill.color = low ? ((time % 0.5f) < 0.25f ? GameState.Hex("#ff5a4a") : GameState.Hex("#ff9a3a")) : GameState.Hex("#4fb4ff");
+            string zone = depthRatio > 0.55f ? Ui.C("極寒深層") : (depthM > 0 ? "地下" : "地表");
+            depthLabel.text = "深度：" + Ui.Y(depthM + "") + "公尺｜" + zone;
+            bagLabel.text = "背包：" + Ui.Y(BagCount() + "") + "/" + GameState.BagCapacity;
+            bagItems.text = bag.Count > 0 ? GameState.ItemsText(bag) : "";
+            bagItems.gameObject.SetActive(bag.Count > 0);
+
+            msgT -= Time.deltaTime;
+            msgPanel.SetActive(msgT > 0);
+            if (low && msgT <= 0 && !InAirlock()) ShowMsg("氧氣不足！快回氣閘！", 1.5f);
+
+            if (InAirlock())
+                hintLabel.text = leftBase ? Ui.Key("E") + " 返回基地，結束今天的探勘" : "往右走出氣閘，開始探勘 →　" + Ui.Key("A/D") + " 移動";
+            else if (jetting)
+                hintLabel.text = "噴射背包啟動中（耗氧 ×4）";
+            else
+                hintLabel.text = Ui.Key("滑鼠左鍵") + " 採集素材｜" + Ui.Key("A/D") + " 移動｜" + Ui.Key("W/空白鍵") + " 跳躍/噴射背包";
+        }
+    }
+
+}

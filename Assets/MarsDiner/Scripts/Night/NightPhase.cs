@@ -1,0 +1,567 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace MarsDiner
+{
+    /// <summary>
+    /// 晚上餐館（2.5D）：3D 房間、卡座、霓虹招牌、廚房檯，客人與廚師是像素立牌。
+    /// 客人入座點餐 → 按廚房按鈕烹飪 → 菜放上出餐台 → 點客人出餐收錢。
+    /// 客人等越久小費越少，等太久會生氣離開、扣聲望。
+    /// </summary>
+    public class NightPhase : MonoBehaviour
+    {
+        const float NIGHT_LENGTH = 80f, COOK_TIME = 1.6f;
+        const int COUNTER_MAX = 3;
+        static readonly float[] TABLE_X = { -6f, 0f, 6f };
+        const float TABLE_Z = 2.6f, WALK_Z = 0.6f, DOOR_X = 10.4f, SEAT_Y = 0.42f;
+        static readonly float[] POT_X = { -2.6f, -1.2f, 0.2f };
+        const float COUNTER_Z = -2.6f, COUNTER_TOP = 1.15f, PASS_X = 3.6f;
+
+        class CustType
+        {
+            public string Name, Sprite;
+            public float Patience, Tip;
+        }
+
+        static readonly CustType[] TYPES =
+        {
+            new CustType { Name = "太空礦工", Sprite = "cust_astro", Patience = 22f, Tip = 1.0f },
+            new CustType { Name = "綠星科學家", Sprite = "cust_green", Patience = 16f, Tip = 1.6f },
+            new CustType { Name = "紫星觀光客", Sprite = "cust_purple", Patience = 19f, Tip = 1.3f },
+            new CustType { Name = "服務機器人", Sprite = "cust_robot", Patience = 30f, Tip = 0.5f },
+        };
+
+        enum State { Walking, Waiting, Eating, Leaving }
+
+        class Customer
+        {
+            public int Seat;
+            public CustType Type;
+            public string Order;
+            public float Patience, Max, T;
+            public State State;
+            public Vector3 Pos;
+            public SpriteQuad Sq;
+            public GameObject Plate;
+            public RectTransform Bubble;
+            public Image BubbleImg, PatienceFill;
+        }
+
+        Action<int, int, int, int, bool> finished;
+        Dictionary<string, int> stock;
+        readonly List<string> counter = new List<string>();
+        readonly List<GameObject> counterPlates = new List<GameObject>();
+        string cooking = "";
+        float cookingT, timeLeft = NIGHT_LENGTH, spawnT = 1.2f, tAnim;
+        int income, tips, served, lost;
+        bool ended;
+        readonly List<Customer> customers = new List<Customer>();
+        readonly List<float> seatX = new List<float>();
+        readonly List<bool> seatTaken = new List<bool>();
+        Customer hover;
+
+        Transform world;
+        Camera cam;
+        SpriteQuad chef;
+        float chefX = -3.6f;
+        readonly List<Transform> steam = new List<Transform>();
+        Material signGlow;
+
+        Canvas canvas;
+        Text info, passLabel;
+        GameObject hint;
+        readonly Dictionary<string, Button> dishButtons = new Dictionary<string, Button>();
+        readonly List<KeyValuePair<RectTransform, float>> floats = new List<KeyValuePair<RectTransform, float>>();
+        readonly List<Vector3> floatWorld = new List<Vector3>();
+
+        public void Setup(Dictionary<string, int> plan, Action<int, int, int, int, bool> onFinished)
+        {
+            stock = new Dictionary<string, int>(plan);
+            finished = onFinished;
+        }
+
+        // ================================================================ 建立
+
+        void Start()
+        {
+            cam = GameManager.I.Cam;
+            cam.fieldOfView = 40f;
+            cam.transform.position = new Vector3(0, 6.0f, -10.5f);
+            cam.transform.rotation = Quaternion.Euler(21f, 0, 0);
+            GameManager.I.Sun.intensity = 0.15f;
+            GameManager.I.SetAmbient(GameState.Hex("#3a3448"));
+
+            world = new GameObject("Diner").transform;
+            world.SetParent(transform, false);
+            BuildRoom();
+            foreach (var tx in TABLE_X)
+                foreach (var side in new[] { -1, 1 })
+                {
+                    seatX.Add(tx + side * 1.45f);
+                    seatTaken.Add(false);
+                }
+            BuildUi();
+        }
+
+        Material Tiled(string tex, Vector2 scale)
+        {
+            var m = new Material(Art.Lit(tex, false, true));
+            m.SetTextureScale("_BaseMap", scale);
+            m.mainTextureScale = scale;
+            return m;
+        }
+
+        GameObject Plane(string name, Vector3 pos, Vector3 euler, float w, float h, Material m)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(world, false);
+            go.transform.localPosition = pos;
+            go.transform.localRotation = Quaternion.Euler(euler);
+            go.AddComponent<MeshFilter>().sharedMesh = Art.Quad(w, h, false, 0.5f);
+            go.AddComponent<MeshRenderer>().sharedMaterial = m;
+            return go;
+        }
+
+        void BuildRoom()
+        {
+            // 地板、後牆、天花板燈條
+            Plane("floor", new Vector3(0, 0, 1f), new Vector3(90, 0, 0), 22f, 11f, Tiled("floor_checker", new Vector2(14, 7)));
+            Plane("wall", new Vector3(0, 3.5f, 6f), Vector3.zero, 22f, 7f, Tiled("wall_panel", new Vector2(11, 3.5f)));
+            Art.Box(world, new Vector3(0, 0.45f, 5.9f), new Vector3(22f, 0.9f, 0.2f), Art.Solid(GameState.Hex("#8f3d36"), 0.3f), "wainscot");
+            Art.Box(world, new Vector3(0, 6.7f, 5.8f), new Vector3(22f, 0.08f, 0.08f), Art.Glow(null, Ui.Cyan, 3.5f, false), "neon_strip");
+            Plane("side_left", new Vector3(-11f, 3.5f, 1f), new Vector3(0, -90, 0), 10f, 7f, Tiled("wall_panel", new Vector2(5, 3.5f)));
+
+            // 圓窗（看得到外面的火星）、酒架
+            foreach (var x in new[] { -7.6f, -4.1f, 4.4f })
+                Plane("porthole", new Vector3(x, 3.3f, 5.94f), Vector3.zero, 2.8f, 2.7f, Art.Glow("porthole", Color.white, 1.15f));
+            Plane("shelves", new Vector3(8.2f, 3.5f, 5.94f), Vector3.zero, 4f, 1.8f, Art.Lit("shelves", false));
+
+            // 霓虹招牌
+            Plane("sign_frame", new Vector3(0, 4.45f, 5.92f), Vector3.zero, 6.2f, 2.07f, Art.Lit("sign_frame"));
+            signGlow = new Material(Art.Glow("sign_glow", Color.white, 3.2f));
+            Plane("sign_glow", new Vector3(0, 4.45f, 5.9f), Vector3.zero, 6.2f, 2.07f, signGlow);
+            Art.PointLight(world, new Vector3(0, 4.0f, 4.8f), GameState.Hex("#ff6a9a"), 6f, 2.2f);
+
+            // 門
+            Art.Box(world, new Vector3(DOOR_X + 0.4f, 1.6f, 1.2f), new Vector3(0.2f, 3.2f, 1.8f), Art.Solid(GameState.Hex("#3a3f4c"), 0.4f, 0.5f), "door");
+            Art.Box(world, new Vector3(DOOR_X + 0.3f, 3.3f, 1.2f), new Vector3(0.1f, 0.12f, 1.8f), Art.Glow(null, Ui.Cyan, 3f, false), "door_neon");
+
+            // 卡座與桌子
+            var red = Art.Solid(GameState.Hex("#c43a40"), 0.45f);
+            var redDark = Art.Solid(GameState.Hex("#9a2a30"), 0.3f);
+            var tableTop = Art.Solid(GameState.Hex("#e3e6ee"), 0.6f);
+            var steel = Art.Solid(GameState.Hex("#7c8394"), 0.5f, 0.6f);
+            foreach (var tx in TABLE_X)
+            {
+                Art.Box(world, new Vector3(tx, 0.95f, TABLE_Z), new Vector3(1.5f, 0.1f, 1.2f), tableTop, "table_top");
+                Art.Cylinder(world, new Vector3(tx, 0.45f, TABLE_Z), new Vector3(0.18f, 0.45f, 0.18f), steel, "table_leg");
+                foreach (var side in new[] { -1, 1 })
+                {
+                    float sx = tx + side * 1.45f;
+                    Art.Box(world, new Vector3(sx, 0.22f, TABLE_Z), new Vector3(0.95f, 0.44f, 1.15f), red, "seat");
+                    Art.Box(world, new Vector3(sx + side * 0.58f, 0.75f, TABLE_Z), new Vector3(0.22f, 1.5f, 1.15f), redDark, "backrest");
+                }
+                // 吊燈
+                Art.Cylinder(world, new Vector3(tx, 5.9f, TABLE_Z), new Vector3(0.03f, 0.8f, 0.03f), steel, "cord");
+                Art.Cylinder(world, new Vector3(tx, 5.05f, TABLE_Z), new Vector3(0.7f, 0.12f, 0.7f), Art.Solid(GameState.Hex("#3a3f4c"), 0.5f, 0.5f), "lamp");
+                Art.Cylinder(world, new Vector3(tx, 4.96f, TABLE_Z), new Vector3(0.5f, 0.02f, 0.5f), Art.Glow(null, GameState.Hex("#ffe9a8"), 3f, false), "bulb");
+                Art.PointLight(world, new Vector3(tx, 4.6f, TABLE_Z), GameState.Hex("#ffd9a0"), 7f, 2.6f, tx == 0f);
+            }
+
+            // 廚房前檯（靠近鏡頭）
+            var counterGo = Art.Box(world, new Vector3(0, COUNTER_TOP / 2, COUNTER_Z), new Vector3(22f, COUNTER_TOP, 1.0f), steel, "counter");
+            counterGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Art.Box(world, new Vector3(0, COUNTER_TOP + 0.04f, COUNTER_Z), new Vector3(22f, 0.08f, 1.05f), tableTop, "counter_top");
+            Art.Box(world, new Vector3(0, 0.15f, COUNTER_Z - 0.52f), new Vector3(22f, 0.06f, 0.04f), Art.Glow(null, Ui.Cyan, 3f, false), "counter_neon");
+            Art.Box(world, new Vector3(-5f, COUNTER_TOP + 0.1f, COUNTER_Z), new Vector3(1.4f, 0.06f, 0.7f), Art.Solid(GameState.Hex("#c99a5a"), 0.2f), "board");
+            Art.Box(world, new Vector3(PASS_X + 1.6f, COUNTER_TOP + 0.09f, COUNTER_Z), new Vector3(4.4f, 0.04f, 0.9f), Art.Glow(null, GameState.Hex("#9fd8ff"), 0.9f, false), "pass");
+            foreach (var px in POT_X)
+            {
+                Art.Cylinder(world, new Vector3(px, COUNTER_TOP + 0.1f, COUNTER_Z), new Vector3(0.75f, 0.03f, 0.75f), Art.Glow(null, GameState.Hex("#ff6a2a"), 2f, false), "burner");
+                Art.Cylinder(world, new Vector3(px, COUNTER_TOP + 0.38f, COUNTER_Z), new Vector3(0.62f, 0.28f, 0.62f), Art.Solid(GameState.Hex("#b9bdca"), 0.7f, 0.8f), "pot");
+                Art.Cylinder(world, new Vector3(px, COUNTER_TOP + 0.665f, COUNTER_Z), new Vector3(0.56f, 0.01f, 0.56f), Art.Solid(GameState.Hex("#f2c44a"), 0.6f), "soup");
+            }
+            Art.Box(world, new Vector3(0, 0.15f, COUNTER_Z + 0.9f), new Vector3(22f, 0.3f, 0.7f), Art.Solid(GameState.Hex("#2c303c"), 0.2f), "chef_step");
+            chef = Art.SpriteQuad("chef", world);
+        }
+
+        void BuildUi()
+        {
+            canvas = Ui.MakeCanvas(transform);
+
+            // 上方資訊列
+            var top = Ui.Image(canvas.transform, "ui_panel");
+            top.rectTransform.anchorMin = new Vector2(0, 1);
+            top.rectTransform.anchorMax = new Vector2(1, 1);
+            top.rectTransform.pivot = new Vector2(0.5f, 1);
+            top.rectTransform.offsetMin = new Vector2(8, -62);
+            top.rectTransform.offsetMax = new Vector2(-8, -6);
+            info = Ui.Label(top.transform, "", 24, null, false, TextAnchor.MiddleLeft);
+            Ui.Stretch(info.rectTransform, 16, 170, 0, 0);
+            var close = Ui.Button(top.transform, "提早打烊", End, 24, true);
+            Ui.Place((RectTransform)close.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-8, 0), new Vector2(150, 44));
+
+            var hp = Ui.Panel(canvas.transform, 0, "ui_panel", 10, 0);
+            Ui.Place((RectTransform)hp.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(14, -72), new Vector2(100, 40));
+            Ui.Label(hp.transform, "先在下方廚房煮客人點的菜，煮好後點一下客人出餐", 18, Ui.Yellow, false);
+            hint = hp.gameObject;
+
+            // 下方廚房列
+            var bottom = Ui.Image(canvas.transform, "ui_panel");
+            bottom.rectTransform.anchorMin = new Vector2(0, 0);
+            bottom.rectTransform.anchorMax = new Vector2(1, 0);
+            bottom.rectTransform.pivot = new Vector2(0.5f, 0);
+            bottom.rectTransform.offsetMin = new Vector2(8, 6);
+            bottom.rectTransform.offsetMax = new Vector2(-8, 104);
+            var row = Ui.Row(bottom.transform, 8);
+            row.childAlignment = TextAnchor.MiddleCenter;
+            row.padding = new RectOffset(10, 10, 10, 10);
+            Ui.Stretch((RectTransform)row.transform);
+            Ui.Size(Ui.Label(row.transform, "廚房\n（一次煮一道）", 18, null, false, TextAnchor.MiddleCenter), 150);
+            foreach (var r in GameState.Recipes)
+            {
+                var id = r.Id;
+                var b = Ui.Button(row.transform, "", () => Cook(id), 18);
+                Ui.Size(b, 200, 76);
+                dishButtons[id] = b;
+            }
+            passLabel = Ui.Label(row.transform, "", 18, null, false, TextAnchor.MiddleLeft);
+            Ui.Size(passLabel, 230);
+        }
+
+        // ================================================================ 主迴圈
+
+        void Update()
+        {
+            if (ended) return;
+            float dt = Time.deltaTime;
+            tAnim += dt;
+            timeLeft -= dt;
+            if (timeLeft <= 0) { End(); return; }
+
+            if (cooking != "")
+            {
+                cookingT += dt;
+                if (cookingT >= COOK_TIME)
+                {
+                    counter.Add(cooking);
+                    cooking = "";
+                    RefreshPlates();
+                }
+            }
+            chefX = Mathf.MoveTowards(chefX, cooking != "" ? POT_X[1] : -3.6f, 6f * dt);
+            chef.transform.localPosition = new Vector3(chefX, 0.3f + (cooking != "" ? Mathf.Abs(Mathf.Sin(tAnim * 10f)) * 0.05f : 0f), COUNTER_Z + 0.85f);
+
+            spawnT -= dt;
+            if (spawnT <= 0)
+            {
+                TrySpawn();
+                spawnT = UnityEngine.Random.Range(3f, 5.5f) * Mathf.Max(0.55f, 1f - GameState.Reputation * 0.02f);
+            }
+
+            UpdateCustomers(dt);
+            UpdateHover();
+            UpdateSteam(dt);
+            UpdateFloats(dt);
+
+            // 招牌偶爾閃一下
+            float flick = (tAnim % 7f) > 0.12f ? 3.2f : 0.8f;
+            signGlow.SetColor("_BaseColor", new Color(flick, flick, flick, 1));
+
+            hint.SetActive(counter.Count == 0 && cooking == "" && customers.Any(c => c.State == State.Waiting));
+            RefreshUi();
+        }
+
+        Vector3 SeatPos(int seat)
+        {
+            return new Vector3(seatX[seat], SEAT_Y, TABLE_Z);
+        }
+
+        void UpdateCustomers(float dt)
+        {
+            for (int i = customers.Count - 1; i >= 0; i--)
+            {
+                var c = customers[i];
+                var seat = SeatPos(c.Seat);
+                switch (c.State)
+                {
+                    case State.Walking:
+                        if (Mathf.Abs(c.Pos.x - seat.x) > 0.02f)
+                            c.Pos = Vector3.MoveTowards(c.Pos, new Vector3(seat.x, 0, WALK_Z), 4.5f * dt);
+                        else
+                        {
+                            c.Pos = Vector3.MoveTowards(c.Pos, seat, 3f * dt);
+                            if (Vector3.Distance(c.Pos, seat) < 0.01f) c.State = State.Waiting;
+                        }
+                        break;
+                    case State.Waiting:
+                        c.Patience -= dt;
+                        if (c.Patience <= 0)
+                        {
+                            c.State = State.Leaving;
+                            seatTaken[c.Seat] = false;
+                            lost++;
+                            GameState.Reputation -= 1;
+                            Float(c.Pos + Vector3.up * 2.2f, "生氣離開！聲望 -1", GameState.Hex("#ff6a5a"));
+                        }
+                        break;
+                    case State.Eating:
+                        c.T -= dt;
+                        if (c.T <= 0)
+                        {
+                            c.State = State.Leaving;
+                            seatTaken[c.Seat] = false;
+                            if (c.Plate != null) Destroy(c.Plate);
+                        }
+                        break;
+                    case State.Leaving:
+                        if (c.Pos.z > WALK_Z + 0.01f)
+                            c.Pos = Vector3.MoveTowards(c.Pos, new Vector3(c.Pos.x, 0, WALK_Z), 3f * dt);
+                        else
+                            c.Pos = Vector3.MoveTowards(c.Pos, new Vector3(DOOR_X + 1f, 0, WALK_Z), 5.5f * dt);
+                        break;
+                }
+                bool moving = c.State == State.Walking || c.State == State.Leaving;
+                float bob = moving && ((tAnim * 6f + c.Pos.x) % 2f) < 1f ? 0.06f : 0f;
+                c.Sq.transform.localPosition = c.Pos + Vector3.up * bob;
+
+                bool waiting = c.State == State.Waiting;
+                c.Bubble.gameObject.SetActive(waiting);
+                if (waiting)
+                {
+                    var head = c.Pos + new Vector3(0, c.Sq.Height + 0.25f + (c.Seat % 2 == 0 ? 0.55f : 0f), 0);
+                    PlaceAtWorld(c.Bubble, head);
+                    float ratio = c.Patience / c.Max;
+                    c.PatienceFill.fillAmount = ratio;
+                    c.PatienceFill.color = Color.Lerp(GameState.Hex("#ff4a3a"), GameState.Hex("#4cd964"), ratio);
+                    c.BubbleImg.color = c == hover ? Ui.Yellow : Color.white;
+                }
+
+                if (c.State == State.Leaving && c.Pos.x >= DOOR_X + 0.99f)
+                {
+                    Destroy(c.Sq.gameObject);
+                    Destroy(c.Bubble.gameObject);
+                    customers.RemoveAt(i);
+                }
+            }
+        }
+
+        void UpdateHover()
+        {
+            hover = null;
+            var ray = cam.ScreenPointToRay(Keys.MousePos);
+            RaycastHit hit;
+            if (Physics.Raycast(ray, out hit, 60f))
+            {
+                foreach (var c in customers)
+                    if (c.State == State.Waiting && hit.collider.gameObject == c.Sq.gameObject) hover = c;
+            }
+            foreach (var c in customers)
+                c.Sq.SetMaterial(c == hover ? Art.Glow(c.Type.Sprite, Color.white, 1.3f) : Art.Lit(c.Type.Sprite));
+            if (hover != null && Keys.MouseDown) Serve(hover);
+        }
+
+        void UpdateSteam(float dt)
+        {
+            if (UnityEngine.Random.value < (cooking != "" ? 0.35f : 0.05f))
+            {
+                var s = Art.SpriteQuad("ui_white", world, false);
+                s.SetMaterial(Art.Glow(null, Color.white, 1.2f, false));
+                float px = POT_X[cooking != "" ? 1 : UnityEngine.Random.Range(0, 3)];
+                s.transform.localPosition = new Vector3(px + UnityEngine.Random.Range(-0.2f, 0.2f), COUNTER_TOP + 0.7f, COUNTER_Z);
+                s.transform.localScale = Vector3.one * 0.5f;
+                steam.Add(s.transform);
+            }
+            for (int i = steam.Count - 1; i >= 0; i--)
+            {
+                var t = steam[i];
+                t.localPosition += new Vector3(Mathf.Sin(tAnim * 3f + i) * 0.2f, 0.9f, 0) * dt;
+                t.localScale -= Vector3.one * 0.4f * dt;
+                if (t.localScale.x <= 0.02f)
+                {
+                    Destroy(t.gameObject);
+                    steam.RemoveAt(i);
+                }
+            }
+        }
+
+        int Pending(string id)
+        {
+            return customers.Count(c => c.Order == id && (c.State == State.Walking || c.State == State.Waiting));
+        }
+
+        void TrySpawn()
+        {
+            var free = Enumerable.Range(0, seatX.Count).Where(i => !seatTaken[i]).ToList();
+            if (free.Count == 0) return;
+            var options = new List<string>();
+            foreach (var r in GameState.Recipes)
+            {
+                int avail = stock[r.Id] + counter.Count(x => x == r.Id) - Pending(r.Id);
+                for (int k = 0; k < avail; k++) options.Add(r.Id);
+            }
+            if (options.Count == 0) return;
+            int seat = free[UnityEngine.Random.Range(0, free.Count)];
+            var tp = TYPES[UnityEngine.Random.Range(0, TYPES.Length)];
+            seatTaken[seat] = true;
+            var c = new Customer
+            {
+                Seat = seat,
+                Type = tp,
+                Order = options[UnityEngine.Random.Range(0, options.Count)],
+                Patience = tp.Patience,
+                Max = tp.Patience,
+                State = State.Walking,
+                Pos = new Vector3(DOOR_X + 0.8f, 0, WALK_Z),
+            };
+            c.Sq = Art.SpriteQuad(tp.Sprite, world);
+            var col = c.Sq.gameObject.AddComponent<BoxCollider>();
+            col.center = new Vector3(0, c.Sq.Height / 2, 0);
+            col.size = new Vector3(c.Sq.Width, c.Sq.Height, 0.3f);
+            BuildBubble(c);
+            customers.Add(c);
+        }
+
+        void BuildBubble(Customer c)
+        {
+            var r = GameState.Recipe(c.Order);
+            var img = Ui.Image(canvas.transform, "ui_bubble");
+            img.rectTransform.anchorMin = img.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            img.rectTransform.pivot = new Vector2(0.5f, 0);
+            img.rectTransform.sizeDelta = new Vector2(196, 56);
+            var icon = Ui.Image(img.transform, r.Icon, null, false);
+            Ui.Place(icon.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(8, 4), new Vector2(40, 28));
+            var name = Ui.Label(img.transform, r.Name, 18, GameState.Hex("#1a1c24"), false, TextAnchor.MiddleLeft);
+            Ui.Place(name.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(54, 6), new Vector2(140, 28));
+            Image fill;
+            var bar = Ui.Bar(img.transform, Color.green, out fill);
+            Ui.Place(bar.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(180, 10));
+            c.Bubble = img.rectTransform;
+            c.BubbleImg = img;
+            c.PatienceFill = fill;
+            img.gameObject.SetActive(false);
+        }
+
+        void Cook(string id)
+        {
+            if (ended || cooking != "" || stock[id] <= 0 || counter.Count >= COUNTER_MAX) return;
+            stock[id] -= 1;
+            cooking = id;
+            cookingT = 0;
+        }
+
+        void Serve(Customer c)
+        {
+            var r = GameState.Recipe(c.Order);
+            int i = counter.IndexOf(c.Order);
+            if (i < 0)
+            {
+                Float(c.Pos + Vector3.up * 2.4f, "出餐台上還沒有" + r.Name, Ui.Yellow);
+                return;
+            }
+            counter.RemoveAt(i);
+            RefreshPlates();
+            float ratio = c.Patience / c.Max;
+            int tip = Mathf.RoundToInt(r.Price * 0.4f * c.Type.Tip * ratio);
+            income += r.Price + tip;
+            tips += tip;
+            served++;
+            GameState.Money += r.Price + tip;
+            GameState.Reputation += 1;
+            c.State = State.Eating;
+            c.T = 3f;
+            var plate = Art.SpriteQuad(r.Icon, world, false);
+            float side = Mathf.Sign(TABLE_X[c.Seat / 2] - seatX[c.Seat]);
+            plate.transform.localPosition = new Vector3(seatX[c.Seat] + side * 0.95f, 1.0f, TABLE_Z - 0.2f);
+            c.Plate = plate.gameObject;
+            Float(c.Pos + Vector3.up * 2.2f, "+$" + (r.Price + tip), GameState.Hex("#8cff7a"));
+        }
+
+        void RefreshPlates()
+        {
+            foreach (var p in counterPlates) Destroy(p);
+            counterPlates.Clear();
+            for (int i = 0; i < counter.Count; i++)
+            {
+                var p = Art.SpriteQuad(GameState.Recipe(counter[i]).Icon, world, false);
+                p.transform.localPosition = new Vector3(PASS_X + 0.4f + i * 1.3f, COUNTER_TOP + 0.12f, COUNTER_Z - 0.1f);
+                counterPlates.Add(p.gameObject);
+            }
+        }
+
+        void RefreshUi()
+        {
+            info.text = "營業中｜剩 " + Ui.Y(Mathf.CeilToInt(timeLeft) + "秒") + "　　今晚營收 " + Ui.Y("$" + income) +
+                        "｜聲望 " + Ui.Y("★" + GameState.Reputation) + "｜資金 " + Ui.Y("$" + GameState.Money);
+            foreach (var r in GameState.Recipes)
+            {
+                var b = dishButtons[r.Id];
+                Ui.ButtonText(b).text = r.Name + "\n（剩" + stock[r.Id] + "份）｜" + Ui.Y("$" + r.Price);
+                Ui.SetInteractable(b, cooking == "" && stock[r.Id] > 0 && counter.Count < COUNTER_MAX);
+            }
+            string ck = cooking != "" ? Ui.C(GameState.Recipe(cooking).Name) + " " + Mathf.RoundToInt(cookingT / COOK_TIME * 100) + "%" : "—";
+            passLabel.text = "出餐台（" + counter.Count + "/" + COUNTER_MAX + "盤）\n烹飪中：" + ck;
+        }
+
+        void PlaceAtWorld(RectTransform rt, Vector3 worldPos)
+        {
+            var sp = cam.WorldToScreenPoint(worldPos);
+            Vector2 local;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)canvas.transform, sp, null, out local);
+            rt.anchoredPosition = local;
+        }
+
+        void Float(Vector3 worldPos, string text, Color color)
+        {
+            var t = Ui.Label(canvas.transform, text, 24, color, false, TextAnchor.MiddleCenter);
+            Ui.Outline(t, new Color(0.05f, 0.06f, 0.1f), 2);
+            t.rectTransform.anchorMin = t.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            t.rectTransform.sizeDelta = new Vector2(400, 34);
+            floats.Add(new KeyValuePair<RectTransform, float>(t.rectTransform, 1.4f));
+            floatWorld.Add(worldPos);
+        }
+
+        void UpdateFloats(float dt)
+        {
+            for (int i = floats.Count - 1; i >= 0; i--)
+            {
+                float t = floats[i].Value - dt;
+                var rt = floats[i].Key;
+                floatWorld[i] += Vector3.up * dt * 0.8f;
+                if (t <= 0)
+                {
+                    Destroy(rt.gameObject);
+                    floats.RemoveAt(i);
+                    floatWorld.RemoveAt(i);
+                    continue;
+                }
+                floats[i] = new KeyValuePair<RectTransform, float>(rt, t);
+                PlaceAtWorld(rt, floatWorld[i]);
+                var txt = rt.GetComponent<Text>();
+                var c = txt.color;
+                c.a = Mathf.Clamp01(t / 0.4f);
+                txt.color = c;
+            }
+        }
+
+        void End()
+        {
+            if (ended) return;
+            ended = true;
+            bool refunded = false;
+            foreach (var kv in stock)
+            {
+                if (kv.Value <= 0) continue;
+                foreach (var need in GameState.Recipe(kv.Key).Needs)
+                {
+                    GameState.Storage[need.Key] += need.Value * kv.Value;
+                    refunded = true;
+                }
+            }
+            if (finished != null) finished(income, tips, served, lost, refunded);
+        }
+    }
+}
