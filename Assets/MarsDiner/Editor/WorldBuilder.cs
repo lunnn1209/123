@@ -267,7 +267,7 @@ namespace MarsDiner.EditorTools
             if (bsr != null && bsr.sprite != null && bcol != null)
             {
                 var sz = bsr.sprite.bounds.size;
-                float w = sz.x * 0.9f;
+                float w = sz.x * 0.97f;
                 float h = Mathf.Max(footprint.y, sz.y - 0.5f / scale);
                 bcol.size = new Vector2(w, h);
                 bcol.offset = new Vector2(0, h / 2f);
@@ -683,11 +683,29 @@ namespace MarsDiner.EditorTools
             float[,] lamps = { { 38.8f, 34.8f }, { 50.8f, 34.8f }, { 38.8f, 41.0f }, { 50.8f, 41.0f }, { 34.6f, 50.6f }, { 61.4f, 50.6f }, { 25.6f, 44.6f }, { 25.6f, 48.8f } };
             for (int i = 0; i < lamps.GetLength(0); i++) Obj(objects, "Lamp", "Objects/lamp", lamps[i, 0], lamps[i, 1], new Vector2(0.3f, 0.3f));
             Obj(objects, "Drone", "Objects/drone", 46.0f, 33.4f, Vector2.zero);
-            // 東邊：溫室圓頂
-            Obj(objects, "HabDomes", "Objects/hab_domes", 70.2f, 45.4f, new Vector2(7.6f, 1.0f));
-            Obj(objects, "HabDomes", "Objects/hab_domes", 69.0f, 36.6f, new Vector2(7.6f, 1.0f));
-            Obj(objects, "Dome", "Objects/dome", 74.0f, 31.6f, new Vector2(2.3f, 1.0f));
-            Obj(objects, "Capsule", "Objects/capsule", 65.6f, 32.2f, new Vector2(0.7f, 0.4f));
+            // 東邊：兩座溫室圓頂（可以進去）
+            var gha = MakeRoom(interiors, "greenhouse_a", "水耕溫室", 450, 0, 14, 9, "floor_steel", "wall_white");
+            for (int i = 0; i < 5; i++)
+            {
+                gha.Add("Plant", "Objects/plant", 2f + i * 2.5f, 6.3f, new Vector2(0.5f, 0.4f));
+                gha.Add("Plant", "Objects/plant", 2f + i * 2.5f, 4.2f, new Vector2(0.5f, 0.4f));
+            }
+            gha.Add("Tank", "Objects/specimen_tank", 1.5f, 1.8f, new Vector2(0.8f, 0.4f));
+            gha.Add("Tank", "Objects/specimen_tank", 12.5f, 1.8f, new Vector2(0.8f, 0.4f));
+            gha.Add("Bench", "Objects/lab_bench", 10.2f, 2.2f, new Vector2(1.9f, 0.5f));
+            RoomSign(gha, "HydroSign", 10.2f, 2.2f, "水耕架", "小禾在這裡用水耕試種火星作物。\n葉子上有一層細細的紅色沙塵——在火星，連空氣都帶著鐵鏽味。", 1.5f);
+            House("greenhouse_a", "水耕溫室", "Objects/greenhouse_a", 70.2f, 45.6f, new Vector2(8f, 1.0f), gha, 1f, 0f);
+
+            var ghb = MakeRoom(interiors, "greenhouse_b", "生態圓頂", 520, 0, 16, 10, "floor_cyan", "wall_white");
+            for (int i = 0; i < 6; i++)
+                for (int j = 0; j < 2; j++)
+                    ghb.Add("Plant", "Objects/plant", 2f + i * 2.4f, 4.0f + j * 2.6f, new Vector2(0.5f, 0.4f));
+            ghb.Add("Tank", "Objects/specimen_tank", 1.5f, 1.8f, new Vector2(0.8f, 0.4f));
+            ghb.Add("Tank", "Objects/specimen_tank", 14.5f, 1.8f, new Vector2(0.8f, 0.4f));
+            ghb.Add("Shelf", "Objects/shelf", 12.6f, 2.0f, new Vector2(1.2f, 0.5f));
+            ghb.Add("Crate", "Objects/crate", 3.4f, 1.6f, new Vector2(0.9f, 0.5f));
+            RoomSign(ghb, "EcoSign", 8f, 7.2f, "生態圓頂", "四座圓頂連在一起的小型生態圈，旁邊的儲氧罐把植物產生的氧氣送進殖民地。\n這裡的空氣，是整個赤岩最新鮮的。", 1.6f, -1.0f);
+            House("greenhouse_b", "生態圓頂", "Objects/greenhouse_b", 70.0f, 32.0f, new Vector2(8.5f, 1.0f), ghb, 1f, -0.19f);
 
             // NPC：大家都在自己的地方（室內），葛雷第四章才來、站在廣場上
             Npc("lia", 270 + 6f, 3.6f);
