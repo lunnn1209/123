@@ -110,6 +110,24 @@ namespace MarsDiner
         /// <summary>舊版（v0.6 以前）10×6 農場在新世界地圖上的左下角，讀舊存檔時用。</summary>
         public static readonly Vector2Int LegacyFarmOrigin = new Vector2Int(9, 7);
         public const int LegacyFarmW = 10, LegacyFarmH = 6;
+
+        // v0.12 起農場搬進殖民地東邊，分成兩塊農田
+        public static readonly Vector2Int FarmAOrigin = new Vector2Int(56, 32), FarmASize = new Vector2Int(8, 13);
+        public static readonly Vector2Int FarmBOrigin = new Vector2Int(65, 52), FarmBSize = new Vector2Int(11, 9);
+        // v0.8 ~ v0.11 的農場（18×11，原點 9,7）
+        public static readonly Vector2Int OldFarmOrigin = new Vector2Int(9, 7), OldFarmSize = new Vector2Int(18, 11);
+
+        /// <summary>把舊地圖農場上的格子搬到新農田（依序填滿 A 再填 B）。不在舊農場裡的格子原樣回傳。</summary>
+        public static Vector2Int MigrateFarmCell(Vector2Int c)
+        {
+            var d = c - OldFarmOrigin;
+            if (d.x < 0 || d.y < 0 || d.x >= OldFarmSize.x || d.y >= OldFarmSize.y) return c;
+            int k = d.x + d.y * OldFarmSize.x;
+            int na = FarmASize.x * FarmASize.y;
+            if (k < na) return FarmAOrigin + new Vector2Int(k % FarmASize.x, k / FarmASize.x);
+            k -= na;
+            return FarmBOrigin + new Vector2Int(k % FarmBSize.x, Mathf.Min(k / FarmBSize.x, FarmBSize.y - 1));
+        }
         public const int MaxEnergy = 100, MaxWater = 20;
         public const int TillCost = 2, WaterCost = 1;
         public const int SprinklerPrice = 40;

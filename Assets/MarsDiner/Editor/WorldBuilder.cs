@@ -187,9 +187,9 @@ namespace MarsDiner.EditorTools
         }
 
         // ---------------------------------------------------------------- 預設地圖
-        // 90 × 62 格。左下是農場、東北是殖民地小鎮、西北是荒地、東南是地底氣閘。
+        // 90 × 66 格。中間是有圍牆的殖民地（家、餐館、農場都在裡面），西邊是荒地，東南是地底氣閘。
 
-        const int W = 90, H = 62;
+        const int W = 90, H = 66;
         static Tilemap ground, decor, walls;
         static Dictionary<string, Tile> T;
         static Transform objects, npcs, areas;
@@ -348,6 +348,23 @@ namespace MarsDiner.EditorTools
             n.interactOffset = new Vector2(0, 0.3f);
         }
 
+        // 兩塊農田的位置（存檔的舊農場座標會搬到這裡，見 GameState.MigrateFarmCell）
+        static readonly Vector2Int FarmA = GameState.FarmAOrigin, FarmASize = GameState.FarmASize;
+        static readonly Vector2Int FarmB = GameState.FarmBOrigin, FarmBSize = GameState.FarmBSize;
+
+        /// <summary>殖民地裡的一個區塊：鋪一般鐵板，外圈畫黃黑警示線。</summary>
+        static void Block(System.Random rng, int x0, int y0, int x1, int y1)
+        {
+            for (int x = x0; x <= x1; x++)
+                for (int y = y0; y <= y1; y++)
+                {
+                    double r = rng.NextDouble();
+                    string t = r < 0.8 ? "metal_p" + rng.Next(23) : r < 0.92 ? "metal_r" + rng.Next(18) : r < 0.95 ? "metal_c" + rng.Next(3) : r < 0.99 ? "metal_v" + rng.Next(4) : "metal_m0";
+                    Put(ground, x, y, t);
+                }
+            HazardBox(x0, y0, x1, y1);
+        }
+
         /// <summary>沙地上的輪胎痕（2 格寬的路剛好兩條）。</summary>
         static void Track(int x0, int y0, int x1, int y1, bool horizontal)
         {
@@ -426,82 +443,98 @@ namespace MarsDiner.EditorTools
             npcs = new GameObject("NPCs").transform; npcs.SetParent(root.transform, false);
             areas = new GameObject("Areas").transform; areas.SetParent(root.transform, false);
 
+            // ================================================================
+            // 地圖規劃（v0.12，照概念圖）：
+            //   中間偏右上是有圍牆的「赤岩殖民地」（x 24~77、y 23~63，右下角缺一塊）。
+            //   殖民地裡：西北角你家｜北邊指揮中心、實驗室｜西邊工作坊、工業區｜正中間火星餐館＋露天座位
+            //            ｜東邊農場與溫室圓頂｜南邊倉庫區＋種子攤。區塊之間是深色的道路。
+            //   西門外是赤岩荒地，南門外往東南走是地底氣閘。
+            // ================================================================
+
             // ---- 地面：平滑的火星沙（8×8 格一組無縫圖，照座標拼起來）
             for (int x = 0; x < W; x++)
                 for (int y = 0; y < H; y++)
                     Put(ground, x, y, "sand_" + (x % 8) + "_" + (y % 8));
-            // 農地：深色的土
-            for (int x = 9; x <= 26; x++)
-                for (int y = 7; y <= 17; y++)
-                    Put(ground, x, y, "soil_" + (x % 4) + "_" + (y % 4));
-            // 小鎮廣場：鉚釘鐵板，大多乾淨，偶爾生鏽、裂痕、通風口
-            for (int x = 37; x <= 87; x++)
-                for (int y = 27; y <= 58; y++)
+
+            // ---- 殖民地：先整片鋪道路，再把每個區塊鋪成鐵板、畫警示線
+            for (int x = 25; x <= 76; x++)
+                for (int y = 24; y <= 62; y++)
                 {
-                    double r = rng.NextDouble();
-                    string t = r < 0.8 ? "metal_p" + rng.Next(23) : r < 0.92 ? "metal_r" + rng.Next(18) : r < 0.95 ? "metal_c" + rng.Next(3) : r < 0.99 ? "metal_v" + rng.Next(4) : "metal_m0";
-                    Put(ground, x, y, t);
+                    if (x >= 51 && y <= 30) continue;          // 右下角缺口（殖民地外面）
+                    Put(ground, x, y, "road_" + rng.Next(10));
                 }
-            // 沙子吹到廣場邊緣
-            for (int x = 37; x <= 87; x++) { Put(decor, x, 27, "drift_s"); Put(decor, x, 58, "drift_n"); }
-            for (int y = 28; y <= 57; y++) { Put(decor, 37, y, "drift_w"); Put(decor, 87, y, "drift_e"); }
-            // 道路：沙地上的輪胎痕（家門口 → 小鎮；岔路 → 氣閘；農場北門 → 荒地）
-            Track(27, 15, 44, 16, true);
-            Track(43, 17, 44, 26, false);
-            Track(45, 15, 52, 16, true);
-            Track(51, 5, 52, 14, false);
+            Block(rng, 25, 54, 60, 62);   // 北：你家、指揮中心、實驗室
+            Block(rng, 25, 49, 32, 53);   // 西：工作坊
+            Block(rng, 25, 34, 34, 44);   // 西南：工業區（建地）
+            Block(rng, 38, 34, 51, 50);   // 中：火星餐館＋露天座位
+            Block(rng, 55, 31, 76, 50);   // 東：農場、溫室圓頂
+            Block(rng, 64, 51, 76, 62);   // 東北：第二塊農田
+            Block(rng, 25, 24, 28, 30);   // 南：倉庫（左）
+            Block(rng, 33, 24, 50, 30);   // 南：倉庫（右）、種子攤
+            // 農田：深色的土
+            for (int x = FarmA.x; x < FarmA.x + FarmASize.x; x++)
+                for (int y = FarmA.y; y < FarmA.y + FarmASize.y; y++) { Put(ground, x, y, "soil_" + (x % 4) + "_" + (y % 4)); Put(decor, x, y, null); }
+            for (int x = FarmB.x; x < FarmB.x + FarmBSize.x; x++)
+                for (int y = FarmB.y; y < FarmB.y + FarmBSize.y; y++) { Put(ground, x, y, "soil_" + (x % 4) + "_" + (y % 4)); Put(decor, x, y, null); }
+            // 管線：你家 → 指揮中心 → 實驗室
+            for (int x = 39; x <= 42; x++) Put(decor, x, 58, "pipe_h");
+            for (int x = 51; x <= 52; x++) Put(decor, x, 58, "pipe_h");
+
+            // ---- 殖民地外面：沙地上的輪胎痕（南門 → 氣閘；西門 → 荒地）
+            Track(30, 15, 31, 22, false);
+            Track(30, 13, 52, 14, true);
+            Track(51, 5, 52, 12, false);
             Track(51, 3, 62, 4, true);
-            Track(17, 19, 18, 25, false);
-            Track(17, 26, 36, 27, true);
-            // 警示線：圍出建築區、建地區
-            // 小鎮規劃：北邊一排主要建築、西邊工作坊、中間廣場、東邊建地、東南角居住圓頂
-            HazardBox(41, 47, 83, 57);   // 主要建築區
-            HazardBox(51, 31, 64, 45);   // 中央廣場
-            HazardBox(66, 31, 85, 45);   // 建地
-            // 管線（餐館和實驗室之間）
-            for (int x = 67; x <= 73; x++) Put(decor, x, 46, "pipe_h");
+            Track(12, 45, 23, 46, true);
 
             // ---- 牆：地圖邊緣的懸崖
             Fill(walls, 0, 0, 1, H - 1, "cliff");
             Fill(walls, W - 2, 0, W - 1, H - 1, "cliff");
             Fill(walls, 0, 0, W - 1, 1, "cliff");
             Fill(walls, 0, H - 2, W - 1, H - 1, "cliff");
-            // 農場圍欄（上方與右方留出入口）
-            for (int x = 8; x <= 27; x++) { if (x != 17 && x != 18) Put(walls, x, 18, "fence_rail_h"); Put(walls, x, 6, "fence_rail_h"); }
-            for (int y = 7; y <= 17; y++) { Put(walls, 8, y, "fence_rail_v"); if (y != 15 && y != 16) Put(walls, 27, y, "fence_rail_v"); }
+            // 殖民地圍牆（西門 y 45~48、南門 x 29~32）
+            for (int x = 25; x <= 76; x++) Put(walls, x, 63, "wall_c_h");
+            for (int x = 25; x <= 50; x++) if (x < 29 || x > 32) Put(walls, x, 23, "wall_c_h");
+            for (int x = 52; x <= 76; x++) Put(walls, x, 30, "wall_c_h");
+            for (int y = 24; y <= 62; y++) if (y < 45 || y > 48) Put(walls, 24, y, "wall_c_v");
+            for (int y = 31; y <= 62; y++) Put(walls, 77, y, "wall_c_v");
+            for (int y = 24; y <= 29; y++) Put(walls, 51, y, "wall_c_v");
+            Put(walls, 24, 63, "wall_c_es"); Put(walls, 77, 63, "wall_c_ws");
+            Put(walls, 24, 23, "wall_c_en"); Put(walls, 51, 23, "wall_c_wn");
+            Put(walls, 51, 30, "wall_c_es"); Put(walls, 77, 30, "wall_c_wn");
+            Put(walls, 24, 44, "wall_c_post_v"); Put(walls, 24, 49, "wall_c_post_v");
+            Put(walls, 28, 23, "wall_c_post_h"); Put(walls, 33, 23, "wall_c_post_h");
             // 氣閘所在的岩脊
             Fill(walls, 54, 5, 68, 12, "cliff");
             Fill(walls, 59, 5, 62, 7, null);
             // 荒地的冰池與岩塊
             Fill(walls, 12, 38, 15, 40, "ice");
-            Fill(walls, 22, 35, 24, 37, "cliff");
-            Fill(walls, 30, 44, 33, 46, "cliff");
+            Fill(walls, 19, 35, 21, 37, "cliff");
             Fill(walls, 5, 40, 6, 43, "cliff");
-            Fill(walls, 24, 52, 26, 54, "cliff");
+            Fill(walls, 19, 52, 21, 54, "cliff");
             Fill(walls, 9, 55, 11, 56, "ice");
+            Fill(walls, 2, 60, 5, 62, "cliff");
 
-            // 廣場的欄杆（南邊、西邊，留出道路的缺口）
-            for (int x = 37; x <= 87; x++) if (x < 42 || x > 45) Put(walls, x, 26, "fence_rail_h");
-            for (int y = 29; y <= 58; y++) if (y < 40 || y > 42) Put(walls, 36, y, "fence_rail_v");
-
-            // ---- 地面裝飾：碎石、坑洞、苔蘚（荒地比較多石頭）
-            for (int i = 0; i < 140; i++)
+            // ---- 地面裝飾：碎石、坑洞、苔蘚（荒地比較多石頭；殖民地裡面不放）
+            for (int i = 0; i < 160; i++)
             {
                 int x = rng.Next(2, W - 2), y = rng.Next(2, H - 2);
-                if (x >= 8 && x <= 27 && y >= 6 && y <= 18) continue;   // 農場裡面不放
-                if (x >= 36 && y >= 26) continue;                         // 小鎮不放
+                if (x >= 23 && x <= 78 && y >= 22 && y <= 64 && !(x >= 52 && y <= 29)) continue;
                 if (walls.HasTile(new Vector3Int(x, y, 0)) || decor.HasTile(new Vector3Int(x, y, 0))) continue;
-                bool wild = x <= 35 && y >= 27;
+                bool wild = x <= 22 && y >= 24;
                 double r = rng.NextDouble();
                 if (!wild && r < 0.4) continue;
                 Put(decor, x, y, r < (wild ? 0.6 : 0.7) ? "rocks_" + rng.Next(3) : r < 0.88 ? "crater" : "moss");
             }
 
-            // ---- 農場
-            var farm = new GameObject("FarmArea");
-            farm.transform.SetParent(root.transform, false);
-            farm.transform.position = new Vector3(9, 7, 0);
-            farm.AddComponent<FarmArea>().size = new Vector2Int(18, 11);
+            // ---- 農場：兩塊農田（殖民地東邊）
+            foreach (var fa in new[] { new[] { FarmA.x, FarmA.y, FarmASize.x, FarmASize.y }, new[] { FarmB.x, FarmB.y, FarmBSize.x, FarmBSize.y } })
+            {
+                var farm = new GameObject("FarmArea");
+                farm.transform.SetParent(root.transform, false);
+                farm.transform.position = new Vector3(fa[0], fa[1], 0);
+                farm.AddComponent<FarmArea>().size = new Vector2Int(fa[2], fa[3]);
+            }
 
             // ---- 室內房間（放在地圖右邊很遠的地方）
             var interiors = new GameObject("Interiors").transform;
@@ -523,16 +556,15 @@ namespace MarsDiner.EditorTools
             spawn.transform.SetParent(root.transform, false);
             spawn.transform.position = new Vector3(150 + 3.6f, 3.0f, 0);   // 早上在家裡、床邊醒來
             spawn.AddComponent<PlayerSpawn>();
-            // 你的家：HAB-01 居住艙（圖片本身就是 12 格寬，不再放大）
-            House("home", "你的家", "Objects/home", 33.5f, 17.4f, new Vector2(11.2f, 1.1f), home, 0.85f, -0.55f);
-            Obj(objects, "Lantern", "Objects/lantern", 39.4f, 17.3f, new Vector2(0.3f, 0.2f));
+            // 你的家：HAB-01 居住艙，在殖民地西北角
+            House("home", "你的家", "Objects/home", 33.8f, 55.4f, new Vector2(11.2f, 1.1f), home, 0.85f, -0.55f);
 
-            var tank = Obj(objects, "WaterTank", "Objects/water_tank", 29.5f, 12f, new Vector2(1.2f, 0.7f));
+            var tank = Obj(objects, "WaterTank", "Objects/water_tank", 57.4f, 46.6f, new Vector2(1.2f, 0.7f));
             var wt = tank.AddComponent<WaterTank>();
             wt.range = 1.5f;
             wt.interactOffset = new Vector2(0, -0.2f);
-            Sign(objects, "FarmSign", 19.6f, 19.3f, "你的農場",
-                Ui.Key("1") + " 鋤頭翻土、" + Ui.Key("3~6") + " 播種、" + Ui.Key("2") + " 澆水。\n作物當天有澆水、過夜才會長大；成熟後用任何工具都能收成。\n水壺沒水了，到圍欄東邊的水箱按 " + Ui.Key("E") + " 補水。");
+            Sign(objects, "FarmSign", 63.6f, 46.4f, "殖民地農場",
+                Ui.Key("1") + " 鋤頭翻土、" + Ui.Key("3~6") + " 播種、" + Ui.Key("2") + " 澆水。\n作物當天有澆水、過夜才會長大；成熟後用任何工具都能收成。\n水壺沒水了，到農田上方的水箱按 " + Ui.Key("E") + " 補水。東北邊還有第二塊農田。");
 
             // ---- 殖民地小鎮
             // 火星餐館
@@ -588,21 +620,30 @@ namespace MarsDiner.EditorTools
             lab.Add("Plant", "Objects/plant", 1.4f, 1.4f, new Vector2(0.5f, 0.4f));
             RoomSign(lab, "TankSign", 10.5f, 2.4f, "培養槽", "地底的發光微生物。\n仔細看，每一隻都用同樣的節奏閃爍。", 1.3f, -0.2f);
 
-            // 建築一排在廣場北邊（y = 48），放大 HouseScale 倍
-            // 北邊一排：指揮中心｜火星餐館（正中間）｜生物實驗室；西邊：工作坊
-            House("command", "指揮中心", "Objects/command", 46f, 49f, new Vector2(3.4f, 1.0f), cmd);
-            House("diner", "火星餐館", "Objects/diner", 62f, 49f, new Vector2(5.0f, 1.0f), diner);
-            House("lab", "生物實驗室", "Objects/lab", 78f, 49f, new Vector2(3.1f, 1.0f), lab);
-            House("workshop", "工作坊", "Objects/workshop", 45f, 36.5f, new Vector2(3.4f, 1.0f), shop);
-            var stall = Obj(objects, "SeedStall", "Objects/seed_stall", 49f, 29.8f, new Vector2(2.2f, 1.0f));
+            // ---- 殖民地的建築
+            House("command", "指揮中心", "Objects/command", 46.6f, 54.4f, new Vector2(3.4f, 1.0f), cmd);
+            House("lab", "生物實驗室", "Objects/lab", 56.6f, 54.4f, new Vector2(3.1f, 1.0f), lab);
+            House("workshop", "工作坊", "Objects/workshop", 28.8f, 49.4f, new Vector2(3.4f, 1.0f), shop);
+            House("diner", "火星餐館", "Objects/diner", 45.1f, 41.4f, new Vector2(5.0f, 1.0f), diner);
+
+            // 南邊倉庫區：種子攤、貨箱
+            var stall = Obj(objects, "SeedStall", "Objects/seed_stall", 46.5f, 26.0f, new Vector2(2.2f, 1.0f));
             var ss = stall.AddComponent<SeedShopCounter>();
             ss.range = 1.6f;
             ss.interactOffset = new Vector2(0, -0.3f);
-            Sign(objects, "TownSign", 41f, 27.6f, "赤岩殖民地", "地球最遠的家。\n北邊是指揮中心、火星餐館和實驗室，西邊是工作坊，種子攤在入口旁邊。\n晚上打烊後可以在補給站蓋新建築，蓋好會出現在廣場東邊的建地上。");
+            Sign(objects, "TownSign", 25.8f, 43.4f, "赤岩殖民地", "地球最遠的家。\n西北角是你家，北邊是指揮中心和實驗室，正中間是火星餐館。\n西邊是工作坊和工業區、東邊是農場、南邊倉庫區有種子攤。\n晚上打烊後可以在補給站蓋新建築，蓋好會出現在各區的建地上。");
+            Obj(objects, "Crate", "Objects/crate_a", 36.2f, 28.0f, new Vector2(1.9f, 0.6f));
+            Obj(objects, "Crate", "Objects/crate_b", 38.6f, 28.0f, new Vector2(1.9f, 0.6f));
+            Obj(objects, "Crate", "Objects/crate_a", 36.2f, 25.2f, new Vector2(1.9f, 0.6f));
+            Obj(objects, "Crate", "Objects/crate_b", 26.6f, 27.6f, new Vector2(1.9f, 0.6f));
+            Obj(objects, "Crate", "Objects/crate_a", 26.6f, 24.8f, new Vector2(1.9f, 0.6f));
+            Obj(objects, "Bins", "Objects/bins", 41.6f, 27.8f, new Vector2(1.5f, 0.4f));
+            Obj(objects, "RobotRover", "Objects/robot_rover", 42.0f, 25.0f, new Vector2(1.6f, 0.6f));
 
+            // 建地：工業區（製冰機、精煉廠、通訊塔）、餐館旁（擴建座位）、農場（溫室、製氧機）
             string[] bids = { "greenhouse", "icemaker", "o2plant", "refinery", "expand", "tower" };
-            float[] bx = { 69f, 75.5f, 82f, 69f, 75.5f, 82f };
-            float[] by = { 33.5f, 33.5f, 33.5f, 40f, 40f, 40f };
+            float[] bx = { 60.6f, 27.6f, 74.6f, 27.6f, 41.0f, 31.8f };
+            float[] by = { 46.6f, 40.2f, 40.4f, 34.9f, 35.2f, 34.9f };
             for (int i = 0; i < bids.Length; i++)
             {
                 var go = Obj(objects, "Building_" + bids[i], "Objects/plot_empty", bx[i], by[i], new Vector2(1.8f, 0.9f));
@@ -613,48 +654,51 @@ namespace MarsDiner.EditorTools
                 b.range = 1.6f;
                 b.interactOffset = new Vector2(0, -0.3f);
             }
-            float[] lamps = { 41.5f, 51.5f, 57f, 67f, 73f, 83f };
-            foreach (var lx in lamps) Obj(objects, "Lamp", "Objects/lamp", lx, 46f, new Vector2(0.3f, 0.3f));
-            // 建築之間的小東西
-            Obj(objects, "Dish", "Objects/dish", 51.5f, 49.2f, new Vector2(0.7f, 0.3f));
-            Obj(objects, "Bins", "Objects/bins", 54.5f, 49.2f, new Vector2(1.5f, 0.4f));
-            Obj(objects, "Generator", "Objects/generator", 69.6f, 49.2f, new Vector2(1.0f, 0.4f));
-            Obj(objects, "Capsule", "Objects/capsule", 72.6f, 49.2f, new Vector2(0.7f, 0.4f));
-            Obj(objects, "LabDevice", "Objects/lab_device", 84f, 49.3f, new Vector2(0.8f, 0.4f));
-            Obj(objects, "Drone", "Objects/drone", 60f, 42.6f, Vector2.zero);
-            // 西邊：太陽能板、工作坊旁的貨箱
-            Obj(objects, "Solar", "Objects/solar", 39.5f, 45.4f, new Vector2(1.6f, 0.4f));
-            Obj(objects, "Solar", "Objects/solar", 39.5f, 42.6f, new Vector2(1.6f, 0.4f));
-            Obj(objects, "Crate", "Objects/crate_a", 50f, 37.6f, new Vector2(1.9f, 0.6f));
-            Obj(objects, "Crate", "Objects/crate_b", 50f, 34.4f, new Vector2(1.9f, 0.6f));
-            // 中央廣場：探勘車
-            Obj(objects, "RobotRover", "Objects/robot_rover", 58f, 33.6f, new Vector2(1.6f, 0.6f));
-            // 東南角：居住圓頂
-            Obj(objects, "HabDomes", "Objects/hab_domes", 81f, 27.9f, new Vector2(7.6f, 1.0f));
-            Obj(objects, "Dome", "Objects/dome", 86.1f, 27.8f, new Vector2(2.3f, 1.0f));
-            Obj(objects, "Crate", "Objects/crate_b", 85.6f, 46.2f, new Vector2(1.9f, 0.6f));
+            // 工業區的小東西
+            Obj(objects, "Solar", "Objects/solar", 31.8f, 42.4f, new Vector2(1.6f, 0.4f));
+            Obj(objects, "Dish", "Objects/dish", 31.0f, 40.0f, new Vector2(0.7f, 0.3f));
+            Obj(objects, "Capsule", "Objects/capsule", 33.2f, 40.2f, new Vector2(0.7f, 0.4f));
+            // 北邊：建築之間
+            Obj(objects, "Solar", "Objects/solar", 27.0f, 60.8f, new Vector2(1.6f, 0.4f));
+            Obj(objects, "Generator", "Objects/generator", 40.6f, 55.2f, new Vector2(1.0f, 0.4f));
+            Obj(objects, "Bins", "Objects/bins", 51.8f, 55.0f, new Vector2(1.5f, 0.4f));
+            // 餐館前的露天座位
+            float[,] tables = { { 41.2f, 38.6f }, { 43.0f, 38.6f }, { 47.4f, 38.6f }, { 49.4f, 38.6f }, { 47.4f, 35.8f }, { 49.4f, 35.8f } };
+            for (int i = 0; i < tables.GetLength(0); i++)
+            {
+                Obj(objects, "PatioTable", "Objects/diner_table", tables[i, 0], tables[i, 1], new Vector2(0.9f, 0.4f));
+                Obj(objects, "PatioStool", "Objects/stool", tables[i, 0], tables[i, 1] - 0.7f, new Vector2(0.4f, 0.25f));
+            }
+            float[,] lamps = { { 38.8f, 34.8f }, { 50.8f, 34.8f }, { 38.8f, 41.0f }, { 50.8f, 41.0f }, { 34.6f, 50.6f }, { 61.4f, 50.6f }, { 25.6f, 44.6f }, { 25.6f, 48.8f } };
+            for (int i = 0; i < lamps.GetLength(0); i++) Obj(objects, "Lamp", "Objects/lamp", lamps[i, 0], lamps[i, 1], new Vector2(0.3f, 0.3f));
+            Obj(objects, "Drone", "Objects/drone", 46.0f, 33.4f, Vector2.zero);
+            // 東邊：溫室圓頂
+            Obj(objects, "HabDomes", "Objects/hab_domes", 70.2f, 45.4f, new Vector2(7.6f, 1.0f));
+            Obj(objects, "HabDomes", "Objects/hab_domes", 69.0f, 36.6f, new Vector2(7.6f, 1.0f));
+            Obj(objects, "Dome", "Objects/dome", 74.0f, 31.6f, new Vector2(2.3f, 1.0f));
+            Obj(objects, "Capsule", "Objects/capsule", 65.6f, 32.2f, new Vector2(0.7f, 0.4f));
 
             // NPC：大家都在自己的地方（室內），葛雷第四章才來、站在廣場上
             Npc("lia", 270 + 6f, 3.6f);
             Npc("kettle", 210 + 5.6f, 5.4f);
             Npc("ade", 330 + 6f, 4.2f);
             Npc("mira", 390 + 6f, 4.0f);
-            Npc("gray", 59.5f, 46.2f, 4);
+            Npc("gray", 44.2f, 34.8f, 4);
 
             // 殖民地居民：在家附近隨機走動，個性設定在 TownsfolkData.cs
             var folk = new GameObject("Townsfolk").transform;
             folk.SetParent(root.transform, false);
-            Folk(folk, "chef", 62f, 46.3f);       // 餐館門口
-            Folk(folk, "miner", 55f, 13.5f);      // 往氣閘的路上
-            Folk(folk, "alien", 57.5f, 38.5f);        // 廣場
-            Folk(folk, "farmer", 17.5f, 12f);     // 你的農場裡
-            Folk(folk, "bot", 66f, 40f);          // 整個廣場跑來跑去
-            Folk(folk, "mechanic", 45f, 34.3f);   // 工作坊門口
-            Folk(folk, "traveler", 46f, 21f);     // 農場和小鎮之間的沙地
-            Folk(folk, "officer", 46f, 46.3f);    // 指揮中心門口巡邏
-            Folk(folk, "scientist", 20f, 40f);    // 荒地
-            Folk(folk, "kid", 52.5f, 31.8f);        // 種子攤附近
-            Point(objects, "GatherPoint", 57.5f, 38.5f);   // 美食節時大家聚集的地方
+            Folk(folk, "chef", 45.1f, 39.8f);     // 餐館門口的露天座位
+            Folk(folk, "miner", 50f, 16f);        // 往氣閘的路上
+            Folk(folk, "alien", 44f, 37f);        // 露天座位
+            Folk(folk, "farmer", 60f, 38f);       // 農場裡
+            Folk(folk, "bot", 44f, 52f);          // 整個殖民地跑來跑去
+            Folk(folk, "mechanic", 28.8f, 47f);   // 工作坊門口
+            Folk(folk, "traveler", 36f, 17f);     // 南門外的沙地
+            Folk(folk, "officer", 46.6f, 52.2f);  // 指揮中心門口巡邏
+            Folk(folk, "scientist", 12f, 43f);    // 西門外的荒地
+            Folk(folk, "kid", 43f, 28.4f);        // 種子攤附近
+            Point(objects, "GatherPoint", 45f, 37f);   // 美食節時大家聚集的地方
 
             // ---- 地底氣閘（東南）
             var air = Obj(objects, "Airlock", "Objects/airlock", 61f, 5f, new Vector2(4.2f, 1.0f));
@@ -665,26 +709,27 @@ namespace MarsDiner.EditorTools
             Obj(objects, "Rover", "Objects/rover", 47.5f, 6f, new Vector2(1.8f, 0.6f));
 
             // ---- 赤岩荒地（西北）：採集點與大石頭
-            Sign(objects, "WildSign", 35.5f, 28.6f, "赤岩荒地", "危險，但資源豐富。\n冰晶、火星菇、廢金屬、發光微生物都可以採集，過幾天會再長出來。");
+            Sign(objects, "WildSign", 22.2f, 49.6f, "赤岩荒地", "危險，但資源豐富。\n冰晶、火星菇、廢金屬、發光微生物都可以採集，過幾天會再長出來。");
             Forage("ice", "forage_ice", 11f, 37f, 2, 2);
             Forage("ice", "forage_ice", 16.5f, 41.5f, 2, 2);
             Forage("ice", "forage_ice", 11.5f, 41.6f, 2, 1);
             Forage("fungus", "forage_fungus", 6.5f, 30.5f, 2);
             Forage("fungus", "forage_fungus", 9.5f, 45f, 2);
-            Forage("fungus", "forage_fungus", 25f, 47f, 2);
-            Forage("iron", "forage_scrap", 29.5f, 33f, 3);
+            Forage("fungus", "forage_fungus", 19.5f, 49.5f, 2);
+            Forage("iron", "forage_scrap", 17.5f, 32.6f, 3);
             Forage("iron", "forage_scrap", 19.5f, 30.5f, 3);
             Forage("copper", "forage_scrap", 4.5f, 47.5f, 4);
-            Forage("microbe", "forage_microbe", 27.5f, 41.5f, 3);
-            Forage("microbe", "forage_microbe", 15f, 46.5f, 3);
+            Forage("microbe", "forage_microbe", 17.5f, 39.5f, 3);
+            Forage("microbe", "forage_microbe", 15f, 51f, 3);
             Forage("ice", "forage_ice", 13f, 54.5f, 2, 2);
             Forage("fungus", "forage_fungus", 20f, 56f, 2);
-            Forage("microbe", "forage_microbe", 31f, 52f, 3);
+            Forage("microbe", "forage_microbe", 17.5f, 58f, 3);
             Forage("iron", "forage_scrap", 6f, 57f, 3);
-            for (int i = 0; i < 22; i++)
+            for (int i = 0; i < 24; i++)
             {
-                float x = rng.Next(4, 34) + 0.5f, y = rng.Next(28, 58);
+                float x = rng.Next(3, 22) + 0.5f, y = rng.Next(26, 62);
                 if (walls.HasTile(new Vector3Int((int)x, (int)y, 0))) continue;
+                if (y >= 43 && y <= 48 && x >= 11) continue;   // 不要擋住往西門的路
                 Obj(objects, "Boulder", "Objects/boulder", x, y, new Vector2(1.3f, 0.6f));
             }
             for (int i = 0; i < 6; i++)
@@ -694,11 +739,11 @@ namespace MarsDiner.EditorTools
             }
 
             // ---- 地區名稱
-            Zone("農場", 17f, 13f, 32f, 24f, 1);
-            Zone("赤岩殖民地", 62f, 43f, 52f, 34f, 1);
-            Zone("赤岩荒地", 18.5f, 43.5f, 35f, 33f, 1);
-            Zone("地底氣閘", 58f, 8f, 26f, 14f, 2);
-            Zone("南方沙地", 45f, 6f, 90f, 12f, 0);
+            Zone("赤岩殖民地", 50.5f, 43f, 54f, 41f, 1);
+            Zone("殖民地農場", 66f, 46f, 22f, 33f, 2);
+            Zone("赤岩荒地", 12f, 45f, 24f, 42f, 1);
+            Zone("地底氣閘", 61f, 8f, 26f, 14f, 2);
+            Zone("南方沙地", 45f, 11f, 90f, 22f, 0);
 
             EnsureFolder(Path.GetDirectoryName(PrefabPath).Replace('\\', '/'));
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);

@@ -21,7 +21,7 @@ namespace MarsDiner
     [Serializable]
     public class SaveData
     {
-        public int version = 2; // 1 = 固定 10×6 農場；2 = 開放世界（格子座標）
+        public int version = 3; // 1 = 固定 10×6 農場；2 = 開放世界（格子座標）；3 = 農場搬進殖民地
         public string savedAt;   // ISO 時間，用來找「最近的存檔」
         public float playTime;
         public int day, money, reputation, sprinklers, energy, water;
@@ -140,6 +140,8 @@ namespace MarsDiner
                     var c = legacy
                         ? GameState.LegacyFarmOrigin + new Vector2Int(i % GameState.LegacyFarmW, i / GameState.LegacyFarmW)
                         : new Vector2Int(st.x, st.y);
+                    // v0.12 以前的存檔：農場在地圖左下角，搬到殖民地裡的新農田
+                    if (s.version < 3) c = GameState.MigrateFarmCell(c);
                     var t = GameState.FarmAtOrNew(c);
                     t.Tilled = st.tilled;
                     t.Watered = st.watered;

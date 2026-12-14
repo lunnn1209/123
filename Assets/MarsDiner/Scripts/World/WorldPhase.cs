@@ -135,7 +135,7 @@ namespace MarsDiner
             foreach (var c in GameState.Farm.Keys.ToList()) RefreshTile(c);
             RefreshHotbar();
             SnapCamera(true);
-            ShowMsg("第 " + GameState.Day + " 個火星日・早上｜出門照顧農場、逛逛殖民地，準備好就到東南邊的氣閘出發探勘", 5f);
+            ShowMsg("第 " + GameState.Day + " 個火星日・早上｜出門照顧農場、逛逛殖民地，準備好就從南門出去，到東南邊的氣閘出發探勘", 5f);
 
             // 今天有隨機事件：第一次進來時播一段說明
             var ev = DailyEvents.Today;

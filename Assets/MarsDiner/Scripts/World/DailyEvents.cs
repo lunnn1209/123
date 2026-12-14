@@ -118,7 +118,9 @@ namespace MarsDiner
                 for (int i = 0; i < 5; i++)
                 {
                     Vector2 p;
-                    if (!FindSpot(map, rng, new Rect(4, 3, 46, 55), out p)) continue;
+                    // 一半在西邊荒地、一半在南邊沙地（殖民地圍牆外）
+                    var area = i % 2 == 0 ? new Rect(3, 25, 18, 36) : new Rect(3, 3, 46, 16);
+                    if (!FindSpot(map, rng, area, out p)) continue;
                     var pk = MakePickup(parent, "Meteor", "Objects/boulder", p, new Color(0.55f, 0.45f, 0.75f), 0.6f);
                     pk.key = "evt_meteor_" + i;
                     pk.label = "撿起隕石";
@@ -129,7 +131,7 @@ namespace MarsDiner
             else if (ev.Id == "lost_drone")
             {
                 Vector2 p;
-                if (FindSpot(map, rng, new Rect(4, 30, 30, 28), out p))
+                if (FindSpot(map, rng, new Rect(3, 28, 18, 32), out p))
                 {
                     var pk = MakePickup(parent, "LostDrone", "Objects/drone", p, Color.white, 0.55f);
                     pk.key = "evt_drone_found";

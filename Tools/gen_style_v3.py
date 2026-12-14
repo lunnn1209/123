@@ -289,4 +289,58 @@ for name in ("crate_a", "crate_b", "bins"):
     a[..., 3] = np.where(a[..., 3] > 110, 255, 0)
     save(Image.fromarray(a).filter(ImageFilter.UnsharpMask(1, 50, 2)), "Objects/" + name)
 
+
+# ---------------------------------------------------------------- 殖民地圍牆、道路（v0.12 小鎮規劃）
+# 道路：比一般鐵板暗一點、偏藍的鐵板
+for i, box in enumerate(plates["plain"][:10]):
+    a = np.array(plate_img(box)).astype(float)
+    a = a * 0.68 + np.array([4, 6, 10])
+    save(Image.fromarray(a.clip(0, 255).astype(np.uint8)), "Tiles/road_%d" % i)
+
+
+def wall_piece(arms, post=False):
+    """俯視的圍牆：中間一條厚厚的鐵牆，arms = 往哪些方向延伸（n/e/s/w）。"""
+    k = 4; n = T * k
+    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    half = 13 * k                     # 牆厚 26 像素
+    c = n // 2
+    top, side, dark, lite = (168, 172, 176), (112, 116, 122), (52, 54, 60), (206, 210, 214)
+    rects = [(c - half, c - half, c + half, c + half)]
+    if "n" in arms: rects.append((c - half, 0, c + half, c))
+    if "s" in arms: rects.append((c - half, c, c + half, n))
+    if "w" in arms: rects.append((0, c - half, c, c + half))
+    if "e" in arms: rects.append((c, c - half, n, c + half))
+    # 影子（往右下）
+    sh = Image.new("RGBA", (n, n), (0, 0, 0, 0)); sd = ImageDraw.Draw(sh)
+    for r in rects: sd.rectangle([r[0] + 3 * k, r[1] + 4 * k, r[2] + 3 * k, r[3] + 4 * k], fill=(30, 18, 14, 90))
+    im.alpha_composite(sh)
+    for r in rects: d.rectangle(r, fill=dark)
+    for r in rects: d.rectangle([r[0] + k, r[1] + k, r[2] - k, r[3] - k], fill=side)
+    # 牆頂（亮面）
+    for r in rects: d.rectangle([r[0] + 3 * k, r[1] + 3 * k, r[2] - 3 * k, r[3] - 6 * k], fill=top)
+    for r in rects: d.rectangle([r[0] + 3 * k, r[1] + 3 * k, r[2] - 3 * k, r[1] + 4 * k], fill=lite)
+    # 鉚釘
+    for r in rects:
+        w = r[2] - r[0]; h = r[3] - r[1]
+        if w >= h:
+            for x in range(r[0] + 6 * k, r[2] - 2 * k, 12 * k):
+                d.ellipse([x - k, r[1] + 6 * k, x + k, r[1] + 8 * k], fill=dark)
+        else:
+            for y in range(r[1] + 6 * k, r[3] - 2 * k, 12 * k):
+                d.ellipse([r[0] + 6 * k, y - k, r[0] + 8 * k, y + k], fill=dark)
+    if post:
+        p0 = c - half - 2 * k; p1 = c + half + 2 * k
+        d.rectangle([p0, p0, p1, p1], fill=dark)
+        d.rectangle([p0 + k, p0 + k, p1 - k, p1 - k], fill=(128, 132, 138))
+        d.rectangle([p0 + 3 * k, p0 + 3 * k, p1 - 3 * k, p1 - 5 * k], fill=(186, 190, 194))
+        d.ellipse([c - 4 * k, c - 5 * k, c + 4 * k, c + 3 * k], fill=(255, 196, 80), outline=dark, width=k)
+    return im.resize((T, T), Image.LANCZOS)
+
+
+for name, arms in (("h", "ew"), ("v", "ns"), ("es", "es"), ("ws", "ws"), ("en", "en"), ("wn", "wn")):
+    save(wall_piece(arms), "Tiles/wall_c_" + name)
+for name, arms in (("post_h", "ew"), ("post_v", "ns")):
+    save(wall_piece(arms, post=True), "Tiles/wall_c_" + name)
+
 print("完成")
