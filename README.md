@@ -1,4 +1,4 @@
-# 火星餐館 Mars Diner — v0.9（Unity）
+# 火星餐館 Mars Diner — v0.9.1（Unity）
 
 早上種田、白天出艙探勘、晚上經營殖民地餐館的 2.5D 遊戲。玩法參考《潛水員戴夫》與《星露谷物語》，舞台換到火星。
 畫面是 **3D 場景＋2D 像素角色**：地層是往後擠出的 3D 方塊，洞穴是凹進去的立體隧道，有即時光影；太空人、甲殼蟲、客人、廚師都是站在 3D 世界裡的像素立牌。
@@ -48,7 +48,7 @@
 
 ### 可以進去的房子（v0.9）
 
-建築放大成 1.5 倍，**走到門口往上走（或按 E）就會進去**，往下走出門口的地墊就出來。每天早上在**自己家裡的床邊**醒來。
+v0.9.1 起建築放大成 **2.2 倍**（`WorldBuilder.HouseScale`），地圖擴大到 90×62：指揮中心、火星餐館、工作坊、生物實驗室排成一排在廣場北邊，建地在廣場中間，東南角有太陽能板、居住圓頂與探勘車。**走到門口往上走（或按 E）就會進去**，往下走出門口的地墊就出來。每天早上在**自己家裡的床邊**醒來。
 
 | 室內 | 有什麼 |
 |---|---|
@@ -228,7 +228,7 @@ Assets/MarsDiner/
   Resources/Fonts/     俐方體 11 號（Cubic 11，SIL OFL 授權）
 Tools/gen_art.py       重新產生全部佔位像素圖（需要 Pillow）
 Tools/gen_world_art.py 重新產生開放世界的佔位像素圖（會覆蓋重繪版，一般不用再跑）
-Tools/slice_world_sheet.py 把整張美術總表切成開放世界的個別圖
+Tools/slice_world_sheet.py 把整張美術總表切成開放世界的個別圖（v2：slice_world_sheet_v2.py 用手動框）
 Tools/gen_interior_art.py  產生室內的地板、牆壁、家具佔位圖
 ```
 
@@ -242,14 +242,20 @@ Tools/gen_interior_art.py  產生室內的地板、牆壁、家具佔位圖
 - 重力、跳躍、噴射、雷射距離、方塊硬度、礦脈深度與機率、地圖大小、鏡頭距離：`DivePhase.cs`
 - 營業時間、烹飪時間、客人耐心與小費、餐館鏡頭角度：`NightPhase.cs`
 
-## 開放世界美術（v0.8.1）
+## 開放世界美術（v0.9.1）
 
-`Resources/World` 的圖已換成重繪版（原始總表在 `Tools/art_source/world_sheet.png`），解析度是 **1 格 = 48 像素**，平滑縮放顯示。
-對話提示「!」（`Objects/talk_mark`）保留原本的設計。
+`Resources/World` 的圖已換成第二版重繪總表（`Tools/art_source/world_sheet_v2.png`），解析度是 **1 格 = 48 像素**，平滑縮放顯示。
+這張總表的排列跟原本不同，所以改用「手動框」切圖：每張圖在總表上的位置寫在 `Tools/art_source/world_sheet_v2_boxes.json`。
 
-**之後要換美術**：照同樣的排列畫一整張總表（排列見 `Tools/art_source/world_sheet_layout.json`，就是原本佔位圖的總表），
-存成 `Tools/art_source/world_sheet.png`，執行 `python Tools/slice_world_sheet.py`，會自動對位、去背、切成 61 張圖覆蓋。
-也可以直接替換單張 PNG（1 格 = 48 像素，建築／角色的支點在底部中央）。換完回 Unity 執行 **Mars Diner → World → Rebuild Tiles and Palette**。
+- 新增圖：`hab_domes`（連通圓頂）、`dish`、`drone`、`robot_rover`、`capsule`、`generator`、`lab_device`、`lantern`，以及 6 種科幻地板磚 `floor_solar/grate/cyan/steel/orange/pipe`（指揮中心用 steel、實驗室用 cyan）。
+- 總表上阿德、米拉、葛雷的兩個動畫影格不一致，所以阿德、米拉兩格用同一張；對話提示「!」（`Objects/talk_mark`）與室內家具保留原本的圖。
+
+**之後要換美術**：
+- 新總表：在 `world_sheet_v2_boxes.json` 填上每張圖的框 `[x, y, w, h]` 與 `px_per_art_pixel`（總表上 1 個原始像素 = 幾個像素），執行 `python Tools/slice_world_sheet_v2.py 總表.png 框.json`。
+- 舊排列的總表仍可用 `python Tools/slice_world_sheet.py` 自動對位。
+- 也可以直接替換單張 PNG（建築／角色的支點在底部中央）。
+
+換完回 Unity 執行 **Mars Diner → World → Rebuild Tiles and Palette**；改了建築大小或位置要再執行 **Rebuild Default World**（會覆蓋手動改過的地圖）。
 
 ## 換成正式美術
 

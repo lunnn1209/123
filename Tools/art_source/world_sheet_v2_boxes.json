@@ -1,0 +1,462 @@
+{
+ "_說明": "world_sheet_v2.png 裡每張圖的框（原圖像素 x, y, w, h）。tile=true 會縮成剛好 48x48 並去掉邊緣。",
+ "px_per_art_pixel": 2.77,
+ "boxes": {
+  "Chars/npc_ade_0": [
+   92,
+   12,
+   44,
+   71
+  ],
+  "Chars/npc_ade_1": [
+   92,
+   12,
+   44,
+   71
+  ],
+  "Chars/npc_gray_0": [
+   146,
+   15,
+   43,
+   71
+  ],
+  "Chars/npc_gray_1": [
+   199,
+   13,
+   44,
+   71
+  ],
+  "Chars/npc_kettle_0": [
+   250,
+   10,
+   49,
+   73
+  ],
+  "Chars/npc_kettle_1": [
+   305,
+   14,
+   47,
+   69
+  ],
+  "Chars/npc_lia_0": [
+   360,
+   13,
+   42,
+   70
+  ],
+  "Chars/npc_lia_1": [
+   413,
+   13,
+   44,
+   70
+  ],
+  "Chars/npc_mira_0": [
+   521,
+   13,
+   41,
+   70
+  ],
+  "Chars/npc_mira_1": [
+   521,
+   13,
+   41,
+   70
+  ],
+  "Chars/player_down_0": [
+   573,
+   16,
+   44,
+   71
+  ],
+  "Chars/player_down_1": [
+   679,
+   16,
+   44,
+   71
+  ],
+  "Chars/player_down_2": [
+   573,
+   16,
+   44,
+   71
+  ],
+  "Chars/player_side_0": [
+   732,
+   16,
+   43,
+   71
+  ],
+  "Chars/player_side_1": [
+   787,
+   16,
+   41,
+   71
+  ],
+  "Chars/player_side_2": [
+   732,
+   16,
+   43,
+   71
+  ],
+  "Chars/player_up_0": [
+   894,
+   16,
+   41,
+   70
+  ],
+  "Chars/player_up_1": [
+   948,
+   16,
+   40,
+   69
+  ],
+  "Chars/player_up_2": [
+   1000,
+   16,
+   43,
+   70
+  ],
+  "Objects/airlock": [
+   38,
+   97,
+   193,
+   137
+  ],
+  "Objects/bld_expand": [
+   237,
+   91,
+   146,
+   106
+  ],
+  "Objects/bld_greenhouse": [
+   386,
+   93,
+   126,
+   106
+  ],
+  "Objects/bld_icemaker": [
+   515,
+   93,
+   108,
+   105
+  ],
+  "Objects/bld_o2plant": [
+   626,
+   88,
+   117,
+   128
+  ],
+  "Objects/bld_refinery": [
+   743,
+   89,
+   122,
+   120
+  ],
+  "Objects/bld_tower": [
+   864,
+   85,
+   115,
+   197
+  ],
+  "Objects/boulder": [
+   962,
+   98,
+   70,
+   53
+  ],
+  "Objects/command": [
+   37,
+   286,
+   171,
+   148
+  ],
+  "Objects/diner": [
+   212,
+   286,
+   244,
+   172
+  ],
+  "Objects/dome": [
+   462,
+   297,
+   120,
+   89
+  ],
+  "Objects/hab_domes": [
+   452,
+   348,
+   393,
+   113
+  ],
+  "Objects/forage_empty": [
+   597,
+   321,
+   32,
+   21
+  ],
+  "Objects/forage_fungus": [
+   641,
+   296,
+   48,
+   46
+  ],
+  "Objects/forage_ice": [
+   699,
+   293,
+   45,
+   50
+  ],
+  "Objects/forage_microbe": [
+   758,
+   307,
+   32,
+   31
+  ],
+  "Objects/forage_scrap": [
+   807,
+   312,
+   39,
+   27
+  ],
+  "Objects/home": [
+   845,
+   277,
+   160,
+   154
+  ],
+  "Objects/lab": [
+   1003,
+   277,
+   152,
+   154
+  ],
+  "Objects/lamp": [
+   1153,
+   283,
+   28,
+   132
+  ],
+  "Objects/robot_rover": [
+   41,
+   468,
+   94,
+   95
+  ],
+  "Objects/rover": [
+   144,
+   456,
+   91,
+   76
+  ],
+  "Objects/drone": [
+   148,
+   545,
+   81,
+   48
+  ],
+  "Objects/seed_stall": [
+   241,
+   456,
+   111,
+   116
+  ],
+  "Objects/sign": [
+   368,
+   462,
+   37,
+   55
+  ],
+  "Objects/solar": [
+   418,
+   472,
+   86,
+   58
+  ],
+  "Objects/sprinkler": [
+   520,
+   476,
+   30,
+   38
+  ],
+  "Objects/lantern": [
+   565,
+   462,
+   23,
+   40
+  ],
+  "Objects/water_tank": [
+   599,
+   470,
+   70,
+   85
+  ],
+  "Objects/workshop": [
+   672,
+   469,
+   169,
+   127
+  ],
+  "Objects/capsule": [
+   365,
+   532,
+   45,
+   66
+  ],
+  "Objects/generator": [
+   421,
+   545,
+   57,
+   49
+  ],
+  "Objects/dish": [
+   486,
+   527,
+   50,
+   68
+  ],
+  "Objects/lab_device": [
+   546,
+   523,
+   52,
+   72
+  ],
+  "Tiles/cliff": [
+   846,
+   465,
+   50,
+   50
+  ],
+  "Tiles/crater": [
+   900,
+   465,
+   50,
+   50
+  ],
+  "Tiles/farmland": [
+   952,
+   466,
+   50,
+   49
+  ],
+  "Tiles/fence": [
+   1004,
+   465,
+   54,
+   50
+  ],
+  "Tiles/gravel": [
+   1060,
+   465,
+   49,
+   50
+  ],
+  "Tiles/ice": [
+   1113,
+   465,
+   50,
+   50
+  ],
+  "Tiles/floor_solar": [
+   847,
+   520,
+   48,
+   49
+  ],
+  "Tiles/floor_grate": [
+   900,
+   519,
+   49,
+   50
+  ],
+  "Tiles/floor_cyan": [
+   953,
+   519,
+   50,
+   50
+  ],
+  "Tiles/floor_steel": [
+   1006,
+   519,
+   50,
+   50
+  ],
+  "Tiles/floor_orange": [
+   1059,
+   519,
+   51,
+   51
+  ],
+  "Tiles/floor_pipe": [
+   1113,
+   519,
+   50,
+   50
+  ],
+  "Tiles/metal": [
+   37,
+   604,
+   49,
+   50
+  ],
+  "Tiles/moss": [
+   90,
+   603,
+   50,
+   51
+  ],
+  "Tiles/path": [
+   142,
+   603,
+   52,
+   51
+  ],
+  "Tiles/pebbles": [
+   203,
+   612,
+   37,
+   36
+  ],
+  "Tiles/sand_0": [
+   250,
+   603,
+   50,
+   51
+  ],
+  "Tiles/sand_1": [
+   303,
+   603,
+   49,
+   51
+  ],
+  "Tiles/sand_2": [
+   356,
+   603,
+   50,
+   51
+  ],
+  "Tiles/sand_3": [
+   410,
+   603,
+   50,
+   51
+  ]
+ },
+ "full_tiles": [
+  "Tiles/cliff",
+  "Tiles/farmland",
+  "Tiles/gravel",
+  "Tiles/ice",
+  "Tiles/metal",
+  "Tiles/path",
+  "Tiles/sand_0",
+  "Tiles/sand_1",
+  "Tiles/sand_2",
+  "Tiles/sand_3",
+  "Tiles/floor_solar",
+  "Tiles/floor_grate",
+  "Tiles/floor_cyan",
+  "Tiles/floor_steel",
+  "Tiles/floor_orange",
+  "Tiles/floor_pipe"
+ ]
+}

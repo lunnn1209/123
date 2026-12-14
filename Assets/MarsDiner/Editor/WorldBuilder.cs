@@ -187,9 +187,9 @@ namespace MarsDiner.EditorTools
         }
 
         // ---------------------------------------------------------------- 預設地圖
-        // 72 × 52 格。左下是農場、北邊是殖民地小鎮、西北是荒地、東南是地底氣閘。
+        // 90 × 62 格。左下是農場、東北是殖民地小鎮、西北是荒地、東南是地底氣閘。
 
-        const int W = 72, H = 52;
+        const int W = 90, H = 62;
         static Tilemap ground, decor, walls;
         static Dictionary<string, Tile> T;
         static Transform objects, npcs, areas;
@@ -244,7 +244,7 @@ namespace MarsDiner.EditorTools
             s.range = 1.3f;
         }
 
-        const float HouseScale = 1.5f;
+        const float HouseScale = 2.2f;
 
         static Transform Point(Transform parent, string name, float x, float y)
         {
@@ -286,7 +286,7 @@ namespace MarsDiner.EditorTools
 
         /// <summary>
         /// 室內房間：w×h 格，地板在 1..w-2 × 1..h-3，上面兩排是牆面，左右與下面是深色牆，下方中間是出口。
-        /// 房間放在戶外地圖很遠的地方（x ≥ 100），鏡頭只會拍到所在的房間。
+        /// 房間放在戶外地圖很遠的地方（x ≥ 150），鏡頭只會拍到所在的房間。
         /// </summary>
         static Room MakeRoom(Transform rootParent, string id, string name, float ox, float oy, int w, int h, string floorTile, string wallTile)
         {
@@ -395,20 +395,20 @@ namespace MarsDiner.EditorTools
                 }
             // 荒地（西北）多碎石
             for (int x = 2; x <= 35; x++)
-                for (int y = 27; y <= 49; y++)
+                for (int y = 27; y <= 59; y++)
                     if (rng.NextDouble() < 0.35) Put(ground, x, y, "gravel");
             // 農地
             Fill(ground, 9, 7, 26, 17, "farmland");
             // 小鎮廣場（金屬地板）
-            Fill(ground, 37, 27, 68, 48, "metal");
+            Fill(ground, 37, 27, 87, 58, "metal");
             // 道路：家門口 → 小鎮；岔路 → 氣閘
             Fill(ground, 27, 15, 44, 16, "path");
             Fill(ground, 43, 15, 44, 27, "path");
             Fill(ground, 44, 15, 52, 16, "path");
             Fill(ground, 51, 3, 52, 16, "path");
             Fill(ground, 51, 3, 62, 4, "path");
-            Fill(ground, 17, 18, 18, 24, "path");
-            Fill(ground, 17, 23, 34, 24, "path");
+            Fill(ground, 17, 19, 18, 27, "path");
+            Fill(ground, 17, 26, 36, 27, "path");
 
             // ---- 牆：地圖邊緣的懸崖
             Fill(walls, 0, 0, 1, H - 1, "cliff");
@@ -426,6 +426,8 @@ namespace MarsDiner.EditorTools
             Fill(walls, 22, 35, 24, 37, "cliff");
             Fill(walls, 30, 44, 33, 46, "cliff");
             Fill(walls, 5, 40, 6, 43, "cliff");
+            Fill(walls, 24, 52, 26, 54, "cliff");
+            Fill(walls, 9, 55, 11, 56, "ice");
 
             // ---- 地面裝飾
             for (int i = 0; i < 70; i++)
@@ -448,7 +450,7 @@ namespace MarsDiner.EditorTools
             var interiors = new GameObject("Interiors").transform;
             interiors.SetParent(root.transform, false);
 
-            var home = MakeRoom(interiors, "home", "你的家", 100, 0, 10, 8, "floor_wood", "wall_cream");
+            var home = MakeRoom(interiors, "home", "你的家", 150, 0, 10, 8, "floor_wood", "wall_cream");
             home.Add("Bed", "Objects/bed", 2f, 3.4f, new Vector2(1.1f, 1.5f));
             RoomSign(home, "BedSign", 2f, 3.4f, "你的床", "每天晚上打烊後回到這裡睡覺，早上從這裡出門。\n（存檔在每天早上自動進行）", 1.4f, -0.2f);
             home.Add("Rug", "Objects/rug", 5f, 1.4f, Vector2.zero);
@@ -462,9 +464,10 @@ namespace MarsDiner.EditorTools
             home.Add("Window", "Objects/window", 7f, 6.2f, Vector2.zero);
             var spawn = new GameObject("PlayerSpawn");
             spawn.transform.SetParent(root.transform, false);
-            spawn.transform.position = new Vector3(100 + 3.6f, 3.0f, 0);   // 早上在家裡、床邊醒來
+            spawn.transform.position = new Vector3(150 + 3.6f, 3.0f, 0);   // 早上在家裡、床邊醒來
             spawn.AddComponent<PlayerSpawn>();
-            House("home", "你的家", "Objects/home", 30.5f, 18.2f, new Vector2(2.7f, 1.4f), home);
+            House("home", "你的家", "Objects/home", 31.5f, 17.4f, new Vector2(3.0f, 1.0f), home);
+            Obj(objects, "Lantern", "Objects/lantern", 36.3f, 17.3f, new Vector2(0.3f, 0.2f));
 
             var tank = Obj(objects, "WaterTank", "Objects/water_tank", 29.5f, 12f, new Vector2(1.2f, 0.7f));
             var wt = tank.AddComponent<WaterTank>();
@@ -475,7 +478,7 @@ namespace MarsDiner.EditorTools
 
             // ---- 殖民地小鎮
             // 火星餐館
-            var diner = MakeRoom(interiors, "diner", "火星餐館", 160, 0, 16, 10, "floor_check", "wall_red");
+            var diner = MakeRoom(interiors, "diner", "火星餐館", 210, 0, 16, 10, "floor_check", "wall_red");
             diner.Add("NeonSign", "Objects/neon_sign", 8f, 8.6f, Vector2.zero);
             diner.Add("Kitchen", "Objects/kitchen_counter", 8f, 6.1f, new Vector2(2.9f, 1.0f));
             RoomSign(diner, "KitchenSign", 8f, 6.1f, "廚房", "晚上營業時，小鍋和你會在這裡做菜。\n菜色在探勘回來後的「備菜」畫面決定。", 1.6f);
@@ -492,7 +495,7 @@ namespace MarsDiner.EditorTools
             diner.Add("Plant", "Objects/plant", 4f, 6.4f, new Vector2(0.5f, 0.4f));
 
             // 指揮中心
-            var cmd = MakeRoom(interiors, "command", "指揮中心", 220, 0, 12, 9, "floor_plate", "wall_metal");
+            var cmd = MakeRoom(interiors, "command", "指揮中心", 270, 0, 12, 9, "floor_steel", "wall_metal");
             cmd.Add("BigScreen", "Objects/big_screen", 6f, 6.9f, Vector2.zero);
             var boardGo = new GameObject("ColonyBoard");
             boardGo.transform.SetParent(cmd.root, false);
@@ -506,7 +509,7 @@ namespace MarsDiner.EditorTools
             cmd.Add("Crate", "Objects/crate", 10.2f, 1.4f, new Vector2(0.9f, 0.5f));
 
             // 工作坊
-            var shop = MakeRoom(interiors, "workshop", "工作坊", 280, 0, 12, 9, "floor_concrete", "wall_wood");
+            var shop = MakeRoom(interiors, "workshop", "工作坊", 330, 0, 12, 9, "floor_concrete", "wall_wood");
             shop.Add("ToolRack", "Objects/tool_rack", 6f, 7.0f, Vector2.zero);
             shop.Add("Workbench", "Objects/workbench", 3.2f, 5.5f, new Vector2(1.9f, 0.5f));
             shop.Add("Workbench", "Objects/workbench", 8.8f, 5.5f, new Vector2(1.9f, 0.5f));
@@ -517,7 +520,7 @@ namespace MarsDiner.EditorTools
             RoomSign(shop, "BenchSign", 3.2f, 5.5f, "工作台", "阿德正在組裝新的採礦雷射零件。\n裝備升級在晚上的補給站進行。", 1.5f);
 
             // 生物實驗室
-            var lab = MakeRoom(interiors, "lab", "生物實驗室", 340, 0, 12, 9, "floor_lab", "wall_white");
+            var lab = MakeRoom(interiors, "lab", "生物實驗室", 390, 0, 12, 9, "floor_cyan", "wall_white");
             lab.Add("Bench", "Objects/lab_bench", 3.2f, 5.5f, new Vector2(1.9f, 0.5f));
             lab.Add("Bench", "Objects/lab_bench", 8.8f, 5.5f, new Vector2(1.9f, 0.5f));
             lab.Add("Tank", "Objects/specimen_tank", 1.5f, 5.7f, new Vector2(0.8f, 0.4f));
@@ -527,10 +530,11 @@ namespace MarsDiner.EditorTools
             lab.Add("Plant", "Objects/plant", 1.4f, 1.4f, new Vector2(0.5f, 0.4f));
             RoomSign(lab, "TankSign", 10.5f, 2.4f, "培養槽", "地底的發光微生物。\n仔細看，每一隻都用同樣的節奏閃爍。", 1.3f, -0.2f);
 
-            House("command", "指揮中心", "Objects/command", 42.5f, 41f, new Vector2(3.3f, 1.4f), cmd);
-            House("diner", "火星餐館", "Objects/diner", 53.5f, 41f, new Vector2(4.8f, 1.6f), diner);
-            House("workshop", "工作坊", "Objects/workshop", 64f, 41f, new Vector2(3.3f, 1.4f), shop);
-            House("lab", "生物實驗室", "Objects/lab", 64.5f, 27.8f, new Vector2(2.8f, 1.4f), lab);
+            // 建築一排在廣場北邊（y = 48），放大 HouseScale 倍
+            House("command", "指揮中心", "Objects/command", 43f, 48f, new Vector2(3.4f, 1.0f), cmd);
+            House("diner", "火星餐館", "Objects/diner", 56f, 48f, new Vector2(5.0f, 1.0f), diner);
+            House("workshop", "工作坊", "Objects/workshop", 69f, 48f, new Vector2(3.4f, 1.0f), shop);
+            House("lab", "生物實驗室", "Objects/lab", 81f, 48f, new Vector2(3.1f, 1.0f), lab);
             var stall = Obj(objects, "SeedStall", "Objects/seed_stall", 47.5f, 29.6f, new Vector2(2.2f, 1.0f));
             var ss = stall.AddComponent<SeedShopCounter>();
             ss.range = 1.6f;
@@ -538,10 +542,10 @@ namespace MarsDiner.EditorTools
             Sign(objects, "TownSign", 41f, 27.6f, "赤岩殖民地", "地球最遠的家。\n種子攤在廣場南邊；晚上打烊後可以在補給站蓋新建築，蓋好會出現在廣場中央的建地上。");
 
             string[] bids = { "greenhouse", "icemaker", "o2plant", "refinery", "expand", "tower" };
-            float[] bx = { 39.5f, 44.5f, 49.5f, 54.5f, 59.5f, 66.5f };
+            float[] bx = { 41f, 48f, 55f, 62f, 69f, 76f };
             for (int i = 0; i < bids.Length; i++)
             {
-                var go = Obj(objects, "Building_" + bids[i], "Objects/plot_empty", bx[i], 33f, new Vector2(1.8f, 0.9f));
+                var go = Obj(objects, "Building_" + bids[i], "Objects/plot_empty", bx[i], 36f, new Vector2(1.8f, 0.9f));
                 var b = go.AddComponent<BuildingSlot>();
                 b.buildingId = bids[i];
                 b.emptySprite = S("Objects/plot_empty");
@@ -549,18 +553,26 @@ namespace MarsDiner.EditorTools
                 b.range = 1.6f;
                 b.interactOffset = new Vector2(0, -0.3f);
             }
-            for (int i = 0; i < 6; i++) Obj(objects, "Lamp", "Objects/lamp", 38f + i * 6f, 37.2f, new Vector2(0.3f, 0.3f));
-            Obj(objects, "Solar", "Objects/solar", 38.8f, 46.4f, new Vector2(1.8f, 0.5f));
-            Obj(objects, "Solar", "Objects/solar", 47.2f, 46.4f, new Vector2(1.8f, 0.5f));
-            Obj(objects, "Dome", "Objects/dome", 59.2f, 46.2f, new Vector2(2.4f, 1.2f));
-            Obj(objects, "Dome", "Objects/dome", 67.6f, 46.2f, new Vector2(2.4f, 1.2f));
+            for (int i = 0; i < 7; i++) Obj(objects, "Lamp", "Objects/lamp", 40f + i * 7.5f, 44.2f, new Vector2(0.3f, 0.3f));
+            // 建築之間的小東西
+            Obj(objects, "Dish", "Objects/dish", 48.6f, 48.2f, new Vector2(0.7f, 0.3f));
+            Obj(objects, "Generator", "Objects/generator", 63.6f, 48.2f, new Vector2(1.0f, 0.4f));
+            Obj(objects, "Capsule", "Objects/capsule", 75.1f, 48.2f, new Vector2(0.7f, 0.4f));
+            Obj(objects, "LabDevice", "Objects/lab_device", 86f, 48.2f, new Vector2(0.8f, 0.4f));
+            Obj(objects, "Drone", "Objects/drone", 59f, 42.6f, Vector2.zero);
+            // 廣場東南：太陽能板、居住圓頂、探勘車
+            Obj(objects, "Solar", "Objects/solar", 72.5f, 29f, new Vector2(1.6f, 0.4f));
+            Obj(objects, "Solar", "Objects/solar", 76.5f, 29f, new Vector2(1.6f, 0.4f));
+            Obj(objects, "Dome", "Objects/dome", 83.5f, 28.4f, new Vector2(2.3f, 1.0f));
+            Obj(objects, "HabDomes", "Objects/hab_domes", 82.4f, 36.6f, new Vector2(7.6f, 1.0f));
+            Obj(objects, "RobotRover", "Objects/robot_rover", 64f, 30f, new Vector2(1.6f, 0.6f));
 
             // NPC：大家都在自己的地方（室內），葛雷第四章才來、站在廣場上
-            Npc("lia", 220 + 6f, 3.6f);
-            Npc("kettle", 160 + 5.6f, 5.4f);
-            Npc("ade", 280 + 6f, 4.2f);
-            Npc("mira", 340 + 6f, 4.0f);
-            Npc("gray", 51f, 37.8f, 4);
+            Npc("lia", 270 + 6f, 3.6f);
+            Npc("kettle", 210 + 5.6f, 5.4f);
+            Npc("ade", 330 + 6f, 4.2f);
+            Npc("mira", 390 + 6f, 4.0f);
+            Npc("gray", 57.6f, 45.2f, 4);
 
             // ---- 地底氣閘（東南）
             var air = Obj(objects, "Airlock", "Objects/airlock", 61f, 5f, new Vector2(4.2f, 1.0f));
@@ -571,7 +583,7 @@ namespace MarsDiner.EditorTools
             Obj(objects, "Rover", "Objects/rover", 47.5f, 6f, new Vector2(1.8f, 0.6f));
 
             // ---- 赤岩荒地（西北）：採集點與大石頭
-            Sign(objects, "WildSign", 34.5f, 26.4f, "赤岩荒地", "危險，但資源豐富。\n冰晶、火星菇、廢金屬、發光微生物都可以採集，過幾天會再長出來。");
+            Sign(objects, "WildSign", 35.5f, 28.6f, "赤岩荒地", "危險，但資源豐富。\n冰晶、火星菇、廢金屬、發光微生物都可以採集，過幾天會再長出來。");
             Forage("ice", "forage_ice", 11f, 37f, 2, 2);
             Forage("ice", "forage_ice", 16.5f, 41.5f, 2, 2);
             Forage("ice", "forage_ice", 11.5f, 41.6f, 2, 1);
@@ -583,9 +595,13 @@ namespace MarsDiner.EditorTools
             Forage("copper", "forage_scrap", 4.5f, 47.5f, 4);
             Forage("microbe", "forage_microbe", 27.5f, 41.5f, 3);
             Forage("microbe", "forage_microbe", 15f, 46.5f, 3);
-            for (int i = 0; i < 16; i++)
+            Forage("ice", "forage_ice", 13f, 54.5f, 2, 2);
+            Forage("fungus", "forage_fungus", 20f, 56f, 2);
+            Forage("microbe", "forage_microbe", 31f, 52f, 3);
+            Forage("iron", "forage_scrap", 6f, 57f, 3);
+            for (int i = 0; i < 22; i++)
             {
-                float x = rng.Next(4, 34) + 0.5f, y = rng.Next(28, 48);
+                float x = rng.Next(4, 34) + 0.5f, y = rng.Next(28, 58);
                 if (walls.HasTile(new Vector3Int((int)x, (int)y, 0))) continue;
                 Obj(objects, "Boulder", "Objects/boulder", x, y, new Vector2(1.3f, 0.6f));
             }
@@ -597,10 +613,10 @@ namespace MarsDiner.EditorTools
 
             // ---- 地區名稱
             Zone("農場", 17f, 13f, 32f, 24f, 1);
-            Zone("赤岩殖民地", 53f, 38f, 34f, 24f, 1);
-            Zone("赤岩荒地", 18f, 38.5f, 34f, 23f, 1);
+            Zone("赤岩殖民地", 62f, 43f, 52f, 34f, 1);
+            Zone("赤岩荒地", 18.5f, 43.5f, 35f, 33f, 1);
             Zone("地底氣閘", 58f, 8f, 26f, 14f, 2);
-            Zone("南方沙地", 36f, 6f, 72f, 12f, 0);
+            Zone("南方沙地", 45f, 6f, 90f, 12f, 0);
 
             EnsureFolder(Path.GetDirectoryName(PrefabPath).Replace('\\', '/'));
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
