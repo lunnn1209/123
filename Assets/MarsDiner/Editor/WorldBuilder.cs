@@ -255,14 +255,17 @@ namespace MarsDiner.EditorTools
         }
 
         /// <summary>放大的建築＋門（按 E 或往上走進去），門通往 room 的入口；房間出口通回門外。</summary>
-        static void House(string id, string label, string sprite, float x, float y, Vector2 footprint, Room room)
+        /// <param name="scale">圖片放大倍數（預設 HouseScale）</param>
+        /// <param name="doorDx">門相對建築中心的左右偏移（格）</param>
+        static void House(string id, string label, string sprite, float x, float y, Vector2 footprint, Room room, float scale = HouseScale, float doorDx = 0f)
         {
             var b = Obj(objects, "House_" + id, sprite, x, y, footprint);
-            b.transform.localScale = new Vector3(HouseScale, HouseScale, 1);
-            var outside = Point(objects, "Outside_" + id, x, y - 0.9f);
+            b.transform.localScale = new Vector3(scale, scale, 1);
+            float dx = x + doorDx;
+            var outside = Point(objects, "Outside_" + id, dx, y - 0.9f);
             var go = new GameObject("Door_" + id);
             go.transform.SetParent(objects, false);
-            go.transform.position = new Vector3(x, y - 0.15f, 0);
+            go.transform.position = new Vector3(dx, y - 0.15f, 0);
             var door = go.AddComponent<DoorLink>();
             door.label = "進入" + label;
             door.walkIn = new Vector2(0, 1);
@@ -518,8 +521,9 @@ namespace MarsDiner.EditorTools
             spawn.transform.SetParent(root.transform, false);
             spawn.transform.position = new Vector3(150 + 3.6f, 3.0f, 0);   // 早上在家裡、床邊醒來
             spawn.AddComponent<PlayerSpawn>();
-            House("home", "你的家", "Objects/home", 31.5f, 17.4f, new Vector2(3.0f, 1.0f), home);
-            Obj(objects, "Lantern", "Objects/lantern", 36.3f, 17.3f, new Vector2(0.3f, 0.2f));
+            // 你的家：HAB-01 居住艙（圖片本身就是 12 格寬，不再放大）
+            House("home", "你的家", "Objects/home", 33.5f, 17.4f, new Vector2(11.2f, 1.1f), home, 1f, -0.65f);
+            Obj(objects, "Lantern", "Objects/lantern", 40.6f, 17.3f, new Vector2(0.3f, 0.2f));
 
             var tank = Obj(objects, "WaterTank", "Objects/water_tank", 29.5f, 12f, new Vector2(1.2f, 0.7f));
             var wt = tank.AddComponent<WaterTank>();
@@ -640,7 +644,7 @@ namespace MarsDiner.EditorTools
             Folk(folk, "farmer", 17.5f, 12f);     // 你的農場裡
             Folk(folk, "bot", 62f, 38f);          // 整個廣場跑來跑去
             Folk(folk, "mechanic", 69f, 44.6f);   // 工作坊門口
-            Folk(folk, "traveler", 38f, 20f);     // 農場和小鎮之間的沙地
+            Folk(folk, "traveler", 46f, 21f);     // 農場和小鎮之間的沙地
             Folk(folk, "officer", 43f, 44.6f);    // 指揮中心門口巡邏
             Folk(folk, "scientist", 20f, 40f);    // 荒地
             Folk(folk, "kid", 50f, 31.5f);        // 種子攤附近
