@@ -345,6 +345,22 @@ namespace MarsDiner.EditorTools
             n.interactOffset = new Vector2(0, 0.3f);
         }
 
+        /// <summary>沙地上的輪胎痕（2 格寬的路剛好兩條）。</summary>
+        static void Track(int x0, int y0, int x1, int y1, bool horizontal)
+        {
+            for (int x = x0; x <= x1; x++)
+                for (int y = y0; y <= y1; y++) Put(decor, x, y, horizontal ? "track_h" : "track_v");
+        }
+
+        /// <summary>鐵板上的黃黑警示線方框。</summary>
+        static void HazardBox(int x0, int y0, int x1, int y1)
+        {
+            for (int x = x0 + 1; x < x1; x++) { Put(decor, x, y0, "haz_h"); Put(decor, x, y1, "haz_h"); }
+            for (int y = y0 + 1; y < y1; y++) { Put(decor, x0, y, "haz_v"); Put(decor, x1, y, "haz_v"); }
+            Put(decor, x0, y0, "haz_ne"); Put(decor, x1, y0, "haz_nw");
+            Put(decor, x0, y1, "haz_se"); Put(decor, x1, y1, "haz_sw");
+        }
+
         static void Folk(Transform parent, string id, float x, float y)
         {
             var go = new GameObject("Town_" + id);
@@ -407,29 +423,38 @@ namespace MarsDiner.EditorTools
             npcs = new GameObject("NPCs").transform; npcs.SetParent(root.transform, false);
             areas = new GameObject("Areas").transform; areas.SetParent(root.transform, false);
 
-            // ---- 地面：火星沙
+            // ---- 地面：平滑的火星沙（8×8 格一組無縫圖，照座標拼起來）
             for (int x = 0; x < W; x++)
                 for (int y = 0; y < H; y++)
+                    Put(ground, x, y, "sand_" + (x % 8) + "_" + (y % 8));
+            // 農地：深色的土
+            for (int x = 9; x <= 26; x++)
+                for (int y = 7; y <= 17; y++)
+                    Put(ground, x, y, "soil_" + (x % 4) + "_" + (y % 4));
+            // 小鎮廣場：鉚釘鐵板，大多乾淨，偶爾生鏽、裂痕、通風口
+            for (int x = 37; x <= 87; x++)
+                for (int y = 27; y <= 58; y++)
                 {
                     double r = rng.NextDouble();
-                    Put(ground, x, y, r < 0.7 ? "sand_0" : r < 0.8 ? "sand_1" : r < 0.9 ? "sand_2" : "sand_3");
+                    string t = r < 0.8 ? "metal_p" + rng.Next(23) : r < 0.92 ? "metal_r" + rng.Next(18) : r < 0.95 ? "metal_c" + rng.Next(3) : r < 0.99 ? "metal_v" + rng.Next(4) : "metal_m0";
+                    Put(ground, x, y, t);
                 }
-            // 荒地（西北）多碎石
-            for (int x = 2; x <= 35; x++)
-                for (int y = 27; y <= 59; y++)
-                    if (rng.NextDouble() < 0.35) Put(ground, x, y, "gravel");
-            // 農地
-            Fill(ground, 9, 7, 26, 17, "farmland");
-            // 小鎮廣場（金屬地板）
-            Fill(ground, 37, 27, 87, 58, "metal");
-            // 道路：家門口 → 小鎮；岔路 → 氣閘
-            Fill(ground, 27, 15, 44, 16, "path");
-            Fill(ground, 43, 15, 44, 27, "path");
-            Fill(ground, 44, 15, 52, 16, "path");
-            Fill(ground, 51, 3, 52, 16, "path");
-            Fill(ground, 51, 3, 62, 4, "path");
-            Fill(ground, 17, 19, 18, 27, "path");
-            Fill(ground, 17, 26, 36, 27, "path");
+            // 沙子吹到廣場邊緣
+            for (int x = 37; x <= 87; x++) { Put(decor, x, 27, "drift_s"); Put(decor, x, 58, "drift_n"); }
+            for (int y = 28; y <= 57; y++) { Put(decor, 37, y, "drift_w"); Put(decor, 87, y, "drift_e"); }
+            // 道路：沙地上的輪胎痕（家門口 → 小鎮；岔路 → 氣閘；農場北門 → 荒地）
+            Track(27, 15, 44, 16, true);
+            Track(43, 17, 44, 26, false);
+            Track(45, 15, 52, 16, true);
+            Track(51, 5, 52, 14, false);
+            Track(51, 3, 62, 4, true);
+            Track(17, 19, 18, 25, false);
+            Track(17, 26, 36, 27, true);
+            // 警示線：圍出建築區、建地區
+            HazardBox(38, 46, 86, 57);
+            HazardBox(39, 33, 78, 39);
+            // 管線
+            for (int x = 66; x <= 79; x++) Put(decor, x, 31, "pipe_h");
 
             // ---- 牆：地圖邊緣的懸崖
             Fill(walls, 0, 0, 1, H - 1, "cliff");
@@ -437,8 +462,8 @@ namespace MarsDiner.EditorTools
             Fill(walls, 0, 0, W - 1, 1, "cliff");
             Fill(walls, 0, H - 2, W - 1, H - 1, "cliff");
             // 農場圍欄（上方與右方留出入口）
-            for (int x = 8; x <= 27; x++) { if (x != 17 && x != 18) Put(walls, x, 18, "fence"); Put(walls, x, 6, "fence"); }
-            for (int y = 6; y <= 18; y++) { Put(walls, 8, y, "fence"); if (y != 15 && y != 16) Put(walls, 27, y, "fence"); }
+            for (int x = 8; x <= 27; x++) { if (x != 17 && x != 18) Put(walls, x, 18, "fence_rail_h"); Put(walls, x, 6, "fence_rail_h"); }
+            for (int y = 7; y <= 17; y++) { Put(walls, 8, y, "fence_rail_v"); if (y != 15 && y != 16) Put(walls, 27, y, "fence_rail_v"); }
             // 氣閘所在的岩脊
             Fill(walls, 54, 5, 68, 12, "cliff");
             Fill(walls, 59, 5, 62, 7, null);
@@ -450,15 +475,21 @@ namespace MarsDiner.EditorTools
             Fill(walls, 24, 52, 26, 54, "cliff");
             Fill(walls, 9, 55, 11, 56, "ice");
 
-            // ---- 地面裝飾
-            for (int i = 0; i < 70; i++)
+            // 廣場的欄杆（南邊、西邊，留出道路的缺口）
+            for (int x = 37; x <= 87; x++) if (x < 42 || x > 45) Put(walls, x, 26, "fence_rail_h");
+            for (int y = 29; y <= 58; y++) if (y < 40 || y > 42) Put(walls, 36, y, "fence_rail_v");
+
+            // ---- 地面裝飾：碎石、坑洞、苔蘚（荒地比較多石頭）
+            for (int i = 0; i < 140; i++)
             {
                 int x = rng.Next(2, W - 2), y = rng.Next(2, H - 2);
                 if (x >= 8 && x <= 27 && y >= 6 && y <= 18) continue;   // 農場裡面不放
-                if (x >= 37 && y >= 27) continue;                         // 小鎮不放
-                if (walls.HasTile(new Vector3Int(x, y, 0))) continue;
+                if (x >= 36 && y >= 26) continue;                         // 小鎮不放
+                if (walls.HasTile(new Vector3Int(x, y, 0)) || decor.HasTile(new Vector3Int(x, y, 0))) continue;
+                bool wild = x <= 35 && y >= 27;
                 double r = rng.NextDouble();
-                Put(decor, x, y, r < 0.5 ? "pebbles" : r < 0.75 ? "crater" : "moss");
+                if (!wild && r < 0.4) continue;
+                Put(decor, x, y, r < (wild ? 0.6 : 0.7) ? "rocks_" + rng.Next(3) : r < 0.88 ? "crater" : "moss");
             }
 
             // ---- 農場
@@ -585,8 +616,13 @@ namespace MarsDiner.EditorTools
             Obj(objects, "Solar", "Objects/solar", 72.5f, 29f, new Vector2(1.6f, 0.4f));
             Obj(objects, "Solar", "Objects/solar", 76.5f, 29f, new Vector2(1.6f, 0.4f));
             Obj(objects, "Dome", "Objects/dome", 83.5f, 28.4f, new Vector2(2.3f, 1.0f));
-            Obj(objects, "HabDomes", "Objects/hab_domes", 82.4f, 36.6f, new Vector2(7.6f, 1.0f));
+            Obj(objects, "HabDomes", "Objects/hab_domes", 83.3f, 36.6f, new Vector2(7.6f, 1.0f));
             Obj(objects, "RobotRover", "Objects/robot_rover", 64f, 30f, new Vector2(1.6f, 0.6f));
+            // 貨箱、回收桶
+            Obj(objects, "Crate", "Objects/crate_a", 39.6f, 42.4f, new Vector2(1.9f, 0.6f));
+            Obj(objects, "Crate", "Objects/crate_b", 85.6f, 42.4f, new Vector2(1.9f, 0.6f));
+            Obj(objects, "Crate", "Objects/crate_a", 84.6f, 31.6f, new Vector2(1.9f, 0.6f));
+            Obj(objects, "Bins", "Objects/bins", 51.6f, 45.2f, new Vector2(1.5f, 0.4f));
 
             // NPC：大家都在自己的地方（室內），葛雷第四章才來、站在廣場上
             Npc("lia", 270 + 6f, 3.6f);

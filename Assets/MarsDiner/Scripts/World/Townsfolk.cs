@@ -20,7 +20,7 @@ namespace MarsDiner
         SpriteRenderer body;
         Vector2 home, target, gather;
         bool moving, hidden, hasGather;
-        float idleT, walkT, barkCd, stuckT, faceT, t;
+        float idleT, walkT, barkCd, stuckT, t;
         int patrolAxis;
         readonly RaycastHit2D[] hits = new RaycastHit2D[4];
         ContactFilter2D filter;
@@ -97,7 +97,6 @@ namespace MarsDiner
             if (playerOutdoors && toPlayer < 1.5f)
             {
                 moving = false;
-                faceT = 0.5f;
                 if (body != null) body.flipX = player.x < pos.x;
                 return;
             }
