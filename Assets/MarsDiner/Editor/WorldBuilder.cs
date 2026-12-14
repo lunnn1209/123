@@ -574,7 +574,7 @@ namespace MarsDiner.EditorTools
             var wt = tank.AddComponent<WaterTank>();
             wt.range = 1.5f;
             wt.interactOffset = new Vector2(0, -0.2f);
-            Sign(objects, "FarmSign", 63.6f, 46.4f, "殖民地農場",
+            Sign(objects, "FarmSign", 64.6f, 43.4f, "殖民地農場",
                 Ui.Key("1") + " 鋤頭翻土、" + Ui.Key("3~6") + " 播種、" + Ui.Key("2") + " 澆水。\n作物當天有澆水、過夜才會長大；成熟後用任何工具都能收成。\n水壺沒水了，到農田上方的水箱按 " + Ui.Key("E") + " 補水。東北邊還有第二塊農田。");
 
             // ---- 殖民地小鎮
@@ -684,28 +684,30 @@ namespace MarsDiner.EditorTools
             for (int i = 0; i < lamps.GetLength(0); i++) Obj(objects, "Lamp", "Objects/lamp", lamps[i, 0], lamps[i, 1], new Vector2(0.3f, 0.3f));
             Obj(objects, "Drone", "Objects/drone", 46.0f, 33.4f, Vector2.zero);
             // 東邊：兩座溫室圓頂（可以進去）
-            var gha = MakeRoom(interiors, "greenhouse_a", "水耕溫室", 450, 0, 14, 9, "floor_steel", "wall_white");
-            for (int i = 0; i < 5; i++)
+            var gha = MakeRoom(interiors, "greenhouse_a", "水耕溫室", 450, 0, 18, 10, "floor_steel", "wall_white");
+            for (int i = 0; i < 7; i++)
             {
-                gha.Add("Plant", "Objects/plant", 2f + i * 2.5f, 6.3f, new Vector2(0.5f, 0.4f));
-                gha.Add("Plant", "Objects/plant", 2f + i * 2.5f, 4.2f, new Vector2(0.5f, 0.4f));
+                gha.Add("Plant", "Objects/plant", 2f + i * 2.3f, 7.0f, new Vector2(0.5f, 0.4f));
+                gha.Add("Plant", "Objects/plant", 2f + i * 2.3f, 4.8f, new Vector2(0.5f, 0.4f));
             }
             gha.Add("Tank", "Objects/specimen_tank", 1.5f, 1.8f, new Vector2(0.8f, 0.4f));
-            gha.Add("Tank", "Objects/specimen_tank", 12.5f, 1.8f, new Vector2(0.8f, 0.4f));
-            gha.Add("Bench", "Objects/lab_bench", 10.2f, 2.2f, new Vector2(1.9f, 0.5f));
-            RoomSign(gha, "HydroSign", 10.2f, 2.2f, "水耕架", "小禾在這裡用水耕試種火星作物。\n葉子上有一層細細的紅色沙塵——在火星，連空氣都帶著鐵鏽味。", 1.5f);
-            House("greenhouse_a", "水耕溫室", "Objects/greenhouse_a", 70.2f, 45.6f, new Vector2(8f, 1.0f), gha, 1f, 0f);
+            gha.Add("Tank", "Objects/specimen_tank", 16.5f, 1.8f, new Vector2(0.8f, 0.4f));
+            gha.Add("Bench", "Objects/lab_bench", 13.2f, 2.2f, new Vector2(1.9f, 0.5f));
+            gha.Add("Bench", "Objects/lab_bench", 4.6f, 2.2f, new Vector2(1.9f, 0.5f));
+            RoomSign(gha, "HydroSign", 13.2f, 2.2f, "水耕架", "小禾在這裡用水耕試種火星作物。\n葉子上有一層細細的紅色沙塵——在火星，連空氣都帶著鐵鏽味。", 1.5f);
+            House("greenhouse_a", "水耕溫室", "Objects/greenhouse_a", 70.2f, 45.6f, new Vector2(8f, 1.0f), gha, 1.4f, 0f);
 
-            var ghb = MakeRoom(interiors, "greenhouse_b", "生態圓頂", 520, 0, 16, 10, "floor_cyan", "wall_white");
-            for (int i = 0; i < 6; i++)
+            var ghb = MakeRoom(interiors, "greenhouse_b", "生態圓頂", 520, 0, 20, 11, "floor_cyan", "wall_white");
+            for (int i = 0; i < 7; i++)
                 for (int j = 0; j < 2; j++)
-                    ghb.Add("Plant", "Objects/plant", 2f + i * 2.4f, 4.0f + j * 2.6f, new Vector2(0.5f, 0.4f));
+                    ghb.Add("Plant", "Objects/plant", 2f + i * 2.6f, 4.6f + j * 2.8f, new Vector2(0.5f, 0.4f));
             ghb.Add("Tank", "Objects/specimen_tank", 1.5f, 1.8f, new Vector2(0.8f, 0.4f));
-            ghb.Add("Tank", "Objects/specimen_tank", 14.5f, 1.8f, new Vector2(0.8f, 0.4f));
-            ghb.Add("Shelf", "Objects/shelf", 12.6f, 2.0f, new Vector2(1.2f, 0.5f));
+            ghb.Add("Tank", "Objects/specimen_tank", 18.5f, 1.8f, new Vector2(0.8f, 0.4f));
+            ghb.Add("Shelf", "Objects/shelf", 16.2f, 2.0f, new Vector2(1.2f, 0.5f));
             ghb.Add("Crate", "Objects/crate", 3.4f, 1.6f, new Vector2(0.9f, 0.5f));
-            RoomSign(ghb, "EcoSign", 8f, 7.2f, "生態圓頂", "四座圓頂連在一起的小型生態圈，旁邊的儲氧罐把植物產生的氧氣送進殖民地。\n這裡的空氣，是整個赤岩最新鮮的。", 1.6f, -1.0f);
-            House("greenhouse_b", "生態圓頂", "Objects/greenhouse_b", 70.0f, 32.0f, new Vector2(8.5f, 1.0f), ghb, 1f, -0.19f);
+            ghb.Add("Crate", "Objects/crate", 4.4f, 1.6f, new Vector2(0.9f, 0.5f));
+            RoomSign(ghb, "EcoSign", 10f, 8.3f, "生態圓頂", "四座圓頂連在一起的小型生態圈，旁邊的儲氧罐把植物產生的氧氣送進殖民地。\n這裡的空氣，是整個赤岩最新鮮的。", 1.6f, -1.0f);
+            House("greenhouse_b", "生態圓頂", "Objects/greenhouse_b", 70.3f, 32.0f, new Vector2(8.5f, 1.0f), ghb, 1.35f, -0.26f);
 
             // NPC：大家都在自己的地方（室內），葛雷第四章才來、站在廣場上
             Npc("lia", 270 + 6f, 3.6f);
