@@ -68,6 +68,14 @@ namespace MarsDiner
         readonly List<KeyValuePair<Text, float>> floats = new List<KeyValuePair<Text, float>>();
         readonly List<Vector3> floatWorld = new List<Vector3>();
 
+        // 居民頭上的對話框
+        class BarkUi { public Transform who; public GameObject panel; public Text label; public float t; }
+        readonly List<BarkUi> barks = new List<BarkUi>();
+        // 隨機事件的畫面效果
+        Image eventTint;
+        readonly List<RectTransform> dust = new List<RectTransform>();
+        DoorLink dinerDoor;
+
         // ================================================================ 建立
 
         void Start()
@@ -95,12 +103,15 @@ namespace MarsDiner
             }
             map = Instantiate(prefab, transform).GetComponent<WorldMap>();
             map.name = "WorldMap";
+            TownsfolkData.Register();
+            DailyEvents.SetupWorld(map, map.transform);
             bounds = outdoorBounds = map.WorldBounds();
             farmAreas = map.GetComponentsInChildren<FarmArea>(true);
             interactables = map.GetComponentsInChildren<Interactable>(true);
             zones = map.GetComponentsInChildren<AreaZone>(true);
             rooms = map.GetComponentsInChildren<InteriorRoom>(true);
             doors = map.GetComponentsInChildren<DoorLink>(true);
+            foreach (var d in doors) if (d != null && d.name == "Door_diner") dinerDoor = d;
 
             // 地圖上的靜態圖片依 Y 排序（越下面越前面）；Tilemap 已經在編輯器設好 -5000 以下的順序
             foreach (var sr in map.GetComponentsInChildren<SpriteRenderer>(true)) WorldArt.Sort(sr);
@@ -125,6 +136,80 @@ namespace MarsDiner
             RefreshHotbar();
             SnapCamera(true);
             ShowMsg("第 " + GameState.Day + " 個火星日・早上｜出門照顧農場、逛逛殖民地，準備好就到東南邊的氣閘出發探勘", 5f);
+
+            // 今天有隨機事件：第一次進來時播一段說明
+            var ev = DailyEvents.Today;
+            if (ev != null && GameState.Flag("event_seen") != GameState.Day && !DialogueBox.Active)
+            {
+                GameState.Flags["event_seen"] = GameState.Day;
+                DialogueBox.Play(new[] { new Line { Speaker = null, Text = "【今日事件】" + ev.Name + "\n\n" + ev.Desc } }, null);
+            }
+        }
+
+        // ================================================================ 給居民、事件用的查詢
+
+        public bool HasPlayer { get { return player != null; } }
+        public Vector2 PlayerFeet { get { return player != null ? Feet : Vector2.zero; } }
+        public bool PlayerIndoors { get { return room != null; } }
+        public Vector2? DinerDoor { get { return dinerDoor != null ? (Vector2?)dinerDoor.Point : null; } }
+
+        /// <summary>戶外、不是牆、沒有東西擋住的位置（居民挑目的地用）。</summary>
+        public bool Walkable(Vector2 p)
+        {
+            if (map == null) return false;
+            if (p.x < outdoorBounds.min.x + 2.5f || p.x > outdoorBounds.max.x - 2.5f || p.y < outdoorBounds.min.y + 2.5f || p.y > outdoorBounds.max.y - 2.5f) return false;
+            if (map.IsWall(map.WorldToCell(p))) return false;
+            var hit = Physics2D.OverlapBox(p + new Vector2(0, 0.15f), new Vector2(0.8f, 0.5f), 0f);
+            return hit == null || hit.isTrigger;
+        }
+
+        /// <summary>在某人頭上冒一個對話框。</summary>
+        public void Bark(Transform who, string text, float dur)
+        {
+            if (canvas == null || who == null) return;
+            BarkUi b = barks.Find(x => x.who == who);
+            if (b == null)
+            {
+                var p = Ui.Panel(canvas.transform, 0, "ui_panel", 8, 0);
+                p.transform.SetSiblingIndex(1);
+                b = new BarkUi { who = who, panel = p.gameObject };
+                b.label = Ui.Label(p.transform, "", 18, null, false);
+                barks.Add(b);
+            }
+            b.label.text = text;
+            b.t = dur;
+            b.panel.SetActive(true);
+        }
+
+        void UpdateBarks()
+        {
+            for (int i = barks.Count - 1; i >= 0; i--)
+            {
+                var b = barks[i];
+                if (b.who == null) { Destroy(b.panel); barks.RemoveAt(i); continue; }
+                b.t -= Time.deltaTime;
+                bool show = b.t > 0 && !GameManager.Blocked && room == null;
+                b.panel.SetActive(show);
+                if (show) PlaceAtWorld((RectTransform)b.panel.transform, b.who.position + new Vector3(0, 2.15f, 0));
+            }
+        }
+
+        void UpdateEventFx()
+        {
+            if (dust.Count == 0) return;
+            bool on = room == null;
+            float w = ((RectTransform)canvas.transform).rect.width, h = ((RectTransform)canvas.transform).rect.height;
+            for (int i = 0; i < dust.Count; i++)
+            {
+                var d = dust[i];
+                d.gameObject.SetActive(on);
+                var p = d.anchoredPosition;
+                p.x += (260f + (i % 5) * 70f) * Time.deltaTime;
+                p.y += Mathf.Sin(Time.time * 2f + i) * 20f * Time.deltaTime;
+                if (p.x > w / 2 + 20) { p.x = -w / 2 - 20; p.y = UnityEngine.Random.Range(-h / 2, h / 2); }
+                d.anchoredPosition = p;
+            }
+            if (eventTint != null) eventTint.gameObject.SetActive(on);
         }
 
         void BuildPlayer()
@@ -504,7 +589,7 @@ namespace MarsDiner
             canvas = Ui.MakeCanvas(transform);
 
             var info = Ui.Panel(canvas.transform, 380, "ui_panel", 14, 6);
-            Ui.Place((RectTransform)info.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(14, -14), new Vector2(380, 100));
+            Ui.Place((RectTransform)info.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(14, -14), new Vector2(380, DailyEvents.Today != null ? 128 : 100));
             infoLabel = Ui.Label(info.transform, "", 22, null, false);
             Ui.Size(Ui.Bar(info.transform, GameState.Hex("#8cff7a"), out energyFill), -1, 14);
             Ui.Size(Ui.Bar(info.transform, GameState.Hex("#4fb4ff"), out waterFill), -1, 14);
@@ -553,6 +638,25 @@ namespace MarsDiner
 
             BuildShop();
 
+            var ev = DailyEvents.Today;
+            if (ev != null && ev.Tint.a > 0)
+            {
+                eventTint = Ui.Image(canvas.transform, "ui_white", ev.Tint);
+                Ui.Stretch(eventTint.rectTransform);
+                eventTint.raycastTarget = false;
+                eventTint.transform.SetSiblingIndex(0);
+            }
+            if (ev != null && ev.Id == "dust_storm")
+                for (int i = 0; i < 60; i++)
+                {
+                    var d = Ui.Image(canvas.transform, "ui_white", new Color(0.95f, 0.7f, 0.45f, UnityEngine.Random.Range(0.25f, 0.6f)));
+                    d.raycastTarget = false;
+                    float sz = UnityEngine.Random.Range(3f, 7f);
+                    Ui.Place(d.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(UnityEngine.Random.Range(-700f, 700f), UnityEngine.Random.Range(-380f, 380f)), new Vector2(sz * 2.5f, sz));
+                    d.transform.SetSiblingIndex(1);
+                    dust.Add(d.rectTransform);
+                }
+
             fade = Ui.Image(canvas.transform, "ui_white", new Color(0, 0, 0, 0));
             Ui.Stretch(fade.rectTransform);
             fade.raycastTarget = false;
@@ -590,9 +694,12 @@ namespace MarsDiner
 
         void UpdateUi()
         {
+            UpdateBarks();
+            UpdateEventFx();
             infoLabel.text = "第 " + GameState.Day + " 個火星日・早上　" + Ui.C(areaName) +
                              "\n體力 " + Ui.Y(GameState.Energy + "") + "/" + GameState.MaxEnergy +
-                             "　水壺 " + Ui.C(GameState.Water + "") + "/" + GameState.MaxWater + "　資金 " + Ui.Y("$" + GameState.Money);
+                             "　水壺 " + Ui.C(GameState.Water + "") + "/" + GameState.MaxWater + "　資金 " + Ui.Y("$" + GameState.Money) +
+                             (DailyEvents.Today != null ? "\n今日事件：" + Ui.Y(DailyEvents.Today.Name) : "");
             energyFill.fillAmount = GameState.Energy / (float)GameState.MaxEnergy;
             waterFill.fillAmount = GameState.Water / (float)GameState.MaxWater;
             RefreshHotbar();
@@ -682,7 +789,7 @@ namespace MarsDiner
                 var id = c.Id;
                 var row = Ui.Row(v.transform, 10);
                 Ui.Size(Ui.Image(row.transform, "seed_" + id, null, false), 36, 36);
-                var l = Ui.Label(row.transform, c.SeedName + "　" + Ui.Y("$" + c.SeedPrice) + "\n<size=12>" + c.Days + " 天成熟，收成 ×" + c.Yield + (c.Regrow > 0 ? "，之後每 " + c.Regrow + " 天再收一次" : "") + "</size>", 18);
+                var l = Ui.Label(row.transform, c.SeedName + "　" + Ui.Y("$" + DailyEvents.SeedPrice(c)) + (DailyEvents.SeedPriceMult < 1f ? " <size=14><color=#8cff7a>補給船折扣</color></size>" : "") + "\n<size=12>" + c.Days + " 天成熟，收成 ×" + c.Yield + (c.Regrow > 0 ? "，之後每 " + c.Regrow + " 天再收一次" : "") + "</size>", 18);
                 Ui.Size(l, -1, -1, 1);
                 Ui.Size(Ui.Button(row.transform, "買 1", () => BuySeed(id, 1), 18), 90, 40);
                 Ui.Size(Ui.Button(row.transform, "買 5", () => BuySeed(id, 5), 18), 90, 40);
@@ -703,7 +810,7 @@ namespace MarsDiner
 
         void BuySeed(string id, int n)
         {
-            int cost = GameState.Crop(id).SeedPrice * n;
+            int cost = DailyEvents.SeedPrice(GameState.Crop(id)) * n;
             if (GameState.Money < cost) { ShowMsg("錢不夠（需要 $" + cost + "）", 2f); return; }
             GameState.Money -= cost;
             GameState.Seeds[id] += n;

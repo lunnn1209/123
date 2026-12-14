@@ -159,6 +159,9 @@ namespace MarsDiner
             if (GameState.Flag("opening") == 0) Story.RunPending(() => SaveSystem.Save(GameState.Slot));
         }
 
+        /// <summary>測試用：重新開始今天早上（不存檔外的東西都不變）。</summary>
+        public void DebugRestartMorning() { if (InGame) StartFarm(); }
+
         void StartDive()
         {
             var d = Switch<DivePhase>("Dive");
@@ -244,6 +247,7 @@ namespace MarsDiner
             {
                 GameState.Day += 1;
                 GameState.AdvanceFarmDay(); // 過夜：有澆水的作物長大
+                DailyEvents.Roll();         // 抽今天的隨機事件
                 StartFarm();
             };
             Story.Tick();

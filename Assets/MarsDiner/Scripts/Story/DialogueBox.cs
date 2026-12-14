@@ -113,7 +113,7 @@ namespace MarsDiner
                 string[] sp;
                 if (!StoryData.Speakers.TryGetValue(l.Speaker, out sp)) sp = new[] { l.Speaker, "portrait_you" };
                 nameLabel.text = sp[0];
-                portrait.sprite = Art.IconSprite(sp[1]);
+                portrait.sprite = sp[1].StartsWith("World/") ? WorldArt.Get(sp[1].Substring(6)) : Art.IconSprite(sp[1]);
             }
             foreach (var b in choiceButtons) Destroy(b.gameObject);
             choiceButtons.Clear();

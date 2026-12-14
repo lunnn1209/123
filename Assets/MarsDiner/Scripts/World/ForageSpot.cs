@@ -29,7 +29,8 @@ namespace MarsDiner
             }
         }
 
-        public override string Prompt { get { return "採集 " + GameState.ItemName(itemId) + " ×" + amount; } }
+        int Amount { get { return amount + DailyEvents.ForageBonus; } }
+        public override string Prompt { get { return "採集 " + GameState.ItemName(itemId) + " ×" + Amount; } }
 
         void Start()
         {
@@ -48,12 +49,13 @@ namespace MarsDiner
         public override void Interact(WorldPhase world)
         {
             if (!Available) return;
-            if (GameState.IsMineral(itemId)) GameState.Minerals[itemId] += amount;
-            else GameState.Storage[itemId] += amount;
-            Story.AddStat("got_" + itemId, amount);
-            Story.AddStat("foraged", amount);
+            int n = Amount;
+            if (GameState.IsMineral(itemId)) GameState.Minerals[itemId] += n;
+            else GameState.Storage[itemId] += n;
+            Story.AddStat("got_" + itemId, n);
+            Story.AddStat("foraged", n);
             GameState.Flags[Key] = GameState.Day;
-            world.Float(transform.position + Vector3.up, "+" + amount + " " + GameState.ItemName(itemId), GameState.Item(itemId).Color);
+            world.Float(transform.position + Vector3.up, "+" + n + " " + GameState.ItemName(itemId), GameState.Item(itemId).Color);
             Refresh();
         }
     }

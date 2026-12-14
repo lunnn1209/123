@@ -345,6 +345,27 @@ namespace MarsDiner.EditorTools
             n.interactOffset = new Vector2(0, 0.3f);
         }
 
+        static void Folk(Transform parent, string id, float x, float y)
+        {
+            var go = new GameObject("Town_" + id);
+            go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3(x, y, 0);
+            var c = go.AddComponent<BoxCollider2D>();
+            c.size = new Vector2(0.55f, 0.3f);
+            c.offset = new Vector2(0, 0.15f);
+            var rb = go.AddComponent<Rigidbody2D>();
+            rb.bodyType = RigidbodyType2D.Kinematic;
+            rb.gravityScale = 0f;
+            var b = new GameObject("Body");
+            b.transform.SetParent(go.transform, false);
+            var sr = b.AddComponent<SpriteRenderer>();
+            sr.sprite = S("Chars/town_" + id);
+            var t = go.AddComponent<MarsDiner.Townsfolk>();
+            t.townId = id;
+            t.range = 1.5f;
+            t.interactOffset = new Vector2(0, 0.3f);
+        }
+
         static void Forage(string item, string sprite, float x, float y, int days, int amount = 1)
         {
             var go = Obj(objects, "Forage_" + item, "Objects/" + sprite, x, y, Vector2.zero);
@@ -573,6 +594,21 @@ namespace MarsDiner.EditorTools
             Npc("ade", 330 + 6f, 4.2f);
             Npc("mira", 390 + 6f, 4.0f);
             Npc("gray", 57.6f, 45.2f, 4);
+
+            // 殖民地居民：在家附近隨機走動，個性設定在 TownsfolkData.cs
+            var folk = new GameObject("Townsfolk").transform;
+            folk.SetParent(root.transform, false);
+            Folk(folk, "chef", 56f, 44.6f);       // 餐館門口
+            Folk(folk, "miner", 55f, 13.5f);      // 往氣閘的路上
+            Folk(folk, "alien", 60f, 40f);        // 廣場
+            Folk(folk, "farmer", 17.5f, 12f);     // 你的農場裡
+            Folk(folk, "bot", 62f, 38f);          // 整個廣場跑來跑去
+            Folk(folk, "mechanic", 69f, 44.6f);   // 工作坊門口
+            Folk(folk, "traveler", 38f, 20f);     // 農場和小鎮之間的沙地
+            Folk(folk, "officer", 43f, 44.6f);    // 指揮中心門口巡邏
+            Folk(folk, "scientist", 20f, 40f);    // 荒地
+            Folk(folk, "kid", 50f, 31.5f);        // 種子攤附近
+            Point(objects, "GatherPoint", 60f, 40f);   // 美食節時大家聚集的地方
 
             // ---- 地底氣閘（東南）
             var air = Obj(objects, "Airlock", "Objects/airlock", 61f, 5f, new Vector2(4.2f, 1.0f));

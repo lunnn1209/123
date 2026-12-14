@@ -1,0 +1,320 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace MarsDiner
+{
+    /// <summary>
+    /// 殖民地居民：在家附近隨機走動，玩家經過會自言自語（頭上冒對話框），按 E 可以聊天。
+    /// 走路方式、範圍、多愛講話都由 TownsfolkData 裡的個性決定；
+    /// 在 Unity 裡可以拖動物件改「家」的位置，radiusOverride &gt; 0 可以改閒晃範圍。
+    /// 每天第一次聊天好感 +1，好感 5 會收到禮物。
+    /// </summary>
+    public class Townsfolk : Interactable
+    {
+        public string townId = "chef";
+        [Tooltip("大於 0 就覆蓋個性設定的閒晃範圍（格）")]
+        public float radiusOverride;
+
+        TownsfolkDef def;
+        Rigidbody2D rb;
+        SpriteRenderer body;
+        Vector2 home, target, gather;
+        bool moving, hidden, hasGather;
+        float idleT, walkT, barkCd, stuckT, faceT, t;
+        int patrolAxis;
+        readonly RaycastHit2D[] hits = new RaycastHit2D[4];
+        ContactFilter2D filter;
+
+        public TownsfolkDef Def { get { return def; } }
+        float Radius { get { return radiusOverride > 0 ? radiusOverride : (def != null ? def.Radius : 4f); } }
+
+        public override bool Available { get { return isActiveAndEnabled && def != null && !hidden; } }
+
+        public override string Prompt
+        {
+            get
+            {
+                if (def == null) return "";
+                int h = TownsfolkData.Hearts(townId);
+                bool hasNews = HasSpecialTalk();
+                return (hasNews ? "<color=#ffd24a>■</color> " : "") + "和" + def.Name + "聊天　<size=16><color=#ff8ab0>好感 " + h + "/" + TownsfolkData.MaxHearts + "</color></size>";
+            }
+        }
+
+        void Start()
+        {
+            TownsfolkData.Register();
+            def = TownsfolkData.Get(townId);
+            home = transform.position;
+            var g = transform.parent != null ? transform.parent.parent : null;
+            var gp = g != null ? g.Find("Objects/GatherPoint") : null;
+            if (gp != null) { gather = gp.position; hasGather = true; }
+            rb = GetComponent<Rigidbody2D>();
+            if (rb == null) rb = gameObject.AddComponent<Rigidbody2D>();
+            rb.bodyType = RigidbodyType2D.Kinematic;
+            rb.gravityScale = 0f;
+            rb.constraints = RigidbodyConstraints2D.FreezeRotation;
+            rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+            filter = new ContactFilter2D();
+            filter.useTriggers = false;
+            var b = transform.Find("Body");
+            body = b != null ? b.GetComponent<SpriteRenderer>() : GetComponent<SpriteRenderer>();
+            if (body != null && def != null) body.sprite = WorldArt.Get("Chars/town_" + def.Id);
+            t = Random.value * 10f;
+            idleT = Random.Range(0.5f, 3f);
+            barkCd = Random.Range(2f, 8f);
+            patrolAxis = Random.value < 0.5f ? 0 : 1;
+
+            // 沙塵暴：怕風沙的居民躲在室內；美食節：大家聚到廣場
+            hidden = def != null && def.StaysInsideInStorm && DailyEvents.Is("dust_storm");
+            if (DailyEvents.Is("food_festival") && hasGather && def != null && def.Id != "miner")
+            {
+                home = gather + Random.insideUnitCircle * 4f;
+                rb.position = home;
+                transform.position = home;
+            }
+            if (hidden)
+            {
+                if (body != null) body.enabled = false;
+                foreach (var c in GetComponents<Collider2D>()) c.enabled = false;
+            }
+        }
+
+        // ================================================================ 走路
+
+        void FixedUpdate()
+        {
+            if (def == null || hidden || rb == null) return;
+            var world = WorldPhase.Current;
+            if (world == null || GameManager.Blocked || !world.HasPlayer) { moving = false; return; }
+
+            Vector2 pos = rb.position;
+            Vector2 player = world.PlayerFeet;
+            float toPlayer = Vector2.Distance(pos, player);
+            bool playerOutdoors = !world.PlayerIndoors;
+
+            // 玩家靠近就停下來看著玩家（方便按 E）
+            if (playerOutdoors && toPlayer < 1.5f)
+            {
+                moving = false;
+                faceT = 0.5f;
+                if (body != null) body.flipX = player.x < pos.x;
+                return;
+            }
+
+            // 小豆：玩家在附近就跟著跑
+            if (def.Follows && playerOutdoors && toPlayer < 6f && toPlayer > 1.8f)
+            {
+                target = player + (pos - player).normalized * 1.4f;
+                moving = true;
+            }
+
+            if (!moving)
+            {
+                idleT -= Time.fixedDeltaTime;
+                if (idleT <= 0) PickTarget();
+                return;
+            }
+
+            Vector2 d = target - pos;
+            float dist = d.magnitude;
+            if (dist < 0.08f)
+            {
+                moving = false;
+                idleT = Random.Range(def.IdleMin, def.IdleMax);
+                return;
+            }
+            float speed = def.Speed * DailyEvents.WalkMult;
+            Vector2 dir = d / dist;
+            float step = Mathf.Min(dist, speed * Time.fixedDeltaTime);
+            int n = rb.Cast(dir, filter, hits, step + 0.05f);
+            bool blocked = false;
+            for (int i = 0; i < n; i++)
+                if (hits[i].collider != null && !hits[i].collider.isTrigger) { blocked = true; break; }
+            if (blocked)
+            {
+                stuckT += Time.fixedDeltaTime;
+                if (stuckT > 0.25f) { moving = false; stuckT = 0; idleT = Random.Range(0.3f, 1f); }
+                return;
+            }
+            stuckT = 0;
+            rb.MovePosition(pos + dir * step);
+            walkT += Time.fixedDeltaTime;
+            if (body != null && Mathf.Abs(dir.x) > 0.2f) body.flipX = dir.x < 0;
+        }
+
+        void PickTarget()
+        {
+            var world = WorldPhase.Current;
+            if (world == null) return;
+            for (int tries = 0; tries < 12; tries++)
+            {
+                Vector2 c = home;
+                // 饕客常常跑去餐館門口
+                if (def.Foodie && Random.value < 0.35f && world.DinerDoor.HasValue) c = world.DinerDoor.Value + new Vector2(0, -1.5f);
+                Vector2 p;
+                if (def.Patrols)
+                {
+                    // 巡邏：只走水平或垂直
+                    patrolAxis = 1 - patrolAxis;
+                    float off = Random.Range(-Radius, Radius);
+                    p = patrolAxis == 0 ? new Vector2(home.x + off, rb.position.y) : new Vector2(rb.position.x, home.y + off * 0.5f);
+                }
+                else p = c + Random.insideUnitCircle * Radius;
+                if (!world.Walkable(p)) continue;
+                target = p;
+                moving = true;
+                return;
+            }
+            idleT = Random.Range(def.IdleMin, def.IdleMax);
+        }
+
+        // ================================================================ 動畫、自言自語
+
+        void Update()
+        {
+            if (def == null || body == null) return;
+            if (hidden) return;
+            t += Time.deltaTime;
+            float bob;
+            if (def.Hovers) bob = 0.12f + Mathf.Sin(t * 3f) * 0.06f;
+            else bob = moving ? Mathf.Abs(Mathf.Sin(walkT * 11f)) * 0.07f : 0f;
+            body.transform.localPosition = new Vector3(0, bob, 0);
+            float squash = moving || def.Hovers ? 1f : 1f + Mathf.Sin(t * 2.2f) * 0.012f;   // 站著時微微呼吸
+            body.transform.localScale = new Vector3(1f, squash, 1f);
+            body.sortingOrder = WorldArt.Order(transform.position.y);
+
+            var world = WorldPhase.Current;
+            if (world == null || GameManager.Blocked || world.PlayerIndoors) return;
+            barkCd -= Time.deltaTime;
+            float toPlayer = Vector2.Distance(transform.position, world.PlayerFeet);
+            if (barkCd <= 0 && toPlayer < 3.5f)
+            {
+                barkCd = Random.Range(10f, 22f);
+                if (Random.value < def.Chatty) world.Bark(transform, PickBark(), 3f);
+            }
+        }
+
+        string PickBark()
+        {
+            var ev = DailyEvents.Today;
+            string s;
+            if (ev != null && def.EventBarks.TryGetValue(ev.Id, out s) && Random.value < 0.7f) return s;
+            if (def.Follows && GameState.Flag("evt_drone_has") == GameState.Day && GameState.Flag("evt_drone_back") != GameState.Day)
+                return "那是……小咻！？";
+            return def.Barks[Random.Range(0, def.Barks.Length)];
+        }
+
+        // ================================================================ 聊天
+
+        bool HasSpecialTalk()
+        {
+            if (GameState.Flag("town_met_" + townId) == 0) return true;
+            if (townId == "kid" && GameState.Flag("evt_drone_has") == GameState.Day && GameState.Flag("evt_drone_back") != GameState.Day) return true;
+            if (townId == "traveler" && DailyEvents.Is("traveler_gift") && GameState.Flag("evt_gift_day") != GameState.Day) return true;
+            return false;
+        }
+
+        public override void Interact(WorldPhase world)
+        {
+            world.FacePlayerToward(transform.position);
+            if (body != null) body.flipX = world.PlayerFeet.x < transform.position.x;
+            moving = false;
+            idleT = 2f;
+            string sp = "town_" + townId;
+            var lines = new List<Line>();
+            var rewards = new List<KeyValuePair<string, int>>();
+            int heartsGain = 0;
+
+            if (GameState.Flag("town_met_" + townId) == 0)
+            {
+                GameState.Flags["town_met_" + townId] = 1;
+                lines.Add(new Line { Speaker = sp, Text = def.Intro });
+                lines.Add(new Line { Speaker = null, Text = "<size=22>" + def.Title + "・" + def.Name + "\n" + def.Personality + "</size>" });
+            }
+            else if (townId == "kid" && GameState.Flag("evt_drone_has") == GameState.Day && GameState.Flag("evt_drone_back") != GameState.Day)
+            {
+                GameState.Flags["evt_drone_back"] = GameState.Day;
+                lines.Add(new Line { Speaker = sp, Text = "小咻！！是小咻！！主廚你找到它了！！\n謝謝你謝謝你！這是我的零用錢，給你！" });
+                GameState.Money += 80;
+                rewards.Add(new KeyValuePair<string, int>("$", 80));
+                heartsGain += 2;
+            }
+            else if (townId == "traveler" && DailyEvents.Is("traveler_gift") && GameState.Flag("evt_gift_day") != GameState.Day)
+            {
+                GameState.Flags["evt_gift_day"] = GameState.Day;
+                var crops = GameState.Crops;
+                var rng = new System.Random(GameState.Day);
+                var c1 = crops[rng.Next(crops.Length)].Id;
+                var c2 = crops[rng.Next(crops.Length)].Id;
+                lines.Add(new Line { Speaker = sp, Text = "這些種子跟著我走了好幾顆星球，也該找個地方落地了。\n送你，好好種。" });
+                Give("seed:" + c1, 3, rewards);
+                Give("seed:" + c2, 3, rewards);
+            }
+            else
+            {
+                var ev = DailyEvents.Today;
+                string s;
+                if (ev != null && def.EventTalk.TryGetValue(ev.Id, out s) && GameState.Flag("town_evt_" + townId) != GameState.Day)
+                {
+                    GameState.Flags["town_evt_" + townId] = GameState.Day;
+                    lines.Add(new Line { Speaker = sp, Text = s });
+                }
+                else
+                {
+                    var pool = def.Talk[TownsfolkData.Tier(townId)];
+                    int k = GameState.Flag("town_line_" + townId) % pool.Length;
+                    GameState.Flags["town_line_" + townId] = k + 1;
+                    lines.Add(new Line { Speaker = sp, Text = pool[k] });
+                }
+            }
+
+            // 每天第一次聊天：好感 +1
+            if (GameState.Flag("town_day_" + townId) != GameState.Day)
+            {
+                GameState.Flags["town_day_" + townId] = GameState.Day;
+                heartsGain += 1;
+            }
+            int before = TownsfolkData.Hearts(townId);
+            if (heartsGain > 0) TownsfolkData.AddHearts(townId, heartsGain);
+            int after = TownsfolkData.Hearts(townId);
+
+            if (after >= TownsfolkData.GiftHearts && GameState.Flag("town_gift_" + townId) == 0)
+            {
+                GameState.Flags["town_gift_" + townId] = 1;
+                lines.Add(new Line { Speaker = sp, Text = def.GiftLine });
+                foreach (var kv in def.Gift) Give(kv.Key, kv.Value, rewards);
+            }
+            if (after > before && (before < 3 && after >= 3 || before < 7 && after >= 7))
+                lines.Add(new Line { Speaker = null, Text = "你和" + def.Name + "變得更熟了。（好感 " + after + "/" + TownsfolkData.MaxHearts + "）" });
+
+            Vector3 at = transform.position + Vector3.up * 2.2f;
+            DialogueBox.Play(lines.ToArray(), () =>
+            {
+                if (after > before) world.Float(at, "好感 +" + (after - before), GameState.Hex("#ff8ab0"));
+                for (int i = 0; i < rewards.Count; i++)
+                {
+                    var r = rewards[i];
+                    string name = r.Key == "$" ? "資金" : r.Key.StartsWith("seed:") ? GameState.Crop(r.Key.Substring(5)).SeedName : GameState.ItemName(r.Key);
+                    world.Float(at + Vector3.up * (0.6f * (i + 1)), "+" + (r.Key == "$" ? "$" + r.Value : r.Value + " " + name), Ui.Yellow);
+                }
+            });
+        }
+
+        static void Give(string id, int n, List<KeyValuePair<string, int>> log)
+        {
+            if (id.StartsWith("seed:")) GameState.Seeds[id.Substring(5)] += n;
+            else if (GameState.IsMineral(id)) GameState.Minerals[id] += n;
+            else GameState.Storage[id] += n;
+            log.Add(new KeyValuePair<string, int>(id, n));
+        }
+
+        protected override void OnDrawGizmosSelected()
+        {
+            base.OnDrawGizmosSelected();
+            var d = TownsfolkData.Get(townId);
+            Gizmos.color = new Color(0.5f, 1f, 0.6f, 0.6f);
+            Gizmos.DrawWireSphere(Application.isPlaying ? (Vector3)home : transform.position, radiusOverride > 0 ? radiusOverride : (d != null ? d.Radius : 4f));
+        }
+    }
+}

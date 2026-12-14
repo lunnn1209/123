@@ -86,6 +86,20 @@ namespace MarsDiner.EditorTools
             MarsDiner.Story.DebugJumpToFinal(); // 之後去找莉亞指揮官
         }
 
+        [MenuItem("Mars Diner/Debug/Next Random Event", false, 103)]
+        static void DebugEvent()
+        {
+            // 換成下一個隨機事件，並重新開始今天早上（測試用）
+            var cur = MarsDiner.DailyEvents.Today;
+            int i = cur == null ? 0 : System.Array.IndexOf(MarsDiner.DailyEvents.All, cur) + 1;
+            MarsDiner.DailyEvents.Force(i >= MarsDiner.DailyEvents.All.Length ? -1 : i);
+            MarsDiner.GameState.Flags["event_seen"] = 0;
+            MarsDiner.GameManager.I.DebugRestartMorning();
+            var now = MarsDiner.DailyEvents.Today;
+            Debug.Log("[MarsDiner] 今日事件：" + (now != null ? now.Name : "（無）"));
+        }
+
+        [MenuItem("Mars Diner/Debug/Next Random Event", true)]
         [MenuItem("Mars Diner/Debug/Jump to Final Quest", true)]
         [MenuItem("Mars Diner/Debug/Complete Current Quest", true)]
         [MenuItem("Mars Diner/Debug/Add Money and Minerals", true)]

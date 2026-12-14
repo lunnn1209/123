@@ -165,6 +165,8 @@ namespace MarsDiner
             foreach (var t in Farm.Values)
             {
                 if (t.Crop != null && t.Watered && !IsMature(t)) t.Growth++;
+                // 隨機事件「小禾的肥料實驗」：有澆水的作物多長一天
+                if (t.Crop != null && t.Watered && !IsMature(t) && DailyEvents.FertilizerLastNight) t.Growth++;
                 t.Watered = false;
             }
             var dirs = new[] { new Vector2Int(1, 0), new Vector2Int(-1, 0), new Vector2Int(0, 1), new Vector2Int(0, -1) };
@@ -256,8 +258,8 @@ namespace MarsDiner
         public static float DrillPower { get { return 1f + 0.6f * Levels["drill"]; } }
         public static int BagCapacity { get { return 12 + 5 * Levels["bag"]; } }
         public static int Seats { get { return Has("expand") ? 8 : 6; } }
-        public static float TipMult { get { return Has("expand") ? 1.25f : 1f; } }
-        public static float SpawnMult { get { return Has("tower") ? 0.75f : 1f; } }
+        public static float TipMult { get { return (Has("expand") ? 1.25f : 1f) * DailyEvents.TipMult; } }
+        public static float SpawnMult { get { return (Has("tower") ? 0.75f : 1f) * DailyEvents.SpawnMult; } }
         public static int RepPerServe { get { return Has("tower") ? 2 : 1; } }
 
         public static int SellPrice(string mineral)
