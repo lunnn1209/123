@@ -37,6 +37,11 @@ namespace MarsDiner.EditorTools
 
         static MarsDinerSetup()
         {
+            // 遊戲狀態全靠程式在 Start 時建立，Play 中途重新編譯會把清單清空、狂噴錯誤。
+            // 改成「等停止 Play 才重新編譯」（Preferences > General > Script Changes While Playing）。
+            // 0 = Recompile And Continue Playing, 1 = Recompile After Finished Playing
+            if (EditorPrefs.GetInt("ScriptCompilationDuringPlay", 0) == 0)
+                EditorPrefs.SetInt("ScriptCompilationDuringPlay", 1);
             EditorApplication.delayCall += AutoSetup;
         }
 
