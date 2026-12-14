@@ -204,7 +204,14 @@ namespace MarsDiner
 
         void Update()
         {
-            if (ended || GameManager.Paused) return;
+            if (ended) return;
+            if (GameManager.Blocked)
+            {
+                // 對話或暫停中：不吃輸入，但畫面（角色位置、HUD、地上標籤）照常更新
+                player.transform.localPosition = pPos;
+                UpdateUi();
+                return;
+            }
             float dt = Time.deltaTime;
             time += dt;
 
@@ -308,6 +315,7 @@ namespace MarsDiner
             {
                 var c = GameState.Crop(t.Crop);
                 GameState.Storage[c.Id] += c.Yield;
+                Story.AddStat("harvested", c.Yield);
                 Float(at, "+" + c.Yield + " " + c.Name, GameState.Item(c.Id).Color);
                 if (c.Regrow > 0) t.Growth = c.Days - c.Regrow;
                 else

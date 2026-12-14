@@ -58,6 +58,34 @@ namespace MarsDiner.EditorTools
             }
         }
 
+        // ---------------------------------------------------------------- 除錯（只在 Play 中有用）
+        [MenuItem("Mars Diner/Debug/Complete Current Quest", false, 100)]
+        static void DebugQuest()
+        {
+            MarsDiner.Story.DebugCompleteCurrent();
+            MarsDiner.Story.RunPending(null);
+        }
+
+        [MenuItem("Mars Diner/Debug/Add Money and Minerals", false, 101)]
+        static void DebugRich()
+        {
+            MarsDiner.GameState.Money += 2000;
+            foreach (var id in MarsDiner.GameState.MineralIds) MarsDiner.GameState.Minerals[id] += 10;
+            foreach (var id in MarsDiner.GameState.FoodIds) MarsDiner.GameState.Storage[id] += 10;
+        }
+
+        [MenuItem("Mars Diner/Debug/Jump to Final Quest", false, 102)]
+        static void DebugFinal()
+        {
+            MarsDiner.Story.DebugJumpToFinal();
+            MarsDiner.Story.RunPending(null);
+        }
+
+        [MenuItem("Mars Diner/Debug/Jump to Final Quest", true)]
+        [MenuItem("Mars Diner/Debug/Complete Current Quest", true)]
+        [MenuItem("Mars Diner/Debug/Add Money and Minerals", true)]
+        static bool DebugValid() { return EditorApplication.isPlaying && MarsDiner.GameManager.InGame; }
+
         [MenuItem("Mars Diner/Play Game", false, 0)]
         public static void PlayGame()
         {

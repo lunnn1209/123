@@ -243,7 +243,7 @@ namespace MarsDiner
 
         void Update()
         {
-            if (ended || GameManager.Paused) return;
+            if (ended || GameManager.Blocked) return;
             float dt = Time.deltaTime;
             tAnim += dt;
             timeLeft -= dt;
@@ -476,6 +476,8 @@ namespace MarsDiner
             income += r.Price + tip;
             tips += tip;
             served++;
+            Story.AddStat("served");
+            Story.AddStat("dish_" + r.Id);
             GameState.Money += r.Price + tip;
             GameState.Reputation += GameState.RepPerServe;
             c.State = State.Eating;

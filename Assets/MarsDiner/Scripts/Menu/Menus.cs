@@ -112,7 +112,7 @@ namespace MarsDiner
 #endif
     public static class Menus
     {
-        public const string Version = "v0.6";
+        public const string Version = "v0.7";
         /// <summary>子視窗用 ESC 關閉的那一幀，避免同一個 ESC 又把暫停選單關掉。</summary>
         public static int ClosedFrame = -1;
     }
@@ -134,27 +134,27 @@ namespace MarsDiner
         void Build()
         {
             if (panel != null) Destroy(panel);
-            var v = Ui.Panel(canvas.transform, 520, "ui_panel", 22, 12);
+            var v = Ui.Panel(canvas.transform, 520, "ui_panel", 18, 9);
             panel = v.gameObject;
             Ui.Place((RectTransform)v.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -50), new Vector2(520, 100));
-            var title = Ui.Label(v.transform, "火星餐館", 72, Ui.Yellow, false);
+            var title = Ui.Label(v.transform, "火星餐館", 60, Ui.Yellow, false);
             Ui.Outline(title, GameState.Hex("#5a1e10"), 4);
             Ui.Label(v.transform, "MARS DINER", 24, Ui.Cyan, false);
-            Ui.Label(v.transform, "早上種田，白天出艙探勘挖礦，晚上經營殖民地餐館。", 24);
+            Ui.Label(v.transform, "早上種田，白天出艙探勘挖礦，晚上經營殖民地餐館。", 22);
 
             int latest = SaveSystem.Latest();
             if (latest >= 0)
             {
                 var s = SaveSystem.Peek(latest);
-                var c = Ui.Button(v.transform, "繼續遊戲（存檔 " + (latest + 1) + "・第 " + s.day + " 天）", () => LoadGame(latest), 30);
-                Ui.Size(c, -1, 64);
+                var c = Ui.Button(v.transform, "繼續遊戲（存檔 " + (latest + 1) + "・第 " + s.day + " 天）", () => LoadGame(latest), 28);
+                Ui.Size(c, -1, 56);
             }
-            Ui.Size(Ui.Button(v.transform, "新遊戲", () => SlotPanel.Open(canvas.transform, true, NewGame, Build), 30), -1, 60);
-            var load = Ui.Button(v.transform, "讀取存檔", () => SlotPanel.Open(canvas.transform, false, LoadGame, Build), 30);
-            Ui.Size(load, -1, 60);
+            Ui.Size(Ui.Button(v.transform, "新遊戲", () => SlotPanel.Open(canvas.transform, true, NewGame, Build), 28), -1, 52);
+            var load = Ui.Button(v.transform, "讀取存檔", () => SlotPanel.Open(canvas.transform, false, LoadGame, Build), 28);
+            Ui.Size(load, -1, 52);
             if (latest < 0) Ui.SetInteractable(load, false);
-            Ui.Size(Ui.Button(v.transform, "設定", () => SettingsPanel.Open(canvas.transform, null), 30), -1, 60);
-            Ui.Size(Ui.Button(v.transform, "離開遊戲", Quit, 30, true), -1, 60);
+            Ui.Size(Ui.Button(v.transform, "設定", () => SettingsPanel.Open(canvas.transform, null), 28), -1, 52);
+            Ui.Size(Ui.Button(v.transform, "離開遊戲", Quit, 28, true), -1, 52);
             Ui.Label(v.transform, "<color=#8a93a8>" + Menus.Version + "（Unity）</color>", 18, null, false, TextAnchor.MiddleRight);
         }
 
@@ -185,7 +185,7 @@ namespace MarsDiner
         void Update()
         {
             if (!GameManager.InGame) { if (IsOpen) Close(); return; }
-            if (!Keys.EscPressed || Menus.ClosedFrame == Time.frameCount) return;
+            if (!Keys.EscPressed || Menus.ClosedFrame == Time.frameCount || DialogueBox.Active) return;
             if (IsOpen)
             {
                 // 子視窗（設定、確認）開著時，ESC 交給它們處理
@@ -207,6 +207,8 @@ namespace MarsDiner
             Ui.Header(v.transform, "暫停");
             Ui.Label(v.transform, "第 " + Ui.Y(GameState.Day + "") + " 個火星日　存檔 " + (GameState.Slot + 1) +
                                   "\n遊玩時間 " + SaveSystem.FormatTime(GameState.PlayTime), 22, null, true, TextAnchor.MiddleCenter);
+            var sum = Story.Summary();
+            if (sum != "") Ui.Label(v.transform, sum, 18, Ui.Cyan, true, TextAnchor.MiddleCenter);
             Ui.Button(v.transform, "繼續遊戲", Close, 28);
             Ui.Button(v.transform, "設定", () => SettingsPanel.Open(root.transform, () => Menus.ClosedFrame = Time.frameCount), 28);
             Ui.Button(v.transform, "回到主選單", () => Dialog.Confirm(root.transform,

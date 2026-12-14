@@ -1,0 +1,199 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace MarsDiner
+{
+    /// <summary>
+    /// 主線進度。狀態都存在 GameState.Flags（跟著存檔走）：
+    ///   opening = 開場是否播過；quest = 目前任務索引；qstate = 0 還沒介紹 / 1 進行中 / 2 已完成、等回報；
+    ///   qb = 接任務時的統計基準值；ending = 1/2 選了哪個結局；stat_* = 各種累計統計。
+    /// 劇情只在「安全時機」播放：每天早上的農場、補給站。
+    /// </summary>
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
+    public static class Story
+    {
+        public static QuestDef[] Quests { get { return StoryData.Quests; } }
+
+        // ---------------------------------------------------------------- 統計
+        public static int Stat(string key) { return GameState.Flag("stat_" + key); }
+        public static void AddStat(string key, int n = 1) { GameState.Flags["stat_" + key] = Stat(key) + n; }
+        public static void MaxStat(string key, int v) { if (v > Stat(key)) GameState.Flags["stat_" + key] = v; }
+
+        static void Set(string k, int v) { GameState.Flags[k] = v; }
+
+        public static int Index { get { return GameState.Flag("quest"); } }
+        public static int State { get { return GameState.Flag("qstate"); } }
+        public static bool AllDone { get { return Index >= Quests.Length; } }
+        public static QuestDef Current { get { return AllDone ? null : Quests[Index]; } }
+        public static int Ending { get { return GameState.Flag("ending"); } }
+        public static int Chapter { get { return AllDone ? 5 : Current.Chapter; } }
+
+        /// <summary>任務目前的進度數值（已經扣掉接任務時的基準）。</summary>
+        public static int Progress(QuestDef q)
+        {
+            switch (q.Goal)
+            {
+                case Goal.Stat: return Stat(q.Key) - GameState.Flag("qb");
+                case Goal.MaxStat: return Stat(q.Key);
+                case Goal.Rep: return GameState.Reputation;
+                case Goal.Money: return GameState.Money;
+                case Goal.Build: return GameState.Has(q.Key) ? 1 : 0;
+            }
+            return 0;
+        }
+
+        public static int TargetOf(QuestDef q) { return q.Goal == Goal.Build ? 1 : q.Target; }
+        public static bool Met(QuestDef q) { return Progress(q) >= TargetOf(q); }
+
+        public static string ProgressText(QuestDef q)
+        {
+            int p = Mathf.Min(Progress(q), TargetOf(q));
+            switch (q.Goal)
+            {
+                case Goal.Build: return p >= 1 ? "已完成" : "尚未建造";
+                case Goal.Rep: return "★" + p + " / ★" + q.Target;
+                case Goal.Money: return "$" + p + " / $" + q.Target;
+                case Goal.MaxStat:
+                    if (q.Key == "maxdepth") return p + " / " + q.Target + " 公尺";
+                    if (q.Key == "best_night") return "$" + p + " / $" + q.Target;
+                    return p + " / " + q.Target;
+            }
+            return p + " / " + q.Target;
+        }
+
+        /// <summary>剛完成的任務（給 QuestTracker 顯示提示用）。</summary>
+        public static string JustCompleted;
+
+        /// <summary>每次可能影響任務的事件後呼叫：達成就發獎勵、標記為等待回報。</summary>
+        public static void Tick()
+        {
+            if (GameState.Flag("opening") == 0 || AllDone || State != 1) return;
+            var q = Current;
+            if (!Met(q)) return;
+            Complete(q);
+        }
+
+        static void Complete(QuestDef q)
+        {
+            Set("qstate", 2);
+            GameState.Money += q.RewardMoney;
+            if (q.RewardItems != null)
+                foreach (var kv in q.RewardItems)
+                {
+                    if (kv.Key.StartsWith("seed:")) GameState.Seeds[kv.Key.Substring(5)] += kv.Value;
+                    else if (GameState.IsMineral(kv.Key)) GameState.Minerals[kv.Key] += kv.Value;
+                    else GameState.Storage[kv.Key] += kv.Value;
+                }
+            JustCompleted = q.Title;
+        }
+
+        public static string RewardText(QuestDef q)
+        {
+            var parts = new List<string>();
+            if (q.RewardMoney > 0) parts.Add("$" + q.RewardMoney);
+            if (q.RewardItems != null)
+                foreach (var kv in q.RewardItems)
+                {
+                    string name = kv.Key.StartsWith("seed:") ? GameState.Crop(kv.Key.Substring(5)).SeedName : GameState.ItemName(kv.Key);
+                    parts.Add(name + "×" + kv.Value);
+                }
+            return string.Join("、", parts.ToArray());
+        }
+
+        static void Activate(List<Line> lines)
+        {
+            var q = Current;
+            if (Index == 0 || Quests[Index - 1].Chapter != q.Chapter)
+                lines.Add(new Line { Text = "<size=40>" + StoryData.ChapterNames[q.Chapter] + "</size>" });
+            if (q.Intro != null) lines.AddRange(q.Intro);
+            lines.Add(new Line { Text = "【新任務】" + Ui.Y(q.Title) + "\n" + q.Desc + "\n<color=#8a93a8>獎勵：" + RewardText(q) + "</color>" });
+            Set("qb", q.Goal == Goal.Stat ? Stat(q.Key) : 0);
+            Set("qstate", 1);
+        }
+
+        /// <summary>有沒有要播的劇情。</summary>
+        public static bool HasPending()
+        {
+            if (GameState.Flag("opening") == 0) return true;
+            if (AllDone) return GameState.Flag("ending_shown") == 0 && GameState.Flag("finale") == 1;
+            Tick();
+            return State != 1;
+        }
+
+        /// <summary>在安全時機播放所有待播的劇情（開場、任務回報、新任務、結局）。</summary>
+        public static void RunPending(Action onDone)
+        {
+            Tick();
+            var lines = new List<Line>();
+            if (GameState.Flag("opening") == 0)
+            {
+                lines.AddRange(StoryData.Opening);
+                Set("opening", 1);
+            }
+            // 連續處理：回報完成的任務 → 介紹下一個（如果下一個早就達成，也一起回報）
+            for (int guard = 0; guard < Quests.Length + 2 && !AllDone; guard++)
+            {
+                if (State == 2)
+                {
+                    var q = Current;
+                    if (q.Done != null) lines.AddRange(q.Done);
+                    lines.Add(new Line { Text = "【任務完成】" + Ui.Y(q.Title) + "\n<color=#8a93a8>獲得：" + RewardText(q) + "</color>" });
+                    Set("quest", Index + 1);
+                    Set("qstate", 0);
+                    if (AllDone) { Set("finale", 1); break; }
+                    continue;
+                }
+                if (State == 0) { Activate(lines); Tick(); continue; }
+                break;
+            }
+            JustCompleted = null;
+
+            bool finale = AllDone && GameState.Flag("finale") == 1 && GameState.Flag("ending_shown") == 0;
+            Action next = () =>
+            {
+                if (!finale) { if (onDone != null) onDone(); return; }
+                DialogueBox.Play(StoryData.Finale, () =>
+                {
+                    var end = new List<Line>(Ending == 2 ? StoryData.EndingB : StoryData.EndingA);
+                    end.AddRange(StoryData.AfterEnding);
+                    Set("ending_shown", 1);
+                    DialogueBox.Play(end.ToArray(), onDone);
+                });
+            };
+            if (lines.Count > 0) DialogueBox.Play(lines.ToArray(), next);
+            else next();
+        }
+
+        /// <summary>除錯用：直接完成目前的任務（編輯器選單 Mars Diner/Debug）。</summary>
+        public static void DebugCompleteCurrent()
+        {
+            if (GameState.Flag("opening") == 0 || AllDone) return;
+            if (State == 1) Complete(Current);
+        }
+
+        /// <summary>除錯用：跳到最後一個任務（測試結局用）。</summary>
+        public static void DebugJumpToFinal()
+        {
+            Set("opening", 1);
+            Set("quest", Quests.Length - 1);
+            Set("qstate", 0);
+        }
+
+        /// <summary>暫停選單／任務列表用的說明。</summary>
+        public static string Summary()
+        {
+            if (GameState.Flag("opening") == 0) return "";
+            if (AllDone)
+                return Ending == 0 ? "主線已完成" : "主線已完成（" + (Ending == 1 ? "結局Ａ　兩顆星球的餐桌" : "結局Ｂ　守護心跳的人") + "）";
+            var q = Current;
+            string head = StoryData.ChapterNames[q.Chapter] + "\n";
+            if (State == 0) return head + "新任務等待中";
+            if (State == 2) return head + Ui.Y(q.Title) + "　已完成！回到農場或補給站回報";
+            return head + Ui.Y(q.Title) + "：" + q.Desc + "（" + ProgressText(q) + "）";
+        }
+    }
+}

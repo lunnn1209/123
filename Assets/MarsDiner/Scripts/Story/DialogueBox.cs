@@ -1,0 +1,277 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace MarsDiner
+{
+    /// <summary>
+    /// 對話框（掛在 GameManager 上，全場共用）。
+    /// 打字機效果的速度看「設定 → 對話文字速度」；空白鍵／E／Enter／滑鼠左鍵：顯示整句或下一句。
+    /// 旁白（Speaker = null）顯示在畫面中央、沒有頭像。
+    /// </summary>
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
+    public class DialogueBox : MonoBehaviour
+    {
+        static DialogueBox inst;
+        /// <summary>對話進行中（各階段的輸入會被擋住）。</summary>
+        public static bool Active { get { return inst != null && inst.lines != null; } }
+        /// <summary>對話剛關掉的那一幀：避免同一下點擊又觸發遊戲裡的動作。</summary>
+        public static int ClosedFrame = -1;
+
+        Canvas canvas;
+        GameObject shade, box, narr, choiceRoot;
+        Image portrait;
+        Text nameLabel, textLabel, narrLabel, prompt;
+        Line[] lines;
+        int idx;
+        float shown;
+        string full;
+        int visibleLen;
+        Action onDone;
+        readonly List<Button> choiceButtons = new List<Button>();
+
+        void Awake()
+        {
+            inst = this;
+            canvas = Ui.MakeCanvas(transform, 40);
+            canvas.gameObject.name = "DialogueCanvas";
+
+            var s = Ui.Image(canvas.transform, "ui_white", new Color(0.02f, 0.03f, 0.06f, 0.45f));
+            Ui.Stretch(s.rectTransform);
+            s.raycastTarget = true;
+            shade = s.gameObject;
+
+            // 一般對話：下方的對話框
+            var b = Ui.Image(canvas.transform, "ui_panel");
+            Ui.Place(b.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(1180, 196));
+            box = b.gameObject;
+            var frame = Ui.Image(box.transform, "ui_header");
+            Ui.Place(frame.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(16, 0), new Vector2(164, 164));
+            portrait = Ui.Image(frame.transform, "portrait_you", null, false);
+            portrait.preserveAspect = true;
+            Ui.Stretch(portrait.rectTransform, 10, 10, 10, 10);
+            nameLabel = Ui.Label(box.transform, "", 26, Ui.Yellow, false);
+            Ui.Place(nameLabel.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(200, -14), new Vector2(900, 34));
+            textLabel = Ui.Label(box.transform, "", 26);
+            Ui.Place(textLabel.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(200, -54), new Vector2(950, 130));
+            prompt = Ui.Label(box.transform, "▼", 22, Ui.Cyan, false, TextAnchor.MiddleRight);
+            Ui.Place(prompt.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-20, 12), new Vector2(200, 28));
+
+            // 旁白：畫面中央
+            var n = Ui.Image(canvas.transform, "ui_panel");
+            Ui.Place(n.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(900, 220));
+            narr = n.gameObject;
+            narrLabel = Ui.Label(narr.transform, "", 28, null, true, TextAnchor.MiddleCenter);
+            Ui.Stretch(narrLabel.rectTransform, 30, 30, 20, 30);
+            var np = Ui.Label(narr.transform, "▼", 22, Ui.Cyan, false, TextAnchor.MiddleRight);
+            Ui.Place(np.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-20, 10), new Vector2(200, 28));
+
+            var cr = Ui.Rect(canvas.transform, "choices");
+            var v = cr.gameObject.AddComponent<VerticalLayoutGroup>();
+            v.spacing = 10;
+            v.childControlWidth = true; v.childControlHeight = true; v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+            Ui.Place(cr, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 230), new Vector2(720, 130));
+            choiceRoot = cr.gameObject;
+
+            Hide();
+        }
+
+        void Hide()
+        {
+            shade.SetActive(false);
+            box.SetActive(false);
+            narr.SetActive(false);
+            choiceRoot.SetActive(false);
+        }
+
+        /// <summary>播放一段對話，結束後呼叫 done。</summary>
+        public static void Play(Line[] lines, Action done)
+        {
+            if (inst == null || lines == null || lines.Length == 0) { if (done != null) done(); return; }
+            inst.lines = lines;
+            inst.onDone = done;
+            inst.Show(0);
+        }
+
+        void Show(int i)
+        {
+            idx = i;
+            var l = lines[i];
+            full = l.Text ?? "";
+            visibleLen = CountVisible(full);
+            shown = 0;
+            shade.SetActive(true);
+            bool narration = l.Speaker == null;
+            box.SetActive(!narration);
+            narr.SetActive(narration);
+            if (!narration)
+            {
+                string[] sp;
+                if (!StoryData.Speakers.TryGetValue(l.Speaker, out sp)) sp = new[] { l.Speaker, "portrait_you" };
+                nameLabel.text = sp[0];
+                portrait.sprite = Art.IconSprite(sp[1]);
+            }
+            foreach (var b in choiceButtons) Destroy(b.gameObject);
+            choiceButtons.Clear();
+            choiceRoot.SetActive(false);
+            Render();
+        }
+
+        bool Typing { get { return shown < visibleLen; } }
+
+        void Render()
+        {
+            var l = lines[idx];
+            string t = Typing ? Cut(full, Mathf.FloorToInt(shown)) : full;
+            if (l.Speaker == null) narrLabel.text = t; else textLabel.text = t;
+            bool waitingChoice = !Typing && l.Choices != null;
+            prompt.enabled = !Typing && !waitingChoice && Mathf.Repeat(Time.unscaledTime, 1f) < 0.6f;
+            if (waitingChoice && !choiceRoot.activeSelf)
+            {
+                choiceRoot.SetActive(true);
+                for (int c = 0; c < l.Choices.Length; c++)
+                {
+                    int pick = c;
+                    var b = Ui.Button(choiceRoot.transform, Ui.Key((c + 1).ToString()) + " " + l.Choices[c], () => Choose(pick), 26);
+                    Ui.Size(b, -1, 56);
+                    choiceButtons.Add(b);
+                }
+            }
+        }
+
+        void Choose(int pick)
+        {
+            var l = lines[idx];
+            if (!string.IsNullOrEmpty(l.ChoiceFlag)) GameState.Flags[l.ChoiceFlag] = pick + 1;
+            Next();
+        }
+
+        void Next()
+        {
+            if (idx + 1 < lines.Length) { Show(idx + 1); return; }
+            lines = null;
+            Hide();
+            ClosedFrame = Time.frameCount;
+            var d = onDone;
+            onDone = null;
+            if (d != null) d();
+        }
+
+        void Update()
+        {
+            if (lines == null) return;
+            if (Typing) shown += Settings.CharsPerSecond * Time.unscaledDeltaTime;
+            // 選項也可以用數字鍵 1、2 選
+            if (!Typing && lines[idx].Choices != null)
+            {
+                int num = Keys.NumberPressed;
+                if (num >= 1 && num <= lines[idx].Choices.Length) { Choose(num - 1); return; }
+            }
+            bool press = Keys.ActionPressed || Keys.UsePressed || Keys.ConfirmPressed || Keys.MouseDown;
+            if (press)
+            {
+                if (Typing) shown = visibleLen;
+                else if (lines[idx].Choices == null) { Next(); return; }
+            }
+            Render();
+        }
+
+        // ---------------------------------------------------------------- 打字機：rich text 標籤不算字數
+        static int CountVisible(string s)
+        {
+            int n = 0;
+            for (int i = 0; i < s.Length; i++)
+            {
+                if (s[i] == '<') { int j = s.IndexOf('>', i); if (j > i) { i = j; continue; } }
+                n++;
+            }
+            return n;
+        }
+
+        static string Cut(string s, int count)
+        {
+            var sb = new StringBuilder();
+            var open = new Stack<string>();
+            int n = 0;
+            for (int i = 0; i < s.Length && n < count; i++)
+            {
+                if (s[i] == '<')
+                {
+                    int j = s.IndexOf('>', i);
+                    if (j > i)
+                    {
+                        string tag = s.Substring(i, j - i + 1);
+                        sb.Append(tag);
+                        if (tag.StartsWith("</")) { if (open.Count > 0) open.Pop(); }
+                        else open.Push(tag.StartsWith("<size") ? "</size>" : tag.StartsWith("<b") ? "</b>" : "</color>");
+                        i = j;
+                        continue;
+                    }
+                }
+                sb.Append(s[i]);
+                n++;
+            }
+            while (open.Count > 0) sb.Append(open.Pop());
+            return sb.ToString();
+        }
+    }
+
+    /// <summary>右上角的「目前任務」小面板；任務完成時閃一下提示。</summary>
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
+    public class QuestTracker : MonoBehaviour
+    {
+        /// <summary>目前畫面要不要顯示（農場、探勘、餐館顯示；結算畫面不顯示）。</summary>
+        public static bool Show;
+        Canvas canvas;
+        GameObject panel, toast;
+        Text head, body, toastLabel;
+        float toastT, refreshT;
+
+        void Awake()
+        {
+            canvas = Ui.MakeCanvas(transform, 30);
+            canvas.gameObject.name = "QuestCanvas";
+            var v = Ui.Panel(canvas.transform, 340, "ui_panel", 12, 4);
+            Ui.Place((RectTransform)v.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -70), new Vector2(340, 100));
+            panel = v.gameObject;
+            head = Ui.Label(v.transform, "", 18, Ui.Cyan, false);
+            body = Ui.Label(v.transform, "", 18);
+
+            var t = Ui.Panel(canvas.transform, 0, "ui_header", 14, 0);
+            Ui.Place((RectTransform)t.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -96), new Vector2(100, 50));
+            toast = t.gameObject;
+            toastLabel = Ui.Label(t.transform, "", 24, Ui.Yellow, false);
+            toast.SetActive(false);
+        }
+
+        void Update()
+        {
+            bool vis = GameManager.InGame && Show && !DialogueBox.Active && GameState.Flag("opening") == 1;
+            panel.SetActive(vis && !Story.AllDone);
+            if (Story.JustCompleted != null && vis)
+            {
+                toastLabel.text = "■ 任務完成：" + Story.JustCompleted + "　（回農場或補給站回報）";
+                toastT = 4f;
+                Story.JustCompleted = null;
+            }
+            toastT -= Time.unscaledDeltaTime;
+            toast.SetActive(vis && toastT > 0);
+            refreshT -= Time.unscaledDeltaTime;
+            if (!vis || refreshT > 0) return;
+            refreshT = 0.25f;
+            Story.Tick();
+            var q = Story.Current;
+            if (q == null) return;
+            head.text = StoryData.ChapterNames[q.Chapter];
+            if (Story.State == 2) body.text = Ui.Y(q.Title) + "\n<color=#7dff95>已完成！</color>回農場或補給站回報";
+            else if (Story.State == 0) body.text = "新任務等待中……";
+            else body.text = Ui.Y(q.Title) + "\n" + q.Desc + "\n" + Ui.C(Story.ProgressText(q));
+        }
+    }
+}

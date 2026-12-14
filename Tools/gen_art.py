@@ -781,3 +781,91 @@ def dish2(kind):
 for k in ("bread", "fries", "stew", "parfait"):
     save(dish2(k), f"dish_{k}")
 print("v0.5 farm art done")
+
+# ------------------------------------------------------------------ v0.7 劇情角色頭像 32x32
+
+
+def portrait(kind):
+    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    K = hx("#1a1c24")
+    bgc = {"lia": "#2a3a5a", "ade": "#5a3a22", "mira": "#1f4a3a", "kettle": "#3a3f4c", "gray": "#4a2a3a", "you": "#5a2418"}[kind]
+    d.rectangle([0, 0, 31, 31], fill=hx(bgc))
+    for y in range(0, 32, 4):
+        d.line([(0, y), (31, y)], fill=mix(hx(bgc), (0, 0, 0, 255), 0.18))
+    if kind == "kettle":
+        # 廚房機器人「小鍋」：圓滾滾的鍋子身體
+        d.rounded_rectangle([5, 9, 26, 31], radius=6, fill=hx("#c3c8d4"), outline=K)
+        d.rectangle([3, 14, 5, 17], fill=hx("#8a90a0"), outline=K)
+        d.rectangle([26, 14, 28, 17], fill=hx("#8a90a0"), outline=K)
+        d.rounded_rectangle([8, 13, 23, 22], radius=3, fill=hx("#14161e"))
+        d.rectangle([10, 16, 13, 19], fill=hx("#4fe3ff")); d.rectangle([18, 16, 21, 19], fill=hx("#4fe3ff"))
+        d.line([(13, 24), (18, 24)], fill=K)
+        d.ellipse([11, 3, 20, 10], fill=hx("#a3aaba"), outline=K)
+        d.rectangle([14, 0, 17, 3], fill=hx("#ff6a2a"), outline=K)
+        d.point((9, 27), fill=hx("#ff4a3a")); d.point((22, 27), fill=hx("#7dff95"))
+        return img
+    skin = {"lia": "#c98a5e", "ade": "#8a5a3a", "mira": "#f0c8a0", "gray": "#e8c0a0", "you": "#d8a070"}[kind]
+    S = hx(skin); SD = mix(S, (0, 0, 0, 255), 0.25)
+    # 肩膀與衣服
+    cloth = {"lia": "#3f5f9a", "ade": "#e08a2a", "mira": "#eef2f6", "gray": "#2a2a34", "you": "#f4f4f6"}[kind]
+    C = hx(cloth)
+    d.rounded_rectangle([3, 24, 28, 35], radius=5, fill=C, outline=K)
+    d.rectangle([13, 21, 18, 25], fill=SD)
+    # 臉
+    d.ellipse([8, 7, 23, 24], fill=S, outline=K)
+    hair = {"lia": "#2a1a14", "ade": "#1a1a1a", "mira": "#d84a3a", "gray": "#c8c8d0", "you": "#3a2414"}[kind]
+    H = hx(hair)
+    if kind == "lia":
+        d.pieslice([7, 4, 24, 20], 180, 360, fill=H, outline=K)
+        d.rectangle([7, 12, 9, 22], fill=H)
+        d.rectangle([22, 12, 24, 22], fill=H)
+        d.rectangle([5, 25, 26, 27], fill=hx("#ffd24a"))           # 指揮官肩章
+        d.point((15, 29), fill=hx("#ffd24a")); d.point((16, 29), fill=hx("#ffd24a"))
+    elif kind == "ade":
+        d.pieslice([8, 5, 23, 17], 180, 360, fill=H, outline=K)
+        d.rectangle([7, 9, 24, 11], fill=hx("#ffd24a"), outline=K)  # 護目鏡帶
+        d.rectangle([10, 8, 14, 12], fill=hx("#4fe3ff"), outline=K)
+        d.rectangle([17, 8, 21, 12], fill=hx("#4fe3ff"), outline=K)
+        d.rectangle([12, 26, 19, 31], fill=hx("#5a5f70"))           # 工具帶
+    elif kind == "mira":
+        d.pieslice([7, 4, 24, 22], 180, 360, fill=H, outline=K)
+        d.ellipse([20, 3, 27, 10], fill=H, outline=K)               # 丸子頭
+        d.rectangle([7, 12, 9, 18], fill=H)
+        d.rectangle([11, 14, 14, 17], outline=K); d.rectangle([17, 14, 20, 17], outline=K)  # 眼鏡
+        d.line([(14, 15), (17, 15)], fill=K)
+        d.point((8, 28), fill=hx("#73ff99")); d.point((9, 29), fill=hx("#73ff99"))  # 發光試管
+    elif kind == "gray":
+        d.pieslice([8, 5, 23, 18], 180, 360, fill=H, outline=K)
+        d.line([(11, 21), (20, 21)], fill=H); d.line([(12, 22), (19, 22)], fill=H)  # 鬍子
+        d.polygon([(14, 25), (17, 25), (15, 31)], fill=hx("#c43a40"))   # 領帶
+        d.rectangle([13, 25, 18, 26], fill=hx("#f4f4f6"))
+    elif kind == "you":
+        d.rounded_rectangle([8, 1, 23, 10], radius=4, fill=hx("#ffffff"), outline=K)  # 廚師帽
+        d.rectangle([9, 8, 22, 10], fill=hx("#e6e6ea"), outline=K)
+        d.rectangle([5, 28, 26, 31], fill=hx("#d24a4e"))
+    if kind not in ("mira",):
+        d.rectangle([12, 15, 13, 16], fill=K); d.rectangle([18, 15, 19, 16], fill=K)
+    else:
+        d.point((12, 15), fill=K); d.point((19, 15), fill=K)
+    d.line([(14, 20), (17, 20)], fill=mix(SD, (0, 0, 0, 255), 0.3))
+    d.point((10, 18), fill=mix(S, hx("#ff6a6a"), 0.4)); d.point((21, 18), fill=mix(S, hx("#ff6a6a"), 0.4))
+    return img
+
+
+for k in ("lia", "ade", "mira", "kettle", "gray", "you"):
+    save(portrait(k), f"portrait_{k}")
+
+# 結局用：地底的「火星之心」
+heart = Image.new("RGBA", (64, 48), (0, 0, 0, 0))
+d = ImageDraw.Draw(heart)
+rng = random.Random(77)
+for i in range(60):
+    x, y = rng.randint(2, 61), rng.randint(2, 45)
+    r = rng.randint(1, 3)
+    d.ellipse([x - r, y - r, x + r, y + r], fill=hx(rng.choice(["#73ff99", "#4fe3ff", "#d68cff"]), rng.randint(90, 200)))
+d.polygon([(32, 4), (46, 20), (40, 42), (24, 42), (18, 20)], fill=hx("#b86cff"), outline=hx("#f2d8ff"))
+d.polygon([(32, 8), (42, 20), (32, 38)], fill=hx("#d9a6ff"))
+d.polygon([(32, 8), (22, 20), (32, 38)], fill=hx("#8a3ae0"))
+save(heart, "heart_core")
+print("v0.7 story art done")

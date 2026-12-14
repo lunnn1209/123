@@ -24,6 +24,8 @@ namespace MarsDiner
         public static bool InGame;
         /// <summary>暫停選單開著：各階段的 Update 會直接 return。</summary>
         public static bool Paused;
+        /// <summary>遊戲操作要被擋住：暫停、對話中，或對話剛關掉的那一幀。</summary>
+        public static bool Blocked { get { return Paused || DialogueBox.Active || DialogueBox.ClosedFrame == Time.frameCount; } }
         Bloom bloom;
 
         public Camera Cam;
@@ -92,6 +94,8 @@ namespace MarsDiner
             Settings.Load();
             Settings.Apply(false);
             gameObject.AddComponent<PauseMenu>();
+            gameObject.AddComponent<QuestTracker>();
+            gameObject.AddComponent<DialogueBox>();
             ShowTitle();
         }
 
@@ -125,6 +129,7 @@ namespace MarsDiner
             Paused = false;
             Time.timeScale = 1f;
             GameState.Reset();
+            QuestTracker.Show = false;
             var d = Switch<DivePhase>("Title");
             d.Demo = true;
             var menu = current.AddComponent<MainMenu>();
@@ -149,16 +154,24 @@ namespace MarsDiner
             SaveSystem.Save(GameState.Slot);
             var f = Switch<FarmPhase>("Farm");
             f.Finished = StartDive;
+            QuestTracker.Show = true;
+            // 早上是播劇情的時機；播完再存一次，避免重開遊戲又看一次
+            if (Story.HasPending()) Story.RunPending(() => SaveSystem.Save(GameState.Slot));
         }
 
         void StartDive()
         {
             var d = Switch<DivePhase>("Dive");
             d.Finished = OnDiveFinished;
+            QuestTracker.Show = true;
         }
 
         void OnDiveFinished(Dictionary<string, int> bag, bool blackout, int depth)
         {
+            QuestTracker.Show = false;
+            Story.MaxStat("maxdepth", depth);
+            foreach (var kv in bag) Story.AddStat("got_" + kv.Key, kv.Value);
+            Story.Tick();
             var lines = new List<string>();
             if (blackout) lines.Add("<color=#ff6a5a>【警告】氧氣耗盡！救援無人機把你拖回基地，背包裡的東西掉了一半。</color>");
             lines.Add("最深到達：地下 " + Ui.Y(depth + "") + " 公尺");
@@ -204,11 +217,15 @@ namespace MarsDiner
             {
                 var n = Switch<NightPhase>("Night");
                 n.Setup(plan, OnNightFinished);
+                QuestTracker.Show = true;
             };
         }
 
         void OnNightFinished(int income, int tips, int served, int lost, bool refunded)
         {
+            QuestTracker.Show = false;
+            Story.MaxStat("best_night", income);
+            Story.Tick();
             var lines = new List<string>();
             lines.Add("服務客人：" + Ui.Y(served + "") + " 位　　等太久生氣離開：" + lost + " 位");
             lines.Add("今晚營收：" + Ui.Y("$" + income) + "（其中小費 $" + tips + "）");
@@ -229,6 +246,7 @@ namespace MarsDiner
                 GameState.AdvanceFarmDay(); // 過夜：有澆水的作物長大
                 StartFarm();
             };
+            if (Story.HasPending()) Story.RunPending(null);
         }
     }
 }

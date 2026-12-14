@@ -469,7 +469,7 @@ namespace MarsDiner
                 FollowCamera(new Vector3(9f, -SURF + 2.2f, 0), true);
                 return;
             }
-            if (ended || GameManager.Paused) return;
+            if (ended || GameManager.Blocked) return;
             float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
             time += dt;
             UpdatePlayer(dt);
