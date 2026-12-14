@@ -53,15 +53,23 @@ namespace MarsDiner.EditorTools
             }
         }
 
-        [MenuItem("Mars Diner/打開遊戲場景")]
+        [MenuItem("Mars Diner/Play Game", false, 0)]
+        public static void PlayGame()
+        {
+            OpenScene();
+            if (EditorSceneManager.GetActiveScene().path == ScenePath) EditorApplication.EnterPlaymode();
+        }
+
+        [MenuItem("Mars Diner/Open Scene", false, 1)]
         public static void OpenScene()
         {
             EnsureMaterials();
             if (!File.Exists(ScenePath)) CreateScene();
-            else if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) EditorSceneManager.OpenScene(ScenePath);
+            else if (EditorSceneManager.GetActiveScene().path != ScenePath && EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                EditorSceneManager.OpenScene(ScenePath);
         }
 
-        [MenuItem("Mars Diner/重新匯入像素圖")]
+        [MenuItem("Mars Diner/Reimport Art", false, 2)]
         public static void ReimportArt()
         {
             AssetDatabase.ImportAsset(Root + "/Resources/Art", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);

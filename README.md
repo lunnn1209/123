@@ -26,7 +26,7 @@
    - 建立並打開遊戲場景 `Assets/MarsDiner/Scenes/MarsDiner.unity`
 5. 按 **Play**。
 
-如果場景沒有自動打開：選單 **Mars Diner → 打開遊戲場景**。像素圖看起來模糊：**Mars Diner → 重新匯入像素圖**。
+如果場景沒有自動打開：選單 **Mars Diner → Play Game**（直接開始）或 **Open Scene**。像素圖看起來模糊：**Mars Diner → Reimport Art**。
 
 ## 操作
 
