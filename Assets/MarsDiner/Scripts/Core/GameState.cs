@@ -25,6 +25,20 @@ namespace MarsDiner
         public int BaseCost;
     }
 
+    public class CropDef
+    {
+        public string Id, Name, SeedName;
+        public int SeedPrice, Days, Regrow, Yield; // Regrow > 0：收成後隔幾天可以再收
+    }
+
+    /// <summary>農場的一格土地。</summary>
+    public class FarmTile
+    {
+        public bool Tilled, Watered, Sprinkler;
+        public string Crop; // null = 沒種東西
+        public int Growth;  // 已經「有澆水地過夜」的天數
+    }
+
     public class BuildingDef
     {
         public string Id, Name, Desc;
@@ -53,6 +67,11 @@ namespace MarsDiner
             new ItemDef { Id = "fungus", Name = "火星菇", Color = Hex("#f2804d") },
             new ItemDef { Id = "microbe", Name = "發光微生物", Color = Hex("#73ff99") },
             new ItemDef { Id = "meat", Name = "甲殼肉", Color = Hex("#f2c780") },
+            // 農作物（農場種的）
+            new ItemDef { Id = "potato", Name = "火星馬鈴薯", Color = Hex("#e0b070") },
+            new ItemDef { Id = "wheat", Name = "星麥", Color = Hex("#f2d77a") },
+            new ItemDef { Id = "tomato", Name = "紅土番茄", Color = Hex("#ff5a4a") },
+            new ItemDef { Id = "strawberry", Name = "霜晶草莓", Color = Hex("#ff8ab0") },
             // 礦物（越深越稀有、越硬、越值錢）
             new ItemDef { Id = "iron", Name = "鐵礦", Icon = "icon_iron", Color = Hex("#b8c2d9"), Price = 8 },
             new ItemDef { Id = "copper", Name = "銅礦", Icon = "icon_copper", Color = Hex("#e8925a"), Price = 12 },
@@ -61,7 +80,7 @@ namespace MarsDiner
             new ItemDef { Id = "rare", Name = "稀土結晶", Icon = "icon_rare", Color = Hex("#d68cff"), Price = 80 },
         };
 
-        public static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat" };
+        public static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "potato", "wheat", "tomato", "strawberry" };
         public static readonly string[] MineralIds = { "iron", "copper", "titanium", "gold", "rare" };
 
         /// <summary>溫室馬鈴薯泥免費、無限，讓餐館每晚都能開。</summary>
@@ -71,8 +90,77 @@ namespace MarsDiner
             new RecipeDef { Id = "ramen", Name = "冰晶拉麵", Icon = "dish_ramen", Needs = new Dictionary<string, int> { { "ice", 2 }, { "fungus", 1 } }, Price = 35, Color = Hex("#99d9ff") },
             new RecipeDef { Id = "grill", Name = "甲殼燒", Icon = "dish_grill", Needs = new Dictionary<string, int> { { "meat", 1 }, { "ice", 1 } }, Price = 50, Color = Hex("#f28c4d") },
             new RecipeDef { Id = "soup", Name = "星光濃湯", Icon = "dish_soup", Needs = new Dictionary<string, int> { { "microbe", 1 }, { "fungus", 1 }, { "meat", 1 } }, Price = 95, Color = Hex("#73ffa6") },
+            // 農場作物做的菜
+            new RecipeDef { Id = "bread", Name = "星麥麵包", Icon = "dish_bread", Needs = new Dictionary<string, int> { { "wheat", 2 } }, Price = 28, Color = Hex("#f2c97a") },
+            new RecipeDef { Id = "fries", Name = "火星薯條", Icon = "dish_fries", Needs = new Dictionary<string, int> { { "potato", 2 } }, Price = 32, Color = Hex("#ffd24a") },
+            new RecipeDef { Id = "stew", Name = "番茄甲殼燉", Icon = "dish_stew", Needs = new Dictionary<string, int> { { "tomato", 1 }, { "meat", 1 } }, Price = 70, Color = Hex("#ff6a4a") },
+            new RecipeDef { Id = "parfait", Name = "霜晶草莓聖代", Icon = "dish_parfait", Needs = new Dictionary<string, int> { { "strawberry", 1 }, { "ice", 1 } }, Price = 88, Color = Hex("#ff9ac0") },
         };
         public const int MashMax = 12;
+        public const int MaxDishesPerNight = 6;
+
+        // ------------------------------------------------------------ 農場（星露谷式）
+        public static readonly CropDef[] Crops =
+        {
+            new CropDef { Id = "wheat", Name = "星麥", SeedName = "星麥種子", SeedPrice = 10, Days = 2, Regrow = 0, Yield = 2 },
+            new CropDef { Id = "potato", Name = "火星馬鈴薯", SeedName = "馬鈴薯種子", SeedPrice = 15, Days = 3, Regrow = 0, Yield = 2 },
+            new CropDef { Id = "tomato", Name = "紅土番茄", SeedName = "番茄種子", SeedPrice = 30, Days = 4, Regrow = 2, Yield = 1 },
+            new CropDef { Id = "strawberry", Name = "霜晶草莓", SeedName = "草莓種子", SeedPrice = 60, Days = 6, Regrow = 3, Yield = 2 },
+        };
+        public const int FarmW = 10, FarmH = 6;
+        public const int MaxEnergy = 100, MaxWater = 20;
+        public const int TillCost = 2, WaterCost = 1;
+        public const int SprinklerPrice = 40;
+        public static readonly Dictionary<string, int> SprinklerNeeds = new Dictionary<string, int> { { "copper", 2 }, { "iron", 1 } };
+
+        public static FarmTile[,] Farm;
+        public static Dictionary<string, int> Seeds = new Dictionary<string, int>();
+        public static int Sprinklers; // 背包裡還沒放下的灑水器
+        public static int Energy, Water;
+
+        public static CropDef Crop(string id) { return Crops.First(x => x.Id == id); }
+
+        public static bool IsMature(FarmTile t)
+        {
+            return t.Crop != null && t.Growth >= Crop(t.Crop).Days;
+        }
+
+        /// <summary>作物外觀階段 0~3（3 = 可收成）。</summary>
+        public static int Stage(FarmTile t)
+        {
+            var c = Crop(t.Crop);
+            if (t.Growth >= c.Days) return 3;
+            if (t.Growth == 0) return 0;
+            return t.Growth * 2 < c.Days ? 1 : 2;
+        }
+
+        /// <summary>
+        /// 過夜：當天有澆水的作物成長一天；水乾掉；早上灑水器幫四周澆水；體力與水壺回滿。
+        /// </summary>
+        public static void AdvanceFarmDay()
+        {
+            for (int x = 0; x < FarmW; x++)
+                for (int z = 0; z < FarmH; z++)
+                {
+                    var t = Farm[x, z];
+                    if (t.Crop != null && t.Watered && !IsMature(t)) t.Growth++;
+                    t.Watered = false;
+                }
+            for (int x = 0; x < FarmW; x++)
+                for (int z = 0; z < FarmH; z++)
+                {
+                    if (!Farm[x, z].Sprinkler) continue;
+                    int[,] dirs = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int nx = x + dirs[k, 0], nz = z + dirs[k, 1];
+                        if (nx < 0 || nz < 0 || nx >= FarmW || nz >= FarmH) continue;
+                        if (Farm[nx, nz].Tilled) Farm[nx, nz].Watered = true;
+                    }
+                }
+            Energy = MaxEnergy;
+            Water = MaxWater;
+        }
 
         public static readonly UpgradeDef[] Upgrades =
         {
@@ -125,6 +213,14 @@ namespace MarsDiner
             foreach (var id in MineralIds) Minerals[id] = 0;
             Levels = new Dictionary<string, int> { { "tank", 0 }, { "drill", 0 }, { "bag", 0 } };
             Built = new HashSet<string>();
+            Farm = new FarmTile[FarmW, FarmH];
+            for (int x = 0; x < FarmW; x++)
+                for (int z = 0; z < FarmH; z++) Farm[x, z] = new FarmTile();
+            // 像星露谷一樣，開局送一些種子
+            Seeds = new Dictionary<string, int> { { "wheat", 4 }, { "potato", 6 }, { "tomato", 0 }, { "strawberry", 0 } };
+            Sprinklers = 0;
+            Energy = MaxEnergy;
+            Water = MaxWater;
         }
 
         public static bool Has(string building) { return Built.Contains(building); }

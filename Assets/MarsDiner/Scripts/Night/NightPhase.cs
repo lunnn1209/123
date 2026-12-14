@@ -225,16 +225,18 @@ namespace MarsDiner
             row.childAlignment = TextAnchor.MiddleCenter;
             row.padding = new RectOffset(10, 10, 10, 10);
             Ui.Stretch((RectTransform)row.transform);
-            Ui.Size(Ui.Label(row.transform, "廚房\n（一次煮一道）", 18, null, false, TextAnchor.MiddleCenter), 150);
-            foreach (var r in GameState.Recipes)
+            // 廚房列只放今晚菜單上的菜（最多 6 道）
+            var menu = GameState.Recipes.Where(r => stock[r.Id] > 0).ToList();
+            if (menu.Count <= 4) Ui.Size(Ui.Label(row.transform, "廚房\n（一次煮一道）", 18, null, false, TextAnchor.MiddleCenter), 140);
+            foreach (var r in menu)
             {
                 var id = r.Id;
                 var b = Ui.Button(row.transform, "", () => Cook(id), 18);
-                Ui.Size(b, 200, 76);
+                Ui.Size(b, menu.Count > 4 ? 166 : 196, 76);
                 dishButtons[id] = b;
             }
             passLabel = Ui.Label(row.transform, "", 18, null, false, TextAnchor.MiddleLeft);
-            Ui.Size(passLabel, 230);
+            Ui.Size(passLabel, 200);
         }
 
         // ================================================================ 主迴圈
@@ -503,7 +505,8 @@ namespace MarsDiner
                         "｜聲望 " + Ui.Y("★" + GameState.Reputation) + "｜資金 " + Ui.Y("$" + GameState.Money);
             foreach (var r in GameState.Recipes)
             {
-                var b = dishButtons[r.Id];
+                Button b;
+                if (!dishButtons.TryGetValue(r.Id, out b)) continue;
                 Ui.ButtonText(b).text = r.Name + "\n（剩" + stock[r.Id] + "份）｜" + Ui.Y("$" + r.Price);
                 Ui.SetInteractable(b, cooking == "" && stock[r.Id] > 0 && counter.Count < COUNTER_MAX);
             }

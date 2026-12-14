@@ -814,8 +814,8 @@ namespace MarsDiner
             Ui.Place((RectTransform)v.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -60), new Vector2(560, 100));
             var title = Ui.Label(v.transform, "火星餐館", 72, Ui.Yellow, false);
             Ui.Outline(title, GameState.Hex("#5a1e10"), 4);
-            Ui.Label(v.transform, "MARS DINER — 2.5D 垂直切片 v0.3（Unity）", 24, Ui.Cyan, false);
-            Ui.Label(v.transform, "白天穿上太空衣出艙探勘，採集冰晶、火星菇、發光微生物，獵捕甲殼蟲。晚上回殖民地經營餐館，用賺來的錢升級裝備，往火星更深處前進。", 24);
+            Ui.Label(v.transform, "MARS DINER — 2.5D 垂直切片 v0.5（Unity）", 24, Ui.Cyan, false);
+            Ui.Label(v.transform, "早上種田，白天穿上太空衣出艙探勘、挖礦、獵捕甲殼蟲，晚上回殖民地經營餐館。用賺來的錢和礦物升級裝備、蓋殖民地建築。", 24);
             Ui.Label(v.transform, Ui.Key("A/D") + " 移動　" + Ui.Key("W/空白鍵") + " 跳躍／噴射背包\n" + Ui.Key("滑鼠左鍵") + " 採礦雷射　" + Ui.Key("E") + " 在氣閘返回", 24, null, false);
             var b = Ui.Button(v.transform, "開始第一個火星日", () => { if (OnStartGame != null) OnStartGame(); }, 36);
             Ui.Size(b, -1, 68);

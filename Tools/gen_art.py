@@ -640,3 +640,144 @@ icon("icon_titanium", hx("#ffffff"), hx("#d6e2f2"), hx("#7f8ba3"))
 icon("icon_gold", hx("#fff4b0"), hx("#ffcc33"), hx("#b07a12"))
 icon("icon_rare", hx("#ffe0ff"), hx("#d68cff"), hx("#7a3fb0"))
 print("v0.4 minerals done")
+
+
+# ================================================================== v0.5：農場（星露谷式）
+K = hx("#1a1c24")
+# 土地三態
+g = speckled(hx("#b8693e"), hx("#c97a4a"), hx("#9c5531"), 501, 10, 8, 2)
+save(g, "farm_ground")
+tl = Image.new("RGBA", (16, 16), hx("#7a4026"))
+d = ImageDraw.Draw(tl)
+for y in (1, 5, 9, 13):
+    d.line([(0, y), (15, y)], fill=hx("#5e2f1b"))
+    d.line([(0, y + 1), (15, y + 1)], fill=hx("#8f4f30"))
+save(tl, "farm_tilled")
+wt = Image.new("RGBA", (16, 16), hx("#4a2617"))
+d = ImageDraw.Draw(wt)
+for y in (1, 5, 9, 13):
+    d.line([(0, y), (15, y)], fill=hx("#36190e"))
+    d.line([(0, y + 1), (15, y + 1)], fill=hx("#5c3120"))
+for (x, y) in [(3, 3), (11, 7), (6, 12)]:
+    d.point((x, y), fill=hx("#7aa8c8"))
+save(wt, "farm_wet")
+cur = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+d = ImageDraw.Draw(cur)
+Y = hx("#ffd24a")
+for (a, b) in [((0, 0), (4, 0)), ((0, 0), (0, 4)), ((11, 0), (15, 0)), ((15, 0), (15, 4)), ((0, 15), (4, 15)), ((0, 11), (0, 15)), ((11, 15), (15, 15)), ((15, 11), (15, 15))]:
+    d.line([a, b], fill=Y)
+save(cur, "tile_cursor")
+
+LEAF = hx("#5cc84a"); LEAF_D = hx("#2f7a2a"); STEM = hx("#3f9a3a")
+
+
+def plant(stage, kind):
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    if stage == 0:
+        d.line([(7, 15), (7, 12)], fill=STEM)
+        d.point((6, 12), fill=LEAF); d.point((8, 11), fill=LEAF); d.point((5, 11), fill=LEAF)
+        return img
+    if kind == "wheat":
+        h = {1: 8, 2: 12, 3: 14}[stage]
+        col = LEAF if stage < 3 else hx("#e8c24a")
+        for x in (4, 7, 10, 12):
+            d.line([(x, 15), (x + (1 if x > 7 else 0), 15 - h)], fill=col)
+            if stage == 3:
+                d.rectangle([x - 1, 15 - h, x + 1, 15 - h + 3], fill=hx("#f6dc7a"), outline=hx("#b08a2a"))
+        return img
+    # 一般植物：莖＋葉片
+    h = {1: 6, 2: 10, 3: 12}[stage]
+    d.line([(7, 15), (7, 15 - h)], fill=STEM)
+    for i in range(1, h, 3):
+        d.polygon([(7, 15 - i), (3, 13 - i), (5, 15 - i)], fill=LEAF, outline=LEAF_D)
+        d.polygon([(8, 15 - i), (12, 13 - i), (10, 15 - i)], fill=LEAF, outline=LEAF_D)
+    if kind == "potato":
+        d.ellipse([3, 15 - h - 3, 11, 15 - h + 2], fill=LEAF, outline=LEAF_D)
+        if stage == 3:
+            for x in (3, 9):
+                d.ellipse([x, 12, x + 4, 15], fill=hx("#e0b070"), outline=hx("#7a5a2a"))
+            d.point((6, 3), fill=hx("#f2f2f4")); d.point((8, 4), fill=hx("#f2f2f4"))
+    elif kind == "tomato":
+        if stage >= 2:
+            d.point((4, 8), fill=hx("#ffe28a")); d.point((10, 6), fill=hx("#ffe28a"))
+        if stage == 3:
+            for (x, y) in [(2, 7), (10, 5), (5, 3), (9, 10)]:
+                d.ellipse([x, y, x + 3, y + 3], fill=hx("#ff4a3a"), outline=hx("#8a1a12"))
+                d.point((x + 1, y), fill=hx("#ffb0a0"))
+    elif kind == "strawberry":
+        if stage == 3:
+            for (x, y) in [(2, 9), (10, 8), (6, 4)]:
+                d.polygon([(x, y), (x + 3, y), (x + 1, y + 4)], fill=hx("#ff6a9a"), outline=hx("#8a1a3a"))
+                d.point((x + 1, y + 1), fill=hx("#e6fbff"))
+    return img
+
+
+for kind in ("wheat", "potato", "tomato", "strawberry"):
+    for st in range(4):
+        save(plant(st, kind), f"crop_{kind}_{st}")
+
+
+def packet(name, col, dot):
+    img = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([2, 1, 9, 11], fill=hx("#efe6cf"), outline=K)
+    d.rectangle([3, 4, 8, 9], fill=col)
+    d.point((5, 6), fill=dot); d.point((6, 7), fill=dot)
+    d.line([(3, 2), (8, 2)], fill=hx("#c9b98f"))
+    save(img, name)
+
+
+packet("seed_wheat", hx("#e8c24a"), hx("#fff4b0"))
+packet("seed_potato", hx("#b07a3a"), hx("#e0b070"))
+packet("seed_tomato", hx("#ff4a3a"), hx("#5cc84a"))
+packet("seed_strawberry", hx("#ff6a9a"), hx("#e6fbff"))
+
+hoe = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+d = ImageDraw.Draw(hoe)
+d.line([(2, 11), (8, 3)], fill=hx("#a0703a"), width=2)
+d.polygon([(7, 1), (11, 1), (11, 4), (8, 4)], fill=hx("#b9bdca"), outline=K)
+save(hoe, "tool_hoe")
+can = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+d = ImageDraw.Draw(can)
+d.rectangle([2, 4, 8, 10], fill=hx("#3f8fe0"), outline=K)
+d.line([(8, 6), (11, 3)], fill=hx("#3f8fe0"), width=2)
+d.arc([3, 1, 8, 6], 180, 360, fill=K)
+d.point((11, 2), fill=hx("#7fd0ff"))
+save(can, "tool_can")
+spr = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+d = ImageDraw.Draw(spr)
+d.rectangle([4, 6, 7, 11], fill=hx("#b9bdca"), outline=K)
+d.ellipse([3, 2, 8, 6], fill=hx("#e0a050"), outline=K)
+for (x, y) in [(1, 2), (10, 2), (1, 7), (10, 7)]:
+    d.point((x, y), fill=hx("#7fd0ff"))
+save(spr, "tool_sprinkler")
+
+
+def dish2(kind):
+    img = Image.new("RGBA", (16, 11), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    if kind == "bread":
+        d.ellipse([0, 6, 15, 10], fill=hx("#f2f2f4"), outline=K)
+        d.ellipse([2, 2, 13, 8], fill=hx("#d9973a"), outline=hx("#7a4a12"))
+        for x in (5, 8, 11):
+            d.line([(x, 3), (x - 1, 6)], fill=hx("#f2c97a"))
+    elif kind == "fries":
+        d.polygon([(4, 10), (12, 10), (13, 4), (3, 4)], fill=hx("#e0402a"), outline=K)
+        for x in (4, 6, 8, 10, 12):
+            d.line([(x, 4), (x, 0 + (x % 3))], fill=hx("#ffd24a"))
+    elif kind == "stew":
+        d.pieslice([0, -2, 15, 10], 0, 180, fill=hx("#5d6272"), outline=K)
+        d.rectangle([1, 3, 14, 4], fill=hx("#e0402a"))
+        d.point((5, 3), fill=hx("#f2c780")); d.point((9, 4), fill=hx("#5cc84a"))
+    elif kind == "parfait":
+        d.polygon([(4, 3), (12, 3), (10, 9), (6, 9)], fill=hx("#e6fbff"), outline=K)
+        d.rectangle([5, 5, 11, 6], fill=hx("#ff6a9a"))
+        d.ellipse([6, 0, 10, 4], fill=hx("#ff4a7a"), outline=hx("#8a1a3a"))
+        d.line([(7, 9), (7, 10)], fill=K); d.line([(5, 10), (10, 10)], fill=K)
+    return img
+
+
+for k in ("bread", "fries", "stew", "parfait"):
+    save(dish2(k), f"dish_{k}")
+print("v0.5 farm art done")

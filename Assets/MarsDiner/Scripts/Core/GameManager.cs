@@ -104,7 +104,14 @@ namespace MarsDiner
             GameState.Reset();
             var d = Switch<DivePhase>("Title");
             d.Demo = true;
-            d.OnStartGame = StartDive;
+            d.OnStartGame = StartFarm;
+        }
+
+        /// <summary>每天早上先到農場（星露谷式種田），再出發探勘。</summary>
+        void StartFarm()
+        {
+            var f = Switch<FarmPhase>("Farm");
+            f.Finished = StartDive;
         }
 
         void StartDive()
@@ -182,7 +189,8 @@ namespace MarsDiner
             sh.NextDay = () =>
             {
                 GameState.Day += 1;
-                StartDive();
+                GameState.AdvanceFarmDay(); // 過夜：有澆水的作物長大
+                StartFarm();
             };
         }
     }

@@ -15,7 +15,7 @@ namespace MarsDiner
         readonly Dictionary<string, Text> counts = new Dictionary<string, Text>();
         readonly Dictionary<string, Button> plus = new Dictionary<string, Button>();
         readonly Dictionary<string, Button> minus = new Dictionary<string, Button>();
-        Text storageLabel;
+        Text storageLabel, limitLabel;
 
         void Start()
         {
@@ -24,7 +24,8 @@ namespace MarsDiner
 
             var canvas = Ui.MakeCanvas(transform);
             Ui.Backdrop(canvas.transform, "diner_bg", 0.45f);
-            var v = Ui.CenterPanel(canvas.transform, 1020);
+            var v = Ui.Panel(canvas.transform, 1040, "ui_panel", 14, 6);
+            Ui.Place((RectTransform)v.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1040, 100));
             Ui.Header(v.transform, "準備今晚的菜單｜第 " + GameState.Day + " 個火星日");
             storageLabel = Ui.Label(v.transform, "", 24);
 
@@ -44,14 +45,14 @@ namespace MarsDiner
                 Ui.Size(Ui.Label(row.transform, GameState.NeedsText(r), 18, null, true), 380);
                 Ui.Size(Ui.Label(row.transform, "$" + r.Price, 24, Ui.Yellow, false), 80);
                 minus[id] = Ui.Button(row.transform, "－", () => Change(id, -1));
-                Ui.Size(minus[id], 52, 48);
+                Ui.Size(minus[id], 52, 40);
                 counts[id] = Ui.Label(row.transform, "0", 24, null, false, TextAnchor.MiddleCenter);
                 Ui.Size(counts[id], 56);
                 plus[id] = Ui.Button(row.transform, "＋", () => Change(id, 1));
-                Ui.Size(plus[id], 52, 48);
+                Ui.Size(plus[id], 52, 40);
             }
 
-            Ui.Label(v.transform, "小提醒：貴的菜客人給的錢多，但食材要去更深的地方找。沒煮完的份量打烊後會退回冷藏庫。", 18, Ui.Cyan);
+            limitLabel = Ui.Label(v.transform, "", 18, Ui.Cyan);
             var btns = Ui.Row(v.transform, 12, true);
             Ui.Button(btns.transform, "自動配菜（先排貴的）", AutoFill);
             Ui.Button(btns.transform, "開店！", Confirm);
@@ -67,8 +68,15 @@ namespace MarsDiner
             return rem;
         }
 
+        int DishCount()
+        {
+            return plan.Count(kv => kv.Value > 0);
+        }
+
         bool CanAdd(string id)
         {
+            // 每晚最多上架 6 道菜
+            if (plan[id] == 0 && DishCount() >= GameState.MaxDishesPerNight) return false;
             if (id == "mash") return plan["mash"] < GameState.MashMax;
             var rem = Remaining();
             return GameState.Recipe(id).Needs.All(kv => rem[kv.Key] >= kv.Value);
@@ -95,6 +103,7 @@ namespace MarsDiner
         void Refresh()
         {
             storageLabel.text = "冷藏庫剩餘：" + Ui.Y(GameState.ItemsText(Remaining()));
+            limitLabel.text = "今晚菜單 " + Ui.Y(DishCount() + "/" + GameState.MaxDishesPerNight) + " 道　貴的菜賺得多，但食材要去更深處找或在農場種。沒煮完的份量會退回冷藏庫。";
             foreach (var id in counts.Keys)
             {
                 counts[id].text = plan[id].ToString();
