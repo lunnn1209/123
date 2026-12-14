@@ -75,6 +75,7 @@ namespace MarsDiner
         Image eventTint;
         readonly List<RectTransform> dust = new List<RectTransform>();
         DoorLink dinerDoor;
+        readonly List<SpriteRenderer> occluders = new List<SpriteRenderer>();
 
         // ================================================================ 建立
 
@@ -115,6 +116,10 @@ namespace MarsDiner
 
             // 地圖上的靜態圖片依 Y 排序（越下面越前面）；Tilemap 已經在編輯器設好 -5000 以下的順序
             foreach (var sr in map.GetComponentsInChildren<SpriteRenderer>(true)) WorldArt.Sort(sr);
+            // 高的東西（房子、建好的建築、圓頂…）：人物走到後面時變半透明
+            foreach (var sr in map.GetComponentsInChildren<SpriteRenderer>(true))
+                if (sr.GetComponentInParent<Townsfolk>() == null && sr.GetComponent<NpcActor>() == null && sr.GetComponentInParent<InteriorRoom>() == null)
+                    occluders.Add(sr);
 
             // 農地的土（翻土／澆水）疊在地面上
             var sgo = new GameObject("Soil");
@@ -309,7 +314,28 @@ namespace MarsDiner
             if (s != null) player.sprite = s;
             player.flipX = dir == "side" && facing.x < 0;
             WorldArt.Sort(player);
+            UpdateOccluders();
             SnapCamera(false);
+        }
+
+        /// <summary>人物在高物件後面（物件底部以上、圖片範圍內）時，物件變半透明，看得到人物。</summary>
+        void UpdateOccluders()
+        {
+            var b = player.bounds;
+            Vector2 feet = player.transform.position;
+            for (int i = 0; i < occluders.Count; i++)
+            {
+                var sr = occluders[i];
+                if (sr == null || !sr.enabled || sr.sprite == null) continue;
+                var o = sr.bounds;
+                if (o.size.y < 1.8f && sr.color.a >= 1f) continue;   // 矮的東西不會擋住人物（建好的建築會變高，所以每次都檢查）
+                bool behind = o.size.y >= 1.8f && feet.y > sr.transform.position.y + 0.05f && b.min.y < o.max.y - 0.1f &&
+                              b.max.x > o.min.x + 0.2f && b.min.x < o.max.x - 0.2f;
+                var c = sr.color;
+                float target = behind ? 0.45f : 1f;
+                c.a = Mathf.MoveTowards(c.a, target, Time.deltaTime * 4f);
+                sr.color = c;
+            }
         }
 
         /// <summary>鏡頭跟著玩家，像素對齊（整數倍放大），而且不拍到地圖外面。</summary>

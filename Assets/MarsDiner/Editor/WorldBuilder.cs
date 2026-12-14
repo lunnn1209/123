@@ -261,6 +261,17 @@ namespace MarsDiner.EditorTools
         {
             var b = Obj(objects, "House_" + id, sprite, x, y, footprint);
             b.transform.localScale = new Vector3(scale, scale, 1);
+            // 碰撞箱蓋住整棟建築（只留最上面一點點），人物就不會走到房子後面被擋住
+            var bsr = b.GetComponent<SpriteRenderer>();
+            var bcol = b.GetComponent<BoxCollider2D>();
+            if (bsr != null && bsr.sprite != null && bcol != null)
+            {
+                var sz = bsr.sprite.bounds.size;
+                float w = sz.x * 0.9f;
+                float h = Mathf.Max(footprint.y, sz.y - 0.5f / scale);
+                bcol.size = new Vector2(w, h);
+                bcol.offset = new Vector2(0, h / 2f);
+            }
             float dx = x + doorDx;
             var outside = Point(objects, "Outside_" + id, dx, y - 0.9f);
             var go = new GameObject("Door_" + id);
