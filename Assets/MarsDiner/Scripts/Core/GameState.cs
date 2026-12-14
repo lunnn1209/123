@@ -107,13 +107,36 @@ namespace MarsDiner
             new CropDef { Id = "tomato", Name = "紅土番茄", SeedName = "番茄種子", SeedPrice = 30, Days = 4, Regrow = 2, Yield = 1 },
             new CropDef { Id = "strawberry", Name = "霜晶草莓", SeedName = "草莓種子", SeedPrice = 60, Days = 6, Regrow = 3, Yield = 2 },
         };
-        public const int FarmW = 10, FarmH = 6;
+        /// <summary>舊版（v0.6 以前）10×6 農場在新世界地圖上的左下角，讀舊存檔時用。</summary>
+        public static readonly Vector2Int LegacyFarmOrigin = new Vector2Int(9, 7);
+        public const int LegacyFarmW = 10, LegacyFarmH = 6;
         public const int MaxEnergy = 100, MaxWater = 20;
         public const int TillCost = 2, WaterCost = 1;
         public const int SprinklerPrice = 40;
         public static readonly Dictionary<string, int> SprinklerNeeds = new Dictionary<string, int> { { "copper", 2 }, { "iron", 1 } };
 
-        public static FarmTile[,] Farm;
+        /// <summary>農地：只記錄有動過的格子（翻過土、種了東西、放了灑水器）。鍵 = 世界地圖上的格子座標。</summary>
+        public static Dictionary<Vector2Int, FarmTile> Farm = new Dictionary<Vector2Int, FarmTile>();
+
+        public static FarmTile FarmAt(Vector2Int c)
+        {
+            FarmTile t;
+            return Farm.TryGetValue(c, out t) ? t : null;
+        }
+
+        public static FarmTile FarmAtOrNew(Vector2Int c)
+        {
+            FarmTile t;
+            if (!Farm.TryGetValue(c, out t)) { t = new FarmTile(); Farm[c] = t; }
+            return t;
+        }
+
+        /// <summary>格子變回空地時移除（存檔比較小）。</summary>
+        public static void FarmCleanup(Vector2Int c)
+        {
+            var t = FarmAt(c);
+            if (t != null && !t.Tilled && !t.Sprinkler && t.Crop == null) Farm.Remove(c);
+        }
         public static Dictionary<string, int> Seeds = new Dictionary<string, int>();
         public static int Sprinklers; // 背包裡還沒放下的灑水器
         public static int Energy, Water;
@@ -139,25 +162,21 @@ namespace MarsDiner
         /// </summary>
         public static void AdvanceFarmDay()
         {
-            for (int x = 0; x < FarmW; x++)
-                for (int z = 0; z < FarmH; z++)
+            foreach (var t in Farm.Values)
+            {
+                if (t.Crop != null && t.Watered && !IsMature(t)) t.Growth++;
+                t.Watered = false;
+            }
+            var dirs = new[] { new Vector2Int(1, 0), new Vector2Int(-1, 0), new Vector2Int(0, 1), new Vector2Int(0, -1) };
+            foreach (var kv in Farm.ToList())
+            {
+                if (!kv.Value.Sprinkler) continue;
+                foreach (var d in dirs)
                 {
-                    var t = Farm[x, z];
-                    if (t.Crop != null && t.Watered && !IsMature(t)) t.Growth++;
-                    t.Watered = false;
+                    var n = FarmAt(kv.Key + d);
+                    if (n != null && n.Tilled) n.Watered = true;
                 }
-            for (int x = 0; x < FarmW; x++)
-                for (int z = 0; z < FarmH; z++)
-                {
-                    if (!Farm[x, z].Sprinkler) continue;
-                    int[,] dirs = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
-                    for (int k = 0; k < 4; k++)
-                    {
-                        int nx = x + dirs[k, 0], nz = z + dirs[k, 1];
-                        if (nx < 0 || nz < 0 || nx >= FarmW || nz >= FarmH) continue;
-                        if (Farm[nx, nz].Tilled) Farm[nx, nz].Watered = true;
-                    }
-                }
+            }
             Energy = MaxEnergy;
             Water = MaxWater;
         }
@@ -222,9 +241,7 @@ namespace MarsDiner
             Built = new HashSet<string>();
             PlayTime = 0;
             Flags = new Dictionary<string, int>();
-            Farm = new FarmTile[FarmW, FarmH];
-            for (int x = 0; x < FarmW; x++)
-                for (int z = 0; z < FarmH; z++) Farm[x, z] = new FarmTile();
+            Farm = new Dictionary<Vector2Int, FarmTile>();
             // 像星露谷一樣，開局送一些種子
             Seeds = new Dictionary<string, int> { { "wheat", 4 }, { "potato", 6 }, { "tomato", 0 }, { "strawberry", 0 } };
             Sprinklers = 0;

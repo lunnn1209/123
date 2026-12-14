@@ -25,7 +25,7 @@ namespace MarsDiner
         /// <summary>暫停選單開著：各階段的 Update 會直接 return。</summary>
         public static bool Paused;
         /// <summary>遊戲操作要被擋住：暫停、對話中，或對話剛關掉的那一幀。</summary>
-        public static bool Blocked { get { return Paused || DialogueBox.Active || DialogueBox.ClosedFrame == Time.frameCount; } }
+        public static bool Blocked { get { return Paused || DialogueBox.Active || DialogueBox.ClosedFrame == Time.frameCount || Dialog.OpenCount > 0; } }
         Bloom bloom;
 
         public Camera Cam;
@@ -152,11 +152,11 @@ namespace MarsDiner
         void StartFarm()
         {
             SaveSystem.Save(GameState.Slot);
-            var f = Switch<FarmPhase>("Farm");
+            var f = Switch<WorldPhase>("World");
             f.Finished = StartDive;
             QuestTracker.Show = true;
-            // 早上是播劇情的時機；播完再存一次，避免重開遊戲又看一次
-            if (Story.HasPending()) Story.RunPending(() => SaveSystem.Save(GameState.Slot));
+            // 新遊戲的第一天早上播開場；之後的劇情都要走去找 NPC 說話
+            if (GameState.Flag("opening") == 0) Story.RunPending(() => SaveSystem.Save(GameState.Slot));
         }
 
         void StartDive()
@@ -246,7 +246,7 @@ namespace MarsDiner
                 GameState.AdvanceFarmDay(); // 過夜：有澆水的作物長大
                 StartFarm();
             };
-            if (Story.HasPending()) Story.RunPending(null);
+            Story.Tick();
         }
     }
 }

@@ -11,7 +11,9 @@ namespace MarsDiner.EditorTools
     {
         void OnPreprocessTexture()
         {
-            if (!assetPath.Replace('\\', '/').Contains("MarsDiner/Resources/Art/")) return;
+            string p = assetPath.Replace('\\', '/');
+            if (p.Contains("MarsDiner/Resources/World/")) { WorldBuilder.ApplySpriteSettings((TextureImporter)assetImporter, p); return; }
+            if (!p.Contains("MarsDiner/Resources/Art/")) return;
             var ti = (TextureImporter)assetImporter;
             ti.textureType = TextureImporterType.Default;
             ti.filterMode = FilterMode.Point;
@@ -51,6 +53,11 @@ namespace MarsDiner.EditorTools
             SessionState.SetBool("MarsDinerSetupDone", true);
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             EnsureMaterials();
+            if (!File.Exists(WorldBuilder.PrefabPath))
+            {
+                // 第一次：產生預設的開放世界地圖（之後在編輯器裡改這個 Prefab 就好）
+                WorldBuilder.BuildAll(false);
+            }
             if (!File.Exists(ScenePath))
             {
                 CreateScene();
@@ -62,8 +69,7 @@ namespace MarsDiner.EditorTools
         [MenuItem("Mars Diner/Debug/Complete Current Quest", false, 100)]
         static void DebugQuest()
         {
-            MarsDiner.Story.DebugCompleteCurrent();
-            MarsDiner.Story.RunPending(null);
+            MarsDiner.Story.DebugCompleteCurrent(); // 之後去找委託人（頭上有「!」）回報
         }
 
         [MenuItem("Mars Diner/Debug/Add Money and Minerals", false, 101)]
@@ -77,8 +83,7 @@ namespace MarsDiner.EditorTools
         [MenuItem("Mars Diner/Debug/Jump to Final Quest", false, 102)]
         static void DebugFinal()
         {
-            MarsDiner.Story.DebugJumpToFinal();
-            MarsDiner.Story.RunPending(null);
+            MarsDiner.Story.DebugJumpToFinal(); // 之後去找莉亞指揮官
         }
 
         [MenuItem("Mars Diner/Debug/Jump to Final Quest", true)]

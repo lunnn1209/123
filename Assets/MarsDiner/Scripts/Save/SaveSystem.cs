@@ -11,6 +11,7 @@ namespace MarsDiner
     [Serializable]
     public class SaveTile
     {
+        public int x, y; // v2 起：世界地圖上的格子座標
         public bool tilled, watered, sprinkler;
         public string crop;
         public int growth;
@@ -20,7 +21,7 @@ namespace MarsDiner
     [Serializable]
     public class SaveData
     {
-        public int version = 1;
+        public int version = 2; // 1 = 固定 10×6 農場；2 = 開放世界（格子座標）
         public string savedAt;   // ISO 時間，用來找「最近的存檔」
         public float playTime;
         public int day, money, reputation, sprinklers, energy, water;
@@ -81,12 +82,11 @@ namespace MarsDiner
                 flags = ToList(GameState.Flags),
                 built = GameState.Built.ToList(),
             };
-            for (int z = 0; z < GameState.FarmH; z++)
-                for (int x = 0; x < GameState.FarmW; x++)
-                {
-                    var t = GameState.Farm[x, z];
-                    s.farm.Add(new SaveTile { tilled = t.Tilled, watered = t.Watered, sprinkler = t.Sprinkler, crop = string.IsNullOrEmpty(t.Crop) ? "" : t.Crop, growth = t.Growth });
-                }
+            foreach (var kv in GameState.Farm)
+            {
+                var t = kv.Value;
+                s.farm.Add(new SaveTile { x = kv.Key.x, y = kv.Key.y, tilled = t.Tilled, watered = t.Watered, sprinkler = t.Sprinkler, crop = string.IsNullOrEmpty(t.Crop) ? "" : t.Crop, growth = t.Growth });
+            }
             try
             {
                 // 先寫暫存檔再換名，避免寫到一半當機把存檔弄壞
@@ -128,20 +128,25 @@ namespace MarsDiner
             Fill(GameState.Seeds, s.seeds);
             Fill(GameState.Flags, s.flags);
             if (s.built != null) foreach (var b in s.built) GameState.Built.Add(b);
-            if (s.farm != null && s.farm.Count == GameState.FarmW * GameState.FarmH)
+            if (s.farm != null)
             {
-                int i = 0;
-                for (int z = 0; z < GameState.FarmH; z++)
-                    for (int x = 0; x < GameState.FarmW; x++, i++)
-                    {
-                        var st = s.farm[i];
-                        var t = GameState.Farm[x, z];
-                        t.Tilled = st.tilled;
-                        t.Watered = st.watered;
-                        t.Sprinkler = st.sprinkler;
-                        t.Crop = string.IsNullOrEmpty(st.crop) ? null : st.crop;
-                        t.Growth = st.growth;
-                    }
+                bool legacy = s.version < 2;
+                for (int i = 0; i < s.farm.Count; i++)
+                {
+                    var st = s.farm[i];
+                    if (st == null) continue;
+                    if (!st.tilled && !st.sprinkler && string.IsNullOrEmpty(st.crop)) continue;
+                    // 舊存檔：10×6 的第 i 格，放到新地圖農場的左下角
+                    var c = legacy
+                        ? GameState.LegacyFarmOrigin + new Vector2Int(i % GameState.LegacyFarmW, i / GameState.LegacyFarmW)
+                        : new Vector2Int(st.x, st.y);
+                    var t = GameState.FarmAtOrNew(c);
+                    t.Tilled = st.tilled;
+                    t.Watered = st.watered;
+                    t.Sprinkler = st.sprinkler;
+                    t.Crop = string.IsNullOrEmpty(st.crop) ? null : st.crop;
+                    t.Growth = st.growth;
+                }
             }
             return true;
         }

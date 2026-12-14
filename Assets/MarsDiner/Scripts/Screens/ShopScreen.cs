@@ -170,7 +170,7 @@ namespace MarsDiner
             if (GameState.Build(id))
             {
                 Build();
-                if (Story.HasPending()) Story.RunPending(Build); // 蓋好建築可能完成任務
+                Story.Tick(); // 蓋好建築可能完成任務（明天早上去找委託人回報）
             }
         }
     }

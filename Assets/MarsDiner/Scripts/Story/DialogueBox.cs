@@ -253,10 +253,11 @@ namespace MarsDiner
         void Update()
         {
             bool vis = GameManager.InGame && Show && !DialogueBox.Active && GameState.Flag("opening") == 1;
-            panel.SetActive(vis && !Story.AllDone);
+            panel.SetActive(vis && (!Story.AllDone || Story.NextTalker() != null));
             if (Story.JustCompleted != null && vis)
             {
-                toastLabel.text = "■ 任務完成：" + Story.JustCompleted + "　（回農場或補給站回報）";
+                var q0 = Story.Current;
+                toastLabel.text = "■ 任務完成：" + Story.JustCompleted + (q0 != null ? "　（去找" + Story.NameOf(Story.GiverOf(q0, true)) + "回報）" : "");
                 toastT = 4f;
                 Story.JustCompleted = null;
             }
@@ -267,10 +268,15 @@ namespace MarsDiner
             refreshT = 0.25f;
             Story.Tick();
             var q = Story.Current;
-            if (q == null) return;
+            if (q == null)
+            {
+                head.text = StoryData.ChapterNames[5];
+                body.text = "最後的抉擇\n去找" + Ui.Y("莉亞指揮官") + "談談";
+                return;
+            }
             head.text = StoryData.ChapterNames[q.Chapter];
-            if (Story.State == 2) body.text = Ui.Y(q.Title) + "\n<color=#7dff95>已完成！</color>回農場或補給站回報";
-            else if (Story.State == 0) body.text = "新任務等待中……";
+            if (Story.State == 2) body.text = Ui.Y(q.Title) + "\n<color=#7dff95>已完成！</color>去找" + Ui.Y(Story.NameOf(Story.GiverOf(q, true))) + "回報";
+            else if (Story.State == 0) body.text = "新任務\n去找" + Ui.Y(Story.NameOf(Story.GiverOf(q, false))) + "（頭上有「!」）";
             else body.text = Ui.Y(q.Title) + "\n" + q.Desc + "\n" + Ui.C(Story.ProgressText(q));
         }
     }

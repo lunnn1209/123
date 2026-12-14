@@ -1,0 +1,668 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.Tilemaps;
+using UnityEngine.UI;
+
+namespace MarsDiner
+{
+    /// <summary>
+    /// 早上的開放世界（正上方俯視，像星露谷）：農場、殖民地小鎮、荒地、地底氣閘。
+    /// 地圖本身是 Resources/World/WorldMap.prefab，在 Unity 編輯器裡用 Tilemap 和拖拉物件編輯；
+    /// 這個類別只負責：玩家移動、鏡頭、種田、互動（按 E）、HUD。
+    /// 世界座標：1 格 = 1 單位，x 往右、y 往上。
+    /// </summary>
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
+    public class WorldPhase : MonoBehaviour
+    {
+        public static WorldPhase Current;
+        public Action Finished;
+
+        const float SPEED = 5f, REACH = 1.7f;
+        static readonly string[] SLOTS = { "hoe", "can", "seed:wheat", "seed:potato", "seed:tomato", "seed:strawberry", "sprinkler" };
+
+        WorldMap map;
+        Camera cam;
+        Bounds bounds;
+        Rigidbody2D body;
+        SpriteRenderer player;
+        Vector2 facing = Vector2.down, moveInput;
+        float walkT, msgT, areaCheckT;
+        int slot;
+        Vector2Int target;
+        bool targetValid, ended;
+        string areaName = "";
+
+        Tilemap soil;
+        FarmArea[] farmAreas;
+        Interactable[] interactables;
+        AreaZone[] zones;
+        Interactable focus;
+        readonly Dictionary<Vector2Int, SpriteRenderer> crops = new Dictionary<Vector2Int, SpriteRenderer>();
+        readonly Dictionary<Vector2Int, SpriteRenderer> sprinklerObjs = new Dictionary<Vector2Int, SpriteRenderer>();
+        SpriteRenderer cursor;
+
+        // 鏡頭原本的設定（離開時還原給其他階段）
+        bool camWasOrtho;
+        CameraClearFlags camFlags;
+        Color camBg;
+
+        Canvas canvas;
+        Text infoLabel, hintLabel, msgLabel, promptLabel, areaLabel;
+        Image energyFill, waterFill;
+        GameObject msgPanel, shopPanel, promptPanel, areaPanel;
+        float areaT;
+        readonly List<Image> slotBg = new List<Image>();
+        readonly List<Text> slotCount = new List<Text>();
+        readonly List<KeyValuePair<Text, float>> floats = new List<KeyValuePair<Text, float>>();
+        readonly List<Vector3> floatWorld = new List<Vector3>();
+
+        // ================================================================ 建立
+
+        void Start()
+        {
+            Current = this;
+            cam = GameManager.I.Cam;
+            camWasOrtho = cam.orthographic;
+            camFlags = cam.clearFlags;
+            camBg = cam.backgroundColor;
+            cam.orthographic = true;
+            cam.transform.rotation = Quaternion.identity;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = GameState.Hex("#3a1c12");
+            cam.nearClipPlane = 0.1f;
+            cam.farClipPlane = 100f;
+            GameManager.I.SetAmbient(Color.white);
+
+            BuildUi();
+
+            var prefab = Resources.Load<GameObject>("World/WorldMap");
+            if (prefab == null)
+            {
+                ShowMsg("找不到世界地圖！請在 Unity 選單執行 Mars Diner → World → Rebuild Default World", 999f);
+                return;
+            }
+            map = Instantiate(prefab, transform).GetComponent<WorldMap>();
+            map.name = "WorldMap";
+            bounds = map.WorldBounds();
+            farmAreas = map.GetComponentsInChildren<FarmArea>(true);
+            interactables = map.GetComponentsInChildren<Interactable>(true);
+            zones = map.GetComponentsInChildren<AreaZone>(true);
+
+            // 地圖上的靜態圖片依 Y 排序（越下面越前面）；Tilemap 已經在編輯器設好 -5000 以下的順序
+            foreach (var sr in map.GetComponentsInChildren<SpriteRenderer>(true)) WorldArt.Sort(sr);
+
+            // 農地的土（翻土／澆水）疊在地面上
+            var sgo = new GameObject("Soil");
+            sgo.transform.SetParent(map.grid.transform, false);
+            soil = sgo.AddComponent<Tilemap>();
+            var str = sgo.AddComponent<TilemapRenderer>();
+            str.sortingOrder = -4900;
+
+            BuildPlayer();
+
+            var cgo = new GameObject("Cursor");
+            cgo.transform.SetParent(transform, false);
+            cursor = cgo.AddComponent<SpriteRenderer>();
+            cursor.sprite = WorldArt.FromArt("tile_cursor", false);
+            cursor.sortingOrder = -4700;
+
+            foreach (var c in GameState.Farm.Keys.ToList()) RefreshTile(c);
+            RefreshHotbar();
+            SnapCamera(true);
+            ShowMsg("第 " + GameState.Day + " 個火星日・早上｜照顧農場、逛逛殖民地，準備好就到東南邊的氣閘出發探勘", 5f);
+        }
+
+        void BuildPlayer()
+        {
+            var spawn = map.GetComponentInChildren<PlayerSpawn>(true);
+            var go = new GameObject("Player");
+            go.transform.SetParent(transform, false);
+            go.transform.position = spawn != null ? spawn.transform.position : bounds.center;
+            player = go.AddComponent<SpriteRenderer>();
+            player.sprite = WorldArt.Get("Chars/player_down_0");
+            body = go.AddComponent<Rigidbody2D>();
+            body.bodyType = RigidbodyType2D.Dynamic;
+            body.gravityScale = 0f;
+            body.constraints = RigidbodyConstraints2D.FreezeRotation;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            var col = go.AddComponent<BoxCollider2D>();
+            col.size = new Vector2(0.6f, 0.3f);
+            col.offset = new Vector2(0f, 0.15f);
+        }
+
+        void OnDestroy()
+        {
+            if (Current == this) Current = null;
+            if (cam != null)
+            {
+                cam.orthographic = camWasOrtho;
+                cam.clearFlags = camFlags;
+                cam.backgroundColor = camBg;
+            }
+        }
+
+        // ================================================================ 主迴圈
+
+        void Update()
+        {
+            if (ended || map == null) return;
+            if (GameManager.Blocked)
+            {
+                moveInput = Vector2.zero;
+                UpdateUi();
+                return;
+            }
+
+            int num = Keys.NumberPressed;
+            if (num >= 1 && num <= SLOTS.Length) SelectSlot(num - 1);
+
+            if (shopPanel.activeSelf)
+            {
+                moveInput = Vector2.zero;
+                if (Keys.UsePressed || Keys.ShopPressed) ToggleShop();
+                UpdateUi();
+                return;
+            }
+
+            moveInput = new Vector2((Keys.Right ? 1 : 0) - (Keys.Left ? 1 : 0), (Keys.Up ? 1 : 0) - (Keys.Down ? 1 : 0));
+            if (moveInput.sqrMagnitude > 0.01f)
+            {
+                moveInput.Normalize();
+                facing = Mathf.Abs(moveInput.x) > Mathf.Abs(moveInput.y) ? new Vector2(Mathf.Sign(moveInput.x), 0) : new Vector2(0, Mathf.Sign(moveInput.y));
+                walkT += Time.deltaTime;
+            }
+            else walkT = 0;
+
+            UpdateFocus();
+            UpdateTarget();
+            if (Keys.UsePressed && focus != null) focus.Interact(this);
+            else
+            {
+                bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+                if (Keys.ActionPressed || (Keys.MouseDown && !overUi)) UseTool();
+            }
+            UpdateUi();
+        }
+
+        void FixedUpdate()
+        {
+            if (body != null) body.linearVelocity = moveInput * SPEED;
+        }
+
+        void LateUpdate()
+        {
+            if (map == null || player == null) return;
+            string dir = facing.y > 0.5f ? "up" : (facing.y < -0.5f ? "down" : "side");
+            int frame = walkT > 0 ? 1 + ((int)(walkT / 0.15f) % 2) : 0;
+            var s = WorldArt.Get("Chars/player_" + dir + "_" + frame);
+            if (s != null) player.sprite = s;
+            player.flipX = dir == "side" && facing.x < 0;
+            WorldArt.Sort(player);
+            SnapCamera(false);
+        }
+
+        /// <summary>鏡頭跟著玩家，像素對齊（整數倍放大），而且不拍到地圖外面。</summary>
+        void SnapCamera(bool instant)
+        {
+            int scale = Mathf.Max(1, Mathf.RoundToInt(Screen.height / 270f));
+            float size = Screen.height / (2f * WorldArt.PPU * scale);
+            cam.orthographicSize = size;
+            float halfW = size * cam.aspect;
+            Vector3 p = player.transform.position + new Vector3(0, 0.75f, 0);
+            float x = bounds.size.x > halfW * 2 ? Mathf.Clamp(p.x, bounds.min.x + halfW, bounds.max.x - halfW) : bounds.center.x;
+            float y = bounds.size.y > size * 2 ? Mathf.Clamp(p.y, bounds.min.y + size, bounds.max.y - size) : bounds.center.y;
+            float unit = 1f / (WorldArt.PPU * scale);
+            x = Mathf.Round(x / unit) * unit;
+            y = Mathf.Round(y / unit) * unit;
+            cam.transform.position = new Vector3(x, y, -10f);
+        }
+
+        Vector2 Feet { get { return (Vector2)player.transform.position + new Vector2(0, 0.15f); } }
+
+        /// <summary>找出最近、可以互動的物件（顯示 [E] 提示）。</summary>
+        void UpdateFocus()
+        {
+            focus = null;
+            float best = float.MaxValue;
+            foreach (var it in interactables)
+            {
+                if (it == null || !it.Available) continue;
+                float d = Vector2.Distance(Feet, it.Point);
+                // 面向的方向稍微加分，避免兩個東西一樣近時亂跳
+                float facingBonus = Vector2.Dot((it.Point - Feet).normalized, facing) * 0.15f;
+                if (d <= it.range && d - facingBonus < best)
+                {
+                    best = d - facingBonus;
+                    focus = it;
+                }
+            }
+        }
+
+        public void FacePlayerToward(Vector3 p)
+        {
+            var d = (Vector2)(p - player.transform.position);
+            facing = Mathf.Abs(d.x) > Mathf.Abs(d.y) ? new Vector2(Mathf.Sign(d.x), 0) : new Vector2(0, Mathf.Sign(d.y));
+        }
+
+        // ================================================================ 種田
+
+        bool Tillable(Vector2Int c)
+        {
+            if (map.IsWall(c)) return false;
+            foreach (var a in farmAreas) if (a != null && a.isActiveAndEnabled && a.Contains(c)) return true;
+            return false;
+        }
+
+        void UpdateTarget()
+        {
+            targetValid = false;
+            // 滑鼠指到的格子在手搆得到的範圍內就用滑鼠的；否則用面前那一格
+            var m = cam.ScreenToWorldPoint(new Vector3(Keys.MousePos.x, Keys.MousePos.y, 10f));
+            var mc = map.WorldToCell(m);
+            if (Tillable(mc) && Vector2.Distance((Vector2)map.CellCenter(mc), Feet) <= REACH)
+            {
+                target = mc;
+                targetValid = true;
+            }
+            if (!targetValid)
+            {
+                var f = map.WorldToCell(Feet + facing * 0.8f);
+                if (Tillable(f)) { target = f; targetValid = true; }
+            }
+            cursor.enabled = targetValid && focus == null;
+            if (targetValid) cursor.transform.position = map.CellCenter(target);
+        }
+
+        void SelectSlot(int i)
+        {
+            slot = i;
+            RefreshHotbar();
+        }
+
+        void UseTool()
+        {
+            if (!targetValid) return;
+            string tool = SLOTS[slot];
+            var t = GameState.FarmAt(target) ?? new FarmTile();
+            var at = map.CellCenter(target) + Vector3.up * 0.8f;
+
+            // 成熟的作物：用什麼工具都能收成（跟星露谷一樣）
+            if (GameState.IsMature(t))
+            {
+                var c = GameState.Crop(t.Crop);
+                GameState.Storage[c.Id] += c.Yield;
+                Story.AddStat("harvested", c.Yield);
+                Float(at, "+" + c.Yield + " " + c.Name, GameState.Item(c.Id).Color);
+                if (c.Regrow > 0) t.Growth = c.Days - c.Regrow;
+                else { t.Crop = null; t.Growth = 0; }
+                RefreshTile(target);
+                return;
+            }
+
+            if (tool == "hoe")
+            {
+                if (t.Tilled || t.Sprinkler) return;
+                if (!Spend(GameState.TillCost)) return;
+                t = GameState.FarmAtOrNew(target);
+                t.Tilled = true;
+            }
+            else if (tool == "can")
+            {
+                if (!t.Tilled || t.Watered) return;
+                if (GameState.Water <= 0) { ShowMsg("水壺空了！走到水箱旁按 [E] 補水", 2.5f); return; }
+                if (!Spend(GameState.WaterCost)) return;
+                GameState.Water--;
+                t.Watered = true;
+            }
+            else if (tool.StartsWith("seed:"))
+            {
+                string id = tool.Substring(5);
+                if (!t.Tilled || t.Crop != null || t.Sprinkler) return;
+                if (GameState.Seeds[id] <= 0) { ShowMsg("沒有" + GameState.Crop(id).SeedName + "了，到殖民地小鎮的種子攤買", 2.5f); return; }
+                GameState.Seeds[id]--;
+                t.Crop = id;
+                t.Growth = 0;
+            }
+            else if (tool == "sprinkler")
+            {
+                if (t.Crop != null || t.Sprinkler) return;
+                if (GameState.Sprinklers <= 0) { ShowMsg("沒有灑水器了，種子攤可以用錢＋礦物做", 2.5f); return; }
+                GameState.Sprinklers--;
+                t = GameState.FarmAtOrNew(target);
+                t.Sprinkler = true;
+                t.Tilled = false;
+                t.Watered = false;
+            }
+            RefreshTile(target);
+            RefreshHotbar();
+        }
+
+        bool Spend(int energy)
+        {
+            if (GameState.Energy < energy)
+            {
+                ShowMsg("太累了⋯⋯體力用完，明天再繼續吧（可以直接去氣閘出發探勘）", 2.5f);
+                return false;
+            }
+            GameState.Energy -= energy;
+            return true;
+        }
+
+        void RefreshTile(Vector2Int c)
+        {
+            GameState.FarmCleanup(c);
+            var t = GameState.FarmAt(c);
+            var cell = new Vector3Int(c.x, c.y, 0);
+            soil.SetTile(cell, t == null || !t.Tilled ? null : WorldArt.ArtTile(t.Watered ? "farm_wet" : "farm_tilled"));
+
+            SpriteRenderer cr;
+            crops.TryGetValue(c, out cr);
+            if (t != null && t.Crop != null)
+            {
+                if (cr == null)
+                {
+                    var go = new GameObject("crop");
+                    go.transform.SetParent(transform, false);
+                    go.transform.position = map.CellCenter(c) + new Vector3(0, -0.45f, 0);
+                    cr = go.AddComponent<SpriteRenderer>();
+                    crops[c] = cr;
+                }
+                cr.sprite = WorldArt.FromArt("crop_" + t.Crop + "_" + GameState.Stage(t), true);
+                WorldArt.Sort(cr);
+            }
+            else if (cr != null)
+            {
+                Destroy(cr.gameObject);
+                crops.Remove(c);
+            }
+
+            SpriteRenderer sp;
+            sprinklerObjs.TryGetValue(c, out sp);
+            if (t != null && t.Sprinkler && sp == null)
+            {
+                var go = new GameObject("sprinkler");
+                go.transform.SetParent(transform, false);
+                go.transform.position = map.CellCenter(c) + new Vector3(0, -0.45f, 0);
+                sp = go.AddComponent<SpriteRenderer>();
+                sp.sprite = WorldArt.Get("Objects/sprinkler");
+                WorldArt.Sort(sp);
+                sprinklerObjs[c] = sp;
+            }
+        }
+
+        // ================================================================ 互動物件呼叫的動作
+
+        public void RefillWater()
+        {
+            GameState.Water = GameState.MaxWater;
+            Float(player.transform.position + Vector3.up * 1.6f, "水壺裝滿了！", Ui.Cyan);
+            RefreshHotbar();
+        }
+
+        public void AskDepart()
+        {
+            Dialog.Confirm(canvas.transform, "進入氣閘、出發探勘？\n今天在地面的時間就到這裡。", "出發", Depart, null, false);
+        }
+
+        void Depart()
+        {
+            if (ended) return;
+            ended = true;
+            moveInput = Vector2.zero;
+            if (Finished != null) Finished();
+        }
+
+        // ================================================================ UI
+
+        void BuildUi()
+        {
+            canvas = Ui.MakeCanvas(transform);
+
+            var info = Ui.Panel(canvas.transform, 380, "ui_panel", 14, 6);
+            Ui.Place((RectTransform)info.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(14, -14), new Vector2(380, 100));
+            infoLabel = Ui.Label(info.transform, "", 22, null, false);
+            Ui.Size(Ui.Bar(info.transform, GameState.Hex("#8cff7a"), out energyFill), -1, 14);
+            Ui.Size(Ui.Bar(info.transform, GameState.Hex("#4fb4ff"), out waterFill), -1, 14);
+
+            var m = Ui.Panel(canvas.transform, 0, "ui_panel", 12, 0);
+            Ui.Place((RectTransform)m.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 160), new Vector2(100, 50));
+            msgLabel = Ui.Label(m.transform, "", 22, null, false);
+            msgPanel = m.gameObject;
+
+            var a = Ui.Panel(canvas.transform, 0, "ui_header", 16, 0);
+            Ui.Place((RectTransform)a.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 150), new Vector2(100, 56));
+            areaLabel = Ui.Label(a.transform, "", 30, Ui.Yellow, false);
+            areaPanel = a.gameObject;
+            areaPanel.SetActive(false);
+
+            var p = Ui.Panel(canvas.transform, 0, "ui_panel", 10, 0);
+            Ui.Place((RectTransform)p.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(100, 40));
+            promptLabel = Ui.Label(p.transform, "", 20, null, false);
+            promptPanel = p.gameObject;
+
+            // 工具列
+            var bar = Ui.Image(canvas.transform, "ui_panel");
+            Ui.Place(bar.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 10), new Vector2(SLOTS.Length * 84 + 16, 92));
+            for (int i = 0; i < SLOTS.Length; i++)
+            {
+                int idx = i;
+                var s = Ui.Image(bar.transform, "ui_btn");
+                Ui.Place(s.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(12 + i * 84, 0), new Vector2(76, 76));
+                var btn = s.gameObject.AddComponent<Button>();
+                btn.transition = Selectable.Transition.None;
+                btn.onClick.AddListener(() => SelectSlot(idx));
+                var icon = Ui.Image(s.transform, SlotIcon(SLOTS[i]), null, false);
+                Ui.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 4), new Vector2(48, 48));
+                var k = Ui.Label(s.transform, (i + 1).ToString(), 12, Ui.Yellow, false);
+                Ui.Place(k.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(6, -4), new Vector2(20, 16));
+                var cnt = Ui.Label(s.transform, "", 18, Color.white, false, TextAnchor.LowerRight);
+                Ui.Outline(cnt, new Color(0.05f, 0.06f, 0.1f), 2);
+                Ui.Place(cnt.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-6, 2), new Vector2(60, 24));
+                slotBg.Add(s);
+                slotCount.Add(cnt);
+            }
+
+            var h = Ui.Panel(canvas.transform, 0, "ui_panel", 10, 0);
+            Ui.Place((RectTransform)h.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(100, 40));
+            hintLabel = Ui.Label(h.transform, "", 18, null, false);
+
+            BuildShop();
+        }
+
+        static string SlotIcon(string s)
+        {
+            if (s == "hoe") return "tool_hoe";
+            if (s == "can") return "tool_can";
+            if (s == "sprinkler") return "tool_sprinkler";
+            return "seed_" + s.Substring(5);
+        }
+
+        string SlotName(string s)
+        {
+            if (s == "hoe") return "鋤頭";
+            if (s == "can") return "澆水壺";
+            if (s == "sprinkler") return "自動灑水器";
+            return GameState.Crop(s.Substring(5)).SeedName;
+        }
+
+        void RefreshHotbar()
+        {
+            for (int i = 0; i < SLOTS.Length && i < slotBg.Count; i++)
+            {
+                slotBg[i].sprite = Art.UiSprite(i == slot ? "ui_header" : "ui_btn");
+                string s = SLOTS[i];
+                if (s == "can") slotCount[i].text = GameState.Water.ToString();
+                else if (s == "sprinkler") slotCount[i].text = GameState.Sprinklers.ToString();
+                else if (s.StartsWith("seed:")) slotCount[i].text = GameState.Seeds[s.Substring(5)].ToString();
+                else slotCount[i].text = "";
+            }
+        }
+
+        void UpdateUi()
+        {
+            infoLabel.text = "第 " + GameState.Day + " 個火星日・早上　" + Ui.C(areaName) +
+                             "\n體力 " + Ui.Y(GameState.Energy + "") + "/" + GameState.MaxEnergy +
+                             "　水壺 " + Ui.C(GameState.Water + "") + "/" + GameState.MaxWater + "　資金 " + Ui.Y("$" + GameState.Money);
+            energyFill.fillAmount = GameState.Energy / (float)GameState.MaxEnergy;
+            waterFill.fillAmount = GameState.Water / (float)GameState.MaxWater;
+            RefreshHotbar();
+
+            msgT -= Time.deltaTime;
+            msgPanel.SetActive(msgT > 0);
+
+            // 地區名稱
+            areaCheckT -= Time.deltaTime;
+            if (areaCheckT <= 0 && zones != null && player != null)
+            {
+                areaCheckT = 0.25f;
+                var z = zones.Where(q => q != null && q.isActiveAndEnabled && q.Contains(Feet)).OrderByDescending(q => q.priority).FirstOrDefault();
+                string n = z != null ? z.areaName : "";
+                if (n != areaName)
+                {
+                    areaName = n;
+                    if (n != "") { areaLabel.text = n; areaT = 2.2f; }
+                }
+            }
+            areaT -= Time.deltaTime;
+            areaPanel.SetActive(areaT > 0 && !GameManager.Blocked);
+
+            // [E] 提示：顯示在物件上方
+            bool showPrompt = focus != null && !GameManager.Blocked && !shopPanel.activeSelf;
+            promptPanel.SetActive(showPrompt);
+            if (showPrompt)
+            {
+                promptLabel.text = Ui.Key("E") + " " + focus.Prompt;
+                PlaceAtWorld((RectTransform)promptPanel.transform, (Vector3)focus.Point + new Vector3(0, 1.9f, 0));
+            }
+
+            string action = focus != null ? "" : "　" + Ui.Key("空白鍵/左鍵") + " " + SlotName(SLOTS[slot]) + "：" + ActionHint();
+            hintLabel.text = Ui.Key("WASD") + " 移動　" + Ui.Key("1~7") + " 換工具　" + Ui.Key("E") + " 互動" + action;
+
+            for (int i = floats.Count - 1; i >= 0; i--)
+            {
+                float t = floats[i].Value - Time.deltaTime;
+                var lbl = floats[i].Key;
+                floatWorld[i] += Vector3.up * Time.deltaTime * 0.8f;
+                if (t <= 0)
+                {
+                    Destroy(lbl.gameObject);
+                    floats.RemoveAt(i);
+                    floatWorld.RemoveAt(i);
+                    continue;
+                }
+                floats[i] = new KeyValuePair<Text, float>(lbl, t);
+                PlaceAtWorld(lbl.rectTransform, floatWorld[i]);
+                var c = lbl.color;
+                c.a = Mathf.Clamp01(t / 0.4f);
+                lbl.color = c;
+            }
+        }
+
+        string ActionHint()
+        {
+            string tool = SLOTS[slot];
+            if (!targetValid) return "走到農地上";
+            var t = GameState.FarmAt(target) ?? new FarmTile();
+            if (GameState.IsMature(t)) return Ui.Y("收成 " + GameState.Crop(t.Crop).Name);
+            if (t.Crop != null)
+            {
+                var c = GameState.Crop(t.Crop);
+                string grow = c.Name + "（" + Mathf.Min(t.Growth, c.Days) + "/" + c.Days + " 天）";
+                if (!t.Watered) return grow + (tool == "can" ? "　澆水" : "　今天還沒澆水");
+                return grow + "　今天已澆水";
+            }
+            if (t.Sprinkler) return "自動灑水器（每天早上幫上下左右澆水）";
+            switch (tool)
+            {
+                case "hoe": return t.Tilled ? "已經翻好土了" : "翻土（體力 -" + GameState.TillCost + "）";
+                case "can": return t.Tilled ? (t.Watered ? "已經澆過水" : "澆水（體力 -" + GameState.WaterCost + "）") : "先用鋤頭翻土";
+                case "sprinkler": return "放置灑水器";
+                default: return t.Tilled ? "播種" : "先用鋤頭翻土";
+            }
+        }
+
+        void BuildShop()
+        {
+            var v = Ui.CenterPanel(canvas.transform, 760);
+            shopPanel = v.gameObject;
+            Ui.Header(v.transform, "種子商店");
+            Ui.Label(v.transform, "<size=18>每種作物要「有澆水地過夜」滿指定天數才會成熟；番茄、草莓收成後會再長。</size>", 18, new Color(1, 1, 1, 0.75f));
+            foreach (var c in GameState.Crops)
+            {
+                var id = c.Id;
+                var row = Ui.Row(v.transform, 10);
+                Ui.Size(Ui.Image(row.transform, "seed_" + id, null, false), 36, 36);
+                var l = Ui.Label(row.transform, c.SeedName + "　" + Ui.Y("$" + c.SeedPrice) + "\n<size=12>" + c.Days + " 天成熟，收成 ×" + c.Yield + (c.Regrow > 0 ? "，之後每 " + c.Regrow + " 天再收一次" : "") + "</size>", 18);
+                Ui.Size(l, -1, -1, 1);
+                Ui.Size(Ui.Button(row.transform, "買 1", () => BuySeed(id, 1), 18), 90, 40);
+                Ui.Size(Ui.Button(row.transform, "買 5", () => BuySeed(id, 5), 18), 90, 40);
+            }
+            var sr = Ui.Row(v.transform, 10);
+            Ui.Size(Ui.Image(sr.transform, "tool_sprinkler", null, false), 36, 36);
+            var sl = Ui.Label(sr.transform, "自動灑水器　" + Ui.Y("$" + GameState.SprinklerPrice) + "＋銅礦 2、鐵礦 1\n<size=12>每天早上自動幫上下左右 4 格澆水（礦物從探勘挖）</size>", 18);
+            Ui.Size(sl, -1, -1, 1);
+            Ui.Size(Ui.Button(sr.transform, "製作", BuySprinkler, 18), 186, 40);
+            Ui.Button(v.transform, "關閉 [E]", ToggleShop, 24);
+            shopPanel.SetActive(false);
+        }
+
+        public void ToggleShop()
+        {
+            shopPanel.SetActive(!shopPanel.activeSelf);
+        }
+
+        void BuySeed(string id, int n)
+        {
+            int cost = GameState.Crop(id).SeedPrice * n;
+            if (GameState.Money < cost) { ShowMsg("錢不夠（需要 $" + cost + "）", 2f); return; }
+            GameState.Money -= cost;
+            GameState.Seeds[id] += n;
+            ShowMsg("買了 " + GameState.Crop(id).SeedName + " ×" + n, 1.5f);
+        }
+
+        void BuySprinkler()
+        {
+            if (GameState.Money < GameState.SprinklerPrice) { ShowMsg("錢不夠（需要 $" + GameState.SprinklerPrice + "）", 2f); return; }
+            foreach (var kv in GameState.SprinklerNeeds)
+                if (GameState.Minerals[kv.Key] < kv.Value) { ShowMsg(GameState.ItemName(kv.Key) + "不夠（需要 " + kv.Value + "）", 2f); return; }
+            GameState.Money -= GameState.SprinklerPrice;
+            foreach (var kv in GameState.SprinklerNeeds) GameState.Minerals[kv.Key] -= kv.Value;
+            GameState.Sprinklers++;
+            ShowMsg("做好一個自動灑水器！在工具列第 7 格", 2f);
+        }
+
+        public void ShowMsg(string t, float dur)
+        {
+            if (msgLabel == null) return;
+            msgLabel.text = t;
+            msgT = dur;
+            msgPanel.SetActive(true);
+        }
+
+        public void Float(Vector3 pos, string text, Color color)
+        {
+            var t = Ui.Label(canvas.transform, text, 22, color, false, TextAnchor.MiddleCenter);
+            Ui.Outline(t, new Color(0.05f, 0.06f, 0.1f), 2);
+            t.rectTransform.anchorMin = t.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            t.rectTransform.sizeDelta = new Vector2(320, 34);
+            floats.Add(new KeyValuePair<Text, float>(t, 1.3f));
+            floatWorld.Add(pos);
+            PlaceAtWorld(t.rectTransform, pos);
+        }
+
+        void PlaceAtWorld(RectTransform rt, Vector3 worldPos)
+        {
+            var sp = cam.WorldToScreenPoint(worldPos);
+            Vector2 local;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)canvas.transform, sp, null, out local);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = local;
+        }
+    }
+}

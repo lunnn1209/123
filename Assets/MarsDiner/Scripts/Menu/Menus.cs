@@ -5,8 +5,14 @@ using UnityEngine.UI;
 namespace MarsDiner
 {
     /// <summary>是 / 否 確認視窗。</summary>
+#if UNITY_6000_5_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public static class Dialog
     {
+        /// <summary>目前開著的確認視窗數量（開著時擋住遊戲操作）。</summary>
+        public static int OpenCount;
+
         public static GameObject Confirm(Transform canvas, string text, string yes, Action onYes, Action onNo = null, bool danger = true)
         {
             var shade = Ui.Image(canvas, "ui_white", new Color(0.02f, 0.03f, 0.06f, 0.8f));
@@ -16,8 +22,9 @@ namespace MarsDiner
             var v = Ui.CenterPanel(shade.transform, 620);
             Ui.Label(v.transform, text, 24, null, true, TextAnchor.MiddleCenter);
             var row = Ui.Row(v.transform, 14, true);
-            Ui.Button(row.transform, yes, () => { Destroy(go); if (onYes != null) onYes(); }, 24, danger);
-            Ui.Button(row.transform, "取消", () => { Destroy(go); if (onNo != null) onNo(); });
+            OpenCount++;
+            Ui.Button(row.transform, yes, () => { OpenCount = Mathf.Max(0, OpenCount - 1); Destroy(go); if (onYes != null) onYes(); }, 24, danger);
+            Ui.Button(row.transform, "取消", () => { OpenCount = Mathf.Max(0, OpenCount - 1); Destroy(go); if (onNo != null) onNo(); });
             return go;
         }
 
@@ -112,7 +119,7 @@ namespace MarsDiner
 #endif
     public static class Menus
     {
-        public const string Version = "v0.7";
+        public const string Version = "v0.8";
         /// <summary>子視窗用 ESC 關閉的那一幀，避免同一個 ESC 又把暫停選單關掉。</summary>
         public static int ClosedFrame = -1;
     }

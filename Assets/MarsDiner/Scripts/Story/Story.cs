@@ -115,6 +115,84 @@ namespace MarsDiner
             Set("qstate", 1);
         }
 
+        // ---------------------------------------------------------------- 找 NPC 對話（開放世界）
+
+        /// <summary>任務的委託人：介紹／回報對話裡第一個開口的角色（不算旁白和「你」）。</summary>
+        public static string GiverOf(QuestDef q, bool done)
+        {
+            var lines = done ? q.Done : q.Intro;
+            if (lines != null)
+                foreach (var l in lines)
+                    if (l.Speaker != null && l.Speaker != "you") return l.Speaker;
+            if (done) return GiverOf(q, false);
+            return "lia";
+        }
+
+        public static string NameOf(string npc)
+        {
+            string[] sp;
+            return StoryData.Speakers.TryGetValue(npc, out sp) ? sp[0] : npc;
+        }
+
+        /// <summary>要找誰說話才能推進劇情（沒有就回傳 null）。</summary>
+        public static string NextTalker()
+        {
+            if (GameState.Flag("opening") == 0) return null;
+            if (AllDone) return GameState.Flag("finale") == 1 && GameState.Flag("ending_shown") == 0 ? "lia" : null;
+            if (State == 2) return GiverOf(Current, true);
+            if (State == 0) return GiverOf(Current, false);
+            return null;
+        }
+
+        public static bool HasTalk(string npc) { Tick(); return NextTalker() == npc; }
+
+        /// <summary>和 NPC 說話：有劇情就推進劇情，沒有就閒聊。</summary>
+        public static void TalkTo(string npc, Action onDone)
+        {
+            Tick();
+            var lines = new List<Line>();
+            for (int guard = 0; guard < Quests.Length + 2 && !AllDone; guard++)
+            {
+                if (State == 2 && GiverOf(Current, true) == npc)
+                {
+                    var q = Current;
+                    if (q.Done != null) lines.AddRange(q.Done);
+                    lines.Add(new Line { Text = "【任務完成】" + Ui.Y(q.Title) + "\n<color=#8a93a8>獲得：" + RewardText(q) + "</color>" });
+                    Set("quest", Index + 1);
+                    Set("qstate", 0);
+                    if (AllDone) { Set("finale", 1); break; }
+                    continue;
+                }
+                if (State == 0 && GiverOf(Current, false) == npc) { Activate(lines); Tick(); continue; }
+                break;
+            }
+            JustCompleted = null;
+            bool finale = npc == "lia" && AllDone && GameState.Flag("finale") == 1 && GameState.Flag("ending_shown") == 0;
+            if (lines.Count == 0 && !finale)
+            {
+                DialogueBox.Play(new[] { StoryData.Chatter(npc, Chapter, GameState.Day) }, onDone);
+                return;
+            }
+            Action next = () =>
+            {
+                if (!finale) { if (onDone != null) onDone(); return; }
+                PlayFinale(onDone);
+            };
+            if (lines.Count > 0) DialogueBox.Play(lines.ToArray(), next);
+            else next();
+        }
+
+        static void PlayFinale(Action onDone)
+        {
+            DialogueBox.Play(StoryData.Finale, () =>
+            {
+                var end = new List<Line>(Ending == 2 ? StoryData.EndingB : StoryData.EndingA);
+                end.AddRange(StoryData.AfterEnding);
+                Set("ending_shown", 1);
+                DialogueBox.Play(end.ToArray(), onDone);
+            });
+        }
+
         /// <summary>有沒有要播的劇情。</summary>
         public static bool HasPending()
         {
@@ -133,6 +211,11 @@ namespace MarsDiner
             {
                 lines.AddRange(StoryData.Opening);
                 Set("opening", 1);
+                // 開場之後直接介紹第一個任務
+                if (State == 0 && !AllDone) { Activate(lines); Tick(); }
+                JustCompleted = null;
+                DialogueBox.Play(lines.ToArray(), onDone);
+                return;
             }
             // 連續處理：回報完成的任務 → 介紹下一個（如果下一個早就達成，也一起回報）
             for (int guard = 0; guard < Quests.Length + 2 && !AllDone; guard++)
@@ -188,11 +271,11 @@ namespace MarsDiner
         {
             if (GameState.Flag("opening") == 0) return "";
             if (AllDone)
-                return Ending == 0 ? "主線已完成" : "主線已完成（" + (Ending == 1 ? "結局Ａ　兩顆星球的餐桌" : "結局Ｂ　守護心跳的人") + "）";
+                return Ending == 0 ? "最後的抉擇：去找莉亞指揮官" : "主線已完成（" + (Ending == 1 ? "結局Ａ　兩顆星球的餐桌" : "結局Ｂ　守護心跳的人") + "）";
             var q = Current;
             string head = StoryData.ChapterNames[q.Chapter] + "\n";
-            if (State == 0) return head + "新任務等待中";
-            if (State == 2) return head + Ui.Y(q.Title) + "　已完成！回到農場或補給站回報";
+            if (State == 0) return head + "新任務：去找" + NameOf(GiverOf(q, false)) + "（頭上有「!」）";
+            if (State == 2) return head + Ui.Y(q.Title) + "　已完成！去找" + NameOf(GiverOf(q, true)) + "回報";
             return head + Ui.Y(q.Title) + "：" + q.Desc + "（" + ProgressText(q) + "）";
         }
     }
