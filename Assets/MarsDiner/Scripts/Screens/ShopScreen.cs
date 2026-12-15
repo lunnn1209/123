@@ -19,6 +19,7 @@ namespace MarsDiner
         public Action NextDay;
         Canvas canvas;
         GameObject root;
+        int tab;
 
         static readonly Color Dim = new Color(1, 1, 1, 0.7f);
 
@@ -40,7 +41,7 @@ namespace MarsDiner
             var left = Ui.Panel(rt, 560, "ui_panel", 16, 8);
             Ui.Place((RectTransform)left.transform, new Vector2(0.5f, 1), new Vector2(1, 1), new Vector2(-6, -12), new Vector2(560, 100));
             Ui.Header(left.transform, "殖民地補給站", 30);
-            Ui.Label(left.transform, "資金 " + Ui.Y("$" + GameState.Money) + "　　聲望 " + Ui.Y("★" + GameState.Reputation), 24);
+            Ui.Label(left.transform, "資金 " + Ui.Y("$" + GameState.Money) + "　　評價 " + Ui.Y(GameState.StarText), 24);
             Ui.Label(left.transform, "冷藏庫：" + GameState.ItemsText(GameState.Storage), 18, Dim);
 
             Ui.Label(left.transform, Ui.C("■ 裝備升級"), 18);
@@ -88,51 +89,94 @@ namespace MarsDiner
                 Ui.SetInteractable(sa, have > 0);
             }
 
-            // ---------------------------------------------------------- 右欄
+            // ---------------------------------------------------------- 右欄（分頁：殖民地建設／餐館經營）
             var right = Ui.Panel(rt, 620, "ui_panel", 16, 8);
             Ui.Place((RectTransform)right.transform, new Vector2(0.5f, 1), new Vector2(0, 1), new Vector2(6, -12), new Vector2(620, 100));
-            Ui.Header(right.transform, "殖民地建設　" + GameState.Built.Count + " / " + GameState.Buildings.Length, 30);
-            foreach (var bd in GameState.Buildings)
-            {
-                var id = bd.Id;
-                bool built = GameState.Has(id);
-                var card = Ui.Image(right.transform, built ? "ui_header" : "ui_btn");
-                var cv = card.gameObject.AddComponent<VerticalLayoutGroup>();
-                cv.padding = new RectOffset(10, 10, 6, 6);
-                cv.childControlWidth = cv.childControlHeight = true;
-                cv.childForceExpandWidth = true;
-                cv.childForceExpandHeight = false;
-                var row = Ui.Row(card.transform, 10);
-                var info = Ui.Rect(row.transform, "info");
-                var iv = info.gameObject.AddComponent<VerticalLayoutGroup>();
-                iv.childControlWidth = iv.childControlHeight = true;
-                iv.childForceExpandWidth = true;
-                iv.childForceExpandHeight = false;
-                iv.spacing = 2;
-                Ui.Size(info, -1, -1, 1);
-                Ui.Label(info, (built ? Ui.C("■ ") : "") + bd.Name + "<size=12>　" + bd.Desc + "</size>", 18);
-                if (!built) Ui.Label(info, CostText(bd), 12);
-                Button b;
-                if (built)
-                {
-                    b = Ui.Button(row.transform, "已建成", null, 18);
-                    Ui.SetInteractable(b, false);
-                }
-                else
-                {
-                    b = Ui.Button(row.transform, "建造", () => BuildIt(id), 18);
-                    Ui.SetInteractable(b, GameState.CanBuild(id));
-                }
-                Ui.Size(b, 110, 44);
-            }
-            if (GameState.GoalReached)
-                Ui.Label(right.transform, "所有建築完成，殖民地擴建成功！（垂直切片目標達成，可以繼續玩）", 18, GameState.Hex("#8cff7a"));
+            var tabs = Ui.Row(right.transform, 8, true);
+            var t0 = Ui.Button(tabs.transform, "殖民地建設 " + GameState.Built.Count + "/" + GameState.Buildings.Length, () => { tab = 0; Build(); }, 18);
+            var t1 = Ui.Button(tabs.transform, "餐館經營 " + GameState.StarText, () => { tab = 1; Build(); }, 18);
+            Ui.SetInteractable(tab == 0 ? t0 : t1, false);
+            if (tab == 1) { BuildDiner(right.transform); }
             else
-                Ui.Label(right.transform, "<size=12>蓋好的建築會出現在地表的平原上。目標：蓋完全部 " + GameState.Buildings.Length + " 棟。</size>", 18, Dim);
+            {
+                foreach (var bd in GameState.Buildings)
+                {
+                    var id = bd.Id;
+                    bool built = GameState.Has(id);
+                    var card = Ui.Image(right.transform, built ? "ui_header" : "ui_btn");
+                    var cv = card.gameObject.AddComponent<VerticalLayoutGroup>();
+                    cv.padding = new RectOffset(10, 10, 6, 6);
+                    cv.childControlWidth = cv.childControlHeight = true;
+                    cv.childForceExpandWidth = true;
+                    cv.childForceExpandHeight = false;
+                    var row = Ui.Row(card.transform, 10);
+                    var info = Ui.Rect(row.transform, "info");
+                    var iv = info.gameObject.AddComponent<VerticalLayoutGroup>();
+                    iv.childControlWidth = iv.childControlHeight = true;
+                    iv.childForceExpandWidth = true;
+                    iv.childForceExpandHeight = false;
+                    iv.spacing = 2;
+                    Ui.Size(info, -1, -1, 1);
+                    Ui.Label(info, (built ? Ui.C("■ ") : "") + bd.Name + "<size=12>　" + bd.Desc + "</size>", 18);
+                    if (!built) Ui.Label(info, CostText(bd), 12);
+                    Button b;
+                    if (built)
+                    {
+                        b = Ui.Button(row.transform, "已建成", null, 18);
+                        Ui.SetInteractable(b, false);
+                    }
+                    else
+                    {
+                        b = Ui.Button(row.transform, "建造", () => BuildIt(id), 18);
+                        Ui.SetInteractable(b, GameState.CanBuild(id));
+                    }
+                    Ui.Size(b, 110, 44);
+                }
+                if (GameState.GoalReached)
+                    Ui.Label(right.transform, "所有建築完成，殖民地擴建成功！（垂直切片目標達成，可以繼續玩）", 18, GameState.Hex("#8cff7a"));
+                else
+                    Ui.Label(right.transform, "<size=12>蓋好的建築會出現在地表的平原上。目標：蓋完全部 " + GameState.Buildings.Length + " 棟。</size>", 18, Dim);
+            }
 
             // ---------------------------------------------------------- 出發
             var go = Ui.Button(rt, "出發：第 " + (GameState.Day + 1) + " 個火星日", () => { if (NextDay != null) NextDay(); }, 24);
             Ui.Place((RectTransform)go.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(420, 50));
+        }
+
+        /// <summary>餐館經營分頁：評價、員工、裝潢。</summary>
+        void BuildDiner(Transform p)
+        {
+            int next = GameState.NextStarAt;
+            Ui.Label(p, "評價 " + Ui.Y(GameState.StarText) + "　聲望 " + GameState.Reputation + (next > 0 ? "／下一顆星 " + next : "（最高）") +
+                "\n<size=12>星越多：客人來得越快、菜價與小費越高；3 星起會有特殊客人（美食評論家、礦工隊長、星際商人）。</size>", 18);
+
+            Ui.Label(p, Ui.C("■ 員工") + "<size=12>　每晚打烊時付薪水，可以隨時解僱</size>", 18);
+            foreach (var st in GameState.Staff)
+            {
+                var id = st.Id;
+                bool hired = GameState.Hired(id);
+                var row = Ui.Row(p, 10);
+                var l = Ui.Label(row.transform, (hired ? Ui.C("■ ") : "") + st.Name + "　" + Ui.Y("$" + st.Wage + "／晚") + "\n<size=12>" + st.Desc + "</size>", 18);
+                Ui.Size(l, -1, -1, 1);
+                var b = Ui.Button(row.transform, hired ? "解僱" : "雇用", () => { GameState.Flags["staff_" + id] = hired ? 0 : 1; Build(); }, 18, hired);
+                Ui.Size(b, 110, 40);
+            }
+
+            Ui.Label(p, Ui.C("■ 裝潢") + "<size=12>　買了永久生效，晚上餐館裡看得到</size>", 18);
+            foreach (var d in GameState.Decor)
+            {
+                var id = d.Id;
+                bool own = GameState.OwnsDecor(id);
+                var row = Ui.Row(p, 10);
+                string info = (own ? Ui.C("■ ") : "") + d.Name + "<size=12>　" + d.Desc + "</size>";
+                if (!own) info += "\n<size=12>" + NeedText(d.Cost, d.Needs) + "</size>";
+                var l = Ui.Label(row.transform, info, 18);
+                Ui.Size(l, -1, -1, 1);
+                Button b;
+                if (own) { b = Ui.Button(row.transform, "已擁有", null, 18); Ui.SetInteractable(b, false); }
+                else { b = Ui.Button(row.transform, "購買", () => { if (GameState.BuyDecor(id)) Build(); }, 18); Ui.SetInteractable(b, GameState.CanBuyDecor(id)); }
+                Ui.Size(b, 110, 40);
+            }
         }
 
         /// <summary>費用一行：夠的綠色、不夠的紅色。</summary>

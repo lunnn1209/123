@@ -23,6 +23,19 @@ namespace MarsDiner
         public bool Unlocked { get { return Unlock == null || Unlock(); } }
     }
 
+    public class StaffDef
+    {
+        public string Id, Name, Desc;
+        public int Wage; // 每晚薪水
+    }
+
+    public class DecorDef
+    {
+        public string Id, Name, Desc;
+        public int Cost;
+        public Dictionary<string, int> Needs;
+    }
+
     public class UpgradeDef
     {
         public string Id, Name, Desc;
@@ -353,9 +366,74 @@ namespace MarsDiner
         /// <summary>太空衣耐熱／耐壓值 0 / 30 / 60 / 100。</summary>
         public static int SuitRating { get { return SUIT[Lv("suit")]; } }
         public static int BagCapacity { get { return BAG[Lv("bag")]; } }
-        public static int Seats { get { return Has("expand") ? 8 : 6; } }
-        public static float TipMult { get { return (Has("expand") ? 1.25f : 1f) * DailyEvents.TipMult; } }
-        public static float SpawnMult { get { return (Has("tower") ? 0.75f : 1f) * DailyEvents.SpawnMult; } }
+        // ------------------------------------------------------------ 餐館經營（v0.15）
+        public static readonly StaffDef[] Staff =
+        {
+            new StaffDef { Id = "waiter", Name = "服務生", Desc = "出餐台上有客人點的菜，會自動幫你上菜", Wage = 30 },
+            new StaffDef { Id = "cook", Name = "廚助", Desc = "烹飪時間 -35%", Wage = 60 },
+            new StaffDef { Id = "gatherer", Name = "採集員", Desc = "每天早上帶回 3 份食材", Wage = 50 },
+        };
+
+        public static readonly DecorDef[] Decor =
+        {
+            new DecorDef { Id = "plant", Name = "火星植栽", Desc = "小費 +6%、客人耐心 +8%", Cost = 250, Needs = N("iron", 2) },
+            new DecorDef { Id = "lamp", Name = "霓虹燈飾", Desc = "小費 +6%、客人耐心 +8%", Cost = 300, Needs = N("iron", 3, "copper", 2) },
+            new DecorDef { Id = "mural", Name = "星空壁畫", Desc = "小費 +6%、客人耐心 +8%", Cost = 600, Needs = N("copper", 4, "titanium", 1) },
+            new DecorDef { Id = "jukebox", Name = "太空點唱機", Desc = "小費 +6%、客人耐心 +8%", Cost = 900, Needs = N("titanium", 2, "gold", 1) },
+            new DecorDef { Id = "tables", Name = "加開一桌", Desc = "座位 +2", Cost = 1200, Needs = N("iron", 8, "titanium", 3) },
+        };
+
+        public static bool Hired(string id) { return Flag("staff_" + id) > 0; }
+        public static int Wages { get { return Staff.Where(x => Hired(x.Id)).Sum(x => x.Wage); } }
+        public static bool OwnsDecor(string id) { return Flag("decor_" + id) > 0; }
+        public static int DecorCount { get { return Decor.Count(d => d.Id != "tables" && OwnsDecor(d.Id)); } }
+
+        public static bool CanBuyDecor(string id)
+        {
+            var d = Decor.First(x => x.Id == id);
+            if (OwnsDecor(id) || Money < d.Cost) return false;
+            return d.Needs.All(kv => Minerals[kv.Key] >= kv.Value);
+        }
+
+        public static bool BuyDecor(string id)
+        {
+            if (!CanBuyDecor(id)) return false;
+            var d = Decor.First(x => x.Id == id);
+            Money -= d.Cost;
+            foreach (var kv in d.Needs) Minerals[kv.Key] -= kv.Value;
+            Flags["decor_" + id] = 1;
+            return true;
+        }
+
+        /// <summary>餐館星等 1~5：用聲望換算（門檻偏輕鬆）。</summary>
+        public static readonly int[] StarAt = { 0, 30, 80, 160, 300 };
+        public static int Stars { get { int n = 0; foreach (var t in StarAt) if (Reputation >= t) n++; return Mathf.Max(1, n); } }
+        public static string StarText { get { return new string('★', Stars) + new string('☆', 5 - Stars); } }
+        public static int NextStarAt { get { return Stars >= 5 ? -1 : StarAt[Stars]; } }
+
+        public static int Tables { get { return 3 + (Has("expand") ? 1 : 0) + (OwnsDecor("tables") ? 1 : 0); } }
+        public static int Seats { get { return Tables * 2; } }
+        public static float TipMult { get { return (Has("expand") ? 1.25f : 1f) * (1f + 0.1f * (Stars - 1)) * (1f + 0.06f * DecorCount) * DailyEvents.TipMult; } }
+        public static float PriceMult { get { return 1f + 0.05f * (Stars - 1); } }
+        public static float PatienceMult { get { return 1f + 0.08f * DecorCount; } }
+        public static float SpawnMult { get { return (Has("tower") ? 0.75f : 1f) * (1f - 0.07f * (Stars - 1)) * DailyEvents.SpawnMult; } }
+
+        /// <summary>採集員：早上帶回的食材（顯示一次就清掉，不存檔）。</summary>
+        public static string LastGather = "";
+        public static void MorningGather()
+        {
+            LastGather = "";
+            if (!Hired("gatherer")) return;
+            var pool = new[] { "fungus", "ice", "potato", "wheat", "fungus", "ice" };
+            var got = new Dictionary<string, int>();
+            for (int i = 0; i < 3; i++)
+            {
+                var id = pool[Random.Range(0, pool.Length)];
+                int n; got.TryGetValue(id, out n); got[id] = n + 1;
+                Storage[id] += 1;
+            }
+            LastGather = ItemsText(got);
+        }
         public static int RepPerServe { get { return Has("tower") ? 2 : 1; } }
 
         public static int SellPrice(string mineral)

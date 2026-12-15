@@ -232,7 +232,14 @@ namespace MarsDiner
             var lines = new List<string>();
             lines.Add("服務客人：" + Ui.Y(served + "") + " 位　　等太久生氣離開：" + lost + " 位");
             lines.Add("今晚營收：" + Ui.Y("$" + income) + "（其中小費 $" + tips + "）");
-            lines.Add("餐館聲望：" + Ui.Y("★" + GameState.Reputation));
+            lines.Add("餐館評價：" + Ui.Y(GameState.StarText) + "　聲望 " + GameState.Reputation +
+                      (GameState.NextStarAt > 0 ? "（下一顆星：" + GameState.NextStarAt + "）" : "（最高評價！）"));
+            int wages = GameState.Wages;
+            if (wages > 0)
+            {
+                GameState.Money = Mathf.Max(0, GameState.Money - wages);
+                lines.Add("員工薪水：<color=#ff7a6a>-$" + wages + "</color>");
+            }
             if (refunded) lines.Add("沒煮完的份量，食材已退回冷藏庫。");
             lines.Add("");
             lines.Add("目前資金：" + Ui.Y("$" + GameState.Money));
@@ -247,6 +254,7 @@ namespace MarsDiner
             {
                 GameState.Day += 1;
                 GameState.AdvanceFarmDay(); // 過夜：有澆水的作物長大
+                GameState.MorningGather();  // 採集員帶回食材
                 DailyEvents.Roll();         // 抽今天的隨機事件
                 StartFarm();
             };

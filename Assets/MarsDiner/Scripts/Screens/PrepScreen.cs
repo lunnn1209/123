@@ -31,6 +31,11 @@ namespace MarsDiner
             Ui.Header(v.transform, "準備今晚的菜單｜第 " + GameState.Day + " 個火星日", 30);
             if (fresh.Count > 0)
                 Ui.Label(v.transform, "新食譜解鎖！" + Ui.Y(string.Join("、", fresh.Select(r => r.Name).ToArray())), 18, GameState.Hex("#8cff7a"));
+            if (GameState.LastGather != "")
+            {
+                Ui.Label(v.transform, "採集員今天帶回：" + Ui.Y(GameState.LastGather), 18, GameState.Hex("#8cff7a"));
+                GameState.LastGather = "";
+            }
             storageLabel = Ui.Label(v.transform, "", 18);
 
             // 已解鎖的菜：兩欄排列
