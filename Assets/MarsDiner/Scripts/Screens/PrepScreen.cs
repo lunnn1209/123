@@ -22,35 +22,42 @@ namespace MarsDiner
             foreach (var r in GameState.Recipes) plan[r.Id] = 0;
             plan["mash"] = 6;
 
+            var fresh = GameState.NewRecipes();
+
             var canvas = Ui.MakeCanvas(transform);
             Ui.Backdrop(canvas.transform, "diner_bg", 0.45f);
-            var v = Ui.Panel(canvas.transform, 1040, "ui_panel", 14, 6);
-            Ui.Place((RectTransform)v.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1040, 100));
-            Ui.Header(v.transform, "準備今晚的菜單｜第 " + GameState.Day + " 個火星日");
-            storageLabel = Ui.Label(v.transform, "", 24);
+            var v = Ui.Panel(canvas.transform, 1180, "ui_panel", 14, 4);
+            Ui.Place((RectTransform)v.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1180, 100));
+            Ui.Header(v.transform, "準備今晚的菜單｜第 " + GameState.Day + " 個火星日", 30);
+            if (fresh.Count > 0)
+                Ui.Label(v.transform, "新食譜解鎖！" + Ui.Y(string.Join("、", fresh.Select(r => r.Name).ToArray())), 18, GameState.Hex("#8cff7a"));
+            storageLabel = Ui.Label(v.transform, "", 18);
 
-            var head = Ui.Row(v.transform);
-            Ui.Size(Ui.Label(head.transform, "", 18, null, false), 52);
-            Ui.Size(Ui.Label(head.transform, "菜色", 18, new Color(1, 1, 1, .55f), false), 200);
-            Ui.Size(Ui.Label(head.transform, "需要食材（每份）", 18, new Color(1, 1, 1, .55f), false), 380);
-            Ui.Size(Ui.Label(head.transform, "售價", 18, new Color(1, 1, 1, .55f), false), 80);
-            Ui.Size(Ui.Label(head.transform, "份數", 18, new Color(1, 1, 1, .55f), false, TextAnchor.UpperCenter), 170);
-
-            foreach (var r in GameState.Recipes)
+            // 已解鎖的菜：兩欄排列
+            var open = GameState.Recipes.Where(r => r.Unlocked).ToList();
+            for (int i = 0; i < open.Count; i += 2)
             {
-                var id = r.Id;
-                var row = Ui.Row(v.transform);
-                Ui.Size(Ui.Image(row.transform, r.Icon, null, false), 52, 36);
-                Ui.Size(Ui.Label(row.transform, r.Name, 24, r.Color, false), 200);
-                Ui.Size(Ui.Label(row.transform, GameState.NeedsText(r), 18, null, true), 380);
-                Ui.Size(Ui.Label(row.transform, "$" + r.Price, 24, Ui.Yellow, false), 80);
-                minus[id] = Ui.Button(row.transform, "－", () => Change(id, -1));
-                Ui.Size(minus[id], 52, 40);
-                counts[id] = Ui.Label(row.transform, "0", 24, null, false, TextAnchor.MiddleCenter);
-                Ui.Size(counts[id], 56);
-                plus[id] = Ui.Button(row.transform, "＋", () => Change(id, 1));
-                Ui.Size(plus[id], 52, 40);
+                var row = Ui.Row(v.transform, 16);
+                for (int k = i; k < Mathf.Min(i + 2, open.Count); k++)
+                {
+                    var r = open[k];
+                    var id = r.Id;
+                    var cell = Ui.Row(row.transform, 6);
+                    Ui.Size(cell, 560);
+                    Ui.Size(Ui.Image(cell.transform, r.Icon, null, false), 40, 28);
+                    Ui.Size(Ui.Label(cell.transform, r.Name + "　" + Ui.Y("$" + r.Price) + "\n<size=12>" + GameState.NeedsText(r) + "</size>", 18, r.Color, false), 330);
+                    minus[id] = Ui.Button(cell.transform, "－", () => Change(id, -1), 18);
+                    Ui.Size(minus[id], 44, 34);
+                    counts[id] = Ui.Label(cell.transform, "0", 24, null, false, TextAnchor.MiddleCenter);
+                    Ui.Size(counts[id], 44);
+                    plus[id] = Ui.Button(cell.transform, "＋", () => Change(id, 1), 18);
+                    Ui.Size(plus[id], 44, 34);
+                }
             }
+            var locked = GameState.Recipes.Where(r => !r.Unlocked).ToList();
+            if (locked.Count > 0)
+                Ui.Label(v.transform, "<size=12>未解鎖（" + locked.Count + "）：" +
+                    string.Join("　", locked.Select(r => r.Name + "＝" + r.Hint).ToArray()) + "</size>", 18, new Color(1, 1, 1, .55f));
 
             limitLabel = Ui.Label(v.transform, "", 18, Ui.Cyan);
             var btns = Ui.Row(v.transform, 12, true);
@@ -70,13 +77,15 @@ namespace MarsDiner
 
         int DishCount()
         {
-            return plan.Count(kv => kv.Value > 0);
+            return plan.Count(kv => kv.Key != "mash" && kv.Value > 0);
         }
 
         bool CanAdd(string id)
         {
             // 每晚最多上架 6 道菜
-            if (plan[id] == 0 && DishCount() >= GameState.MaxDishesPerNight) return false;
+            // 每晚菜單有上限（馬鈴薯泥不算）
+            if (id != "mash" && plan[id] == 0 && DishCount() >= GameState.MenuSlots) return false;
+            if (!GameState.Recipe(id).Unlocked) return false;
             if (id == "mash") return plan["mash"] < GameState.MashMax;
             var rem = Remaining();
             return GameState.Recipe(id).Needs.All(kv => rem[kv.Key] >= kv.Value);
@@ -92,7 +101,7 @@ namespace MarsDiner
         void AutoFill()
         {
             foreach (var r in GameState.Recipes) if (r.Id != "mash") plan[r.Id] = 0;
-            foreach (var r in GameState.Recipes.OrderByDescending(x => x.Price))
+            foreach (var r in GameState.Recipes.Where(x => x.Unlocked).OrderByDescending(x => x.Price))
             {
                 if (r.Id == "mash") continue;
                 while (CanAdd(r.Id)) plan[r.Id]++;
@@ -103,7 +112,7 @@ namespace MarsDiner
         void Refresh()
         {
             storageLabel.text = "冷藏庫剩餘：" + Ui.Y(GameState.ItemsText(Remaining()));
-            limitLabel.text = "今晚菜單 " + Ui.Y(DishCount() + "/" + GameState.MaxDishesPerNight) + " 道　貴的菜賺得多，但食材要去更深處找或在農場種。沒煮完的份量會退回冷藏庫。";
+            limitLabel.text = "今晚菜單 " + Ui.Y(DishCount() + "/" + GameState.MenuSlots) + " 道（馬鈴薯泥不算，蓋餐館擴建、通訊塔可以多放）。沒煮完的份量會退回冷藏庫。";
             foreach (var id in counts.Keys)
             {
                 counts[id].text = plan[id].ToString();

@@ -35,10 +35,10 @@ namespace MarsDiner
             { SOIL, 0.55f }, { ROCK, 1.7f }, { ORE, 1.3f }, { ICE, 0.8f },
             { COPPER, 1.1f }, { TITANIUM, 2.4f }, { GOLD, 2.0f }, { RARE, 3.0f },
         };
-        /// <summary>需要的雷射等級（0~3）：鈦 1、金 2、稀土 3。</summary>
+        /// <summary>需要的雷射等級（0~3）：鈦 1、金與稀土 2（第 3 章任務就要稀土）。</summary>
         static readonly Dictionary<byte, int> DRILL_TIER = new Dictionary<byte, int>
         {
-            { TITANIUM, 1 }, { GOLD, 2 }, { RARE, 3 },
+            { TITANIUM, 1 }, { GOLD, 2 }, { RARE, 2 },
         };
 
         /// <summary>地底分層（v0.13）：每層有自己的礦物、危險與需要的裝備。</summary>
@@ -267,7 +267,9 @@ namespace MarsDiner
                     if (Cell(x, y) != EMPTY || !Solid(x, y + 1) || Solid(x, y - 1)) continue;
                     int L = LayerAt((y - SURF) * METERS_PER_TILE);
                     float r = Rand();
-                    if (L >= 2 && r < 0.06f) AddPickup(x, y, "microbe");
+                    if (L == 3 && r < 0.07f) AddPickup(x, y, "pepper");        // 熔岩層：熔岩辣椒
+                    else if (L == 4 && r < 0.07f) AddPickup(x, y, "pearl");    // 深淵層：深淵珍珠
+                    else if (L >= 2 && r < 0.06f) AddPickup(x, y, "microbe");
                     else if (L >= 1 && r < (L == 2 ? 0.16f : 0.08f)) AddPickup(x, y, "fungus");
                 }
 

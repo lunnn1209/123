@@ -17,6 +17,10 @@ namespace MarsDiner
         public Dictionary<string, int> Needs;
         public int Price;
         public Color Color;
+        /// <summary>解鎖條件（null = 一開始就有）與給玩家看的提示。</summary>
+        public System.Func<bool> Unlock;
+        public string Hint;
+        public bool Unlocked { get { return Unlock == null || Unlock(); } }
     }
 
     public class UpgradeDef
@@ -71,6 +75,8 @@ namespace MarsDiner
             new ItemDef { Id = "fungus", Name = "火星菇", Color = Hex("#f2804d") },
             new ItemDef { Id = "microbe", Name = "發光微生物", Color = Hex("#73ff99") },
             new ItemDef { Id = "meat", Name = "甲殼肉", Color = Hex("#f2c780") },
+            new ItemDef { Id = "pepper", Name = "熔岩辣椒", Color = Hex("#ff6a2a") },
+            new ItemDef { Id = "pearl", Name = "深淵珍珠", Color = Hex("#c896ff") },
             // 農作物（農場種的）
             new ItemDef { Id = "potato", Name = "火星馬鈴薯", Color = Hex("#e0b070") },
             new ItemDef { Id = "wheat", Name = "星麥", Color = Hex("#f2d77a") },
@@ -84,24 +90,62 @@ namespace MarsDiner
             new ItemDef { Id = "rare", Name = "稀土結晶", Icon = "icon_rare", Color = Hex("#d68cff"), Price = 80 },
         };
 
-        public static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "potato", "wheat", "tomato", "strawberry" };
+        public static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "potato", "wheat", "tomato", "strawberry" };
         public static readonly string[] MineralIds = { "iron", "copper", "titanium", "gold", "rare" };
 
-        /// <summary>溫室馬鈴薯泥免費、無限，讓餐館每晚都能開。</summary>
+        static Dictionary<string, int> Need(params object[] kv) { return N(kv); }
+        static int St(string k) { return Flag("stat_" + k); }
+        static int Heart(string id) { return Flag("town_fr_" + id); }
+
+        /// <summary>
+        /// 食譜（v0.14）：馬鈴薯泥免費、不佔菜單；其他 13 道要解鎖。
+        /// 解鎖來源：採集／打倒甲殼蟲、居民好感、蓋建築、下到更深的地層。
+        /// </summary>
         public static readonly RecipeDef[] Recipes =
         {
             new RecipeDef { Id = "mash", Name = "溫室馬鈴薯泥", Icon = "dish_mash", Needs = new Dictionary<string, int>(), Price = 10, Color = Hex("#f2e08c") },
-            new RecipeDef { Id = "ramen", Name = "冰晶拉麵", Icon = "dish_ramen", Needs = new Dictionary<string, int> { { "ice", 2 }, { "fungus", 1 } }, Price = 35, Color = Hex("#99d9ff") },
-            new RecipeDef { Id = "grill", Name = "甲殼燒", Icon = "dish_grill", Needs = new Dictionary<string, int> { { "meat", 1 }, { "ice", 1 } }, Price = 50, Color = Hex("#f28c4d") },
-            new RecipeDef { Id = "soup", Name = "星光濃湯", Icon = "dish_soup", Needs = new Dictionary<string, int> { { "microbe", 1 }, { "fungus", 1 }, { "meat", 1 } }, Price = 95, Color = Hex("#73ffa6") },
-            // 農場作物做的菜
-            new RecipeDef { Id = "bread", Name = "星麥麵包", Icon = "dish_bread", Needs = new Dictionary<string, int> { { "wheat", 2 } }, Price = 28, Color = Hex("#f2c97a") },
-            new RecipeDef { Id = "fries", Name = "火星薯條", Icon = "dish_fries", Needs = new Dictionary<string, int> { { "potato", 2 } }, Price = 32, Color = Hex("#ffd24a") },
-            new RecipeDef { Id = "stew", Name = "番茄甲殼燉", Icon = "dish_stew", Needs = new Dictionary<string, int> { { "tomato", 1 }, { "meat", 1 } }, Price = 70, Color = Hex("#ff6a4a") },
-            new RecipeDef { Id = "parfait", Name = "霜晶草莓聖代", Icon = "dish_parfait", Needs = new Dictionary<string, int> { { "strawberry", 1 }, { "ice", 1 } }, Price = 88, Color = Hex("#ff9ac0") },
+            new RecipeDef { Id = "bread", Name = "星麥麵包", Icon = "dish_bread", Needs = Need("wheat", 2), Price = 30, Color = Hex("#f2c97a") },
+            new RecipeDef { Id = "fries", Name = "火星薯條", Icon = "dish_fries", Needs = Need("potato", 2), Price = 35, Color = Hex("#ffd24a") },
+            new RecipeDef { Id = "ramen", Name = "冰晶拉麵", Icon = "dish_ramen", Needs = Need("ice", 2, "fungus", 1), Price = 45, Color = Hex("#99d9ff") },
+            new RecipeDef { Id = "grill", Name = "甲殼燒", Icon = "dish_grill", Needs = Need("meat", 1, "ice", 1), Price = 55, Color = Hex("#f28c4d"),
+                Unlock = () => St("got_meat") >= 1, Hint = "取得甲殼肉" },
+            new RecipeDef { Id = "risotto", Name = "菇菇燉飯", Icon = "dish_risotto", Needs = Need("fungus", 2, "wheat", 1), Price = 65, Color = Hex("#e8c890"),
+                Unlock = () => Heart("chef") >= 2, Hint = "鍋巴好感 2" },
+            new RecipeDef { Id = "stew", Name = "番茄甲殼燉", Icon = "dish_stew", Needs = Need("tomato", 1, "meat", 1), Price = 75, Color = Hex("#ff6a4a"),
+                Unlock = () => Heart("farmer") >= 2, Hint = "小禾好感 2" },
+            new RecipeDef { Id = "soup", Name = "星光濃湯", Icon = "dish_soup", Needs = Need("microbe", 1, "fungus", 1, "meat", 1), Price = 110, Color = Hex("#73ffa6"),
+                Unlock = () => Has("greenhouse"), Hint = "蓋好溫室" },
+            new RecipeDef { Id = "parfait", Name = "霜晶草莓聖代", Icon = "dish_parfait", Needs = Need("strawberry", 1, "ice", 1), Price = 120, Color = Hex("#ff9ac0"),
+                Unlock = () => Has("icemaker"), Hint = "蓋好製冰廠" },
+            new RecipeDef { Id = "salad", Name = "微光沙拉", Icon = "dish_salad", Needs = Need("microbe", 1, "tomato", 1, "potato", 1), Price = 130, Color = Hex("#9dff7a"),
+                Unlock = () => Heart("scientist") >= 3, Hint = "艾克斯博士好感 3" },
+            new RecipeDef { Id = "flatbread", Name = "熔岩烤餅", Icon = "dish_flatbread", Needs = Need("pepper", 1, "wheat", 2), Price = 160, Color = Hex("#ff8a3a"),
+                Unlock = () => St("got_pepper") >= 1, Hint = "在熔岩層採到熔岩辣椒" },
+            new RecipeDef { Id = "duo", Name = "冰火雙拼", Icon = "dish_duo", Needs = Need("pepper", 1, "ice", 2, "meat", 1), Price = 210, Color = Hex("#8ad8ff"),
+                Unlock = () => Has("refinery") && St("got_pepper") >= 1, Hint = "蓋好精煉廠＋採過熔岩辣椒" },
+            new RecipeDef { Id = "hotpot", Name = "極光火鍋", Icon = "dish_hotpot", Needs = Need("pearl", 1, "pepper", 1, "meat", 1, "fungus", 1), Price = 380, Color = Hex("#ff5a6a"),
+                Unlock = () => St("got_pearl") >= 1, Hint = "在深淵層採到深淵珍珠" },
+            new RecipeDef { Id = "feast", Name = "深淵宴席", Icon = "dish_feast", Needs = Need("pearl", 2, "meat", 2, "strawberry", 1, "tomato", 1), Price = 550, Color = Hex("#c896ff"),
+                Unlock = () => Flag("boss_kills") >= 1, Hint = "打倒深淵的守護巨獸" },
         };
+
+        /// <summary>每晚菜單能放幾道（馬鈴薯泥不算）：3，蓋餐館擴建 +1，星際通訊塔 +1。</summary>
+        public static int MenuSlots { get { return 3 + (Has("expand") ? 1 : 0) + (Has("tower") ? 1 : 0); } }
+
+        /// <summary>找出剛解鎖、還沒通知過的食譜，並記下已通知。</summary>
+        public static List<RecipeDef> NewRecipes()
+        {
+            var list = new List<RecipeDef>();
+            foreach (var r in Recipes)
+            {
+                if (r.Unlock == null || !r.Unlocked || Flag("rcp_" + r.Id) > 0) continue;
+                Flags["rcp_" + r.Id] = 1;
+                list.Add(r);
+            }
+            return list;
+        }
+
         public const int MashMax = 12;
-        public const int MaxDishesPerNight = 6;
 
         // ------------------------------------------------------------ 農場（星露谷式）
         public static readonly CropDef[] Crops =
@@ -219,7 +263,7 @@ namespace MarsDiner
                 Stat = new[] { "110 秒", "170 秒", "240 秒", "330 秒" },
                 Costs = new[] { 140, 650, 2400 },
                 Needs = new[] { N("iron", 4), N("copper", 6, "titanium", 3), N("gold", 4, "rare", 2) } },
-            new UpgradeDef { Id = "drill", Name = "採礦雷射", Desc = "挖掘與攻擊速度；Lv2 挖得動鈦、Lv3 金、Lv4 稀土",
+            new UpgradeDef { Id = "drill", Name = "採礦雷射", Desc = "挖掘與攻擊速度；Lv2 挖得動鈦、Lv3 挖得動金和稀土",
                 Stat = new[] { "1 倍", "1.5 倍", "2 倍", "3 倍" },
                 Costs = new[] { 180, 750, 2800 },
                 Needs = new[] { N("iron", 5, "copper", 2), N("copper", 4, "titanium", 4), N("titanium", 4, "gold", 5) } },
@@ -304,7 +348,7 @@ namespace MarsDiner
         static readonly int[] BAG = { 12, 18, 26, 36 };
         public static float MaxOxygen { get { return OXY[Lv("tank")] + (Has("o2plant") ? 20f : 0f); } }
         public static float DrillPower { get { return DRILL[Lv("drill")]; } }
-        /// <summary>雷射等級 0~3：決定挖得動哪些礦（鈦 1、金 2、稀土 3）。</summary>
+        /// <summary>雷射等級 0~3：決定挖得動哪些礦（鈦 1、金與稀土 2）。</summary>
         public static int DrillTier { get { return Lv("drill"); } }
         /// <summary>太空衣耐熱／耐壓值 0 / 30 / 60 / 100。</summary>
         public static int SuitRating { get { return SUIT[Lv("suit")]; } }

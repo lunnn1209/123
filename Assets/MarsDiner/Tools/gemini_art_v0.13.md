@@ -45,3 +45,25 @@
 ---
 
 **交回來的方式**：把圖直接貼回對話就可以，我負責切圖和匯入 Unity。檔名或順序不用特別整理，每張註明是第幾項就好。
+
+---
+
+# v0.14 追加：新菜與新食材（目前是換色的暫代圖）
+
+規格和上面一樣：像素風格，背景透明，或用純洋紅色 #FF00FF。
+
+## 6. 新菜圖示（6 道）
+
+每道 64×44，盤子側視，風格要和現有的菜色圖示一致。
+- 菇菇燉飯：`pixel art dish icon, mushroom risotto in a white bowl, creamy beige with orange Martian mushrooms`
+- 微光沙拉：`pixel art dish icon, glowing green bioluminescent salad with tomato and potato cubes`
+- 熔岩烤餅：`pixel art dish icon, crispy flatbread with glowing orange lava chili flakes`
+- 冰火雙拼：`pixel art dish icon, split plate half icy blue frozen meat half fiery orange grilled, sci-fi diner`
+- 極光火鍋：`pixel art dish icon, bubbling hotpot with red broth and aurora-colored steam, purple pearls floating`
+- 深淵宴席：`pixel art dish icon, luxurious feast platter, purple glowing pearls, roasted crab meat, strawberries, tomatoes`
+
+## 7. 新食材（2 種，在地底撿）
+
+每個 48×48。
+- 熔岩辣椒：`pixel art item, glowing orange-red alien chili pepper with molten cracks`
+- 深淵珍珠：`pixel art item, luminous violet deep-sea style pearl with dark shell edge`
