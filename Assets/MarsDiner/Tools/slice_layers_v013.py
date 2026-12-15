@@ -65,7 +65,7 @@ os.makedirs(OUT, exist_ok=True)
 for L in range(5):
     for i, t in enumerate(tiles('1-%d' % (L + 1), 0.03)):
         save_tile(t, 'L%d_soil_%d' % (L, i))
-        save_tile(t, 'L%d_rock_%d' % (L, i), mul=0.72)
+        save_tile(t, 'L%d_rock_%d' % (L, i), mul=0.86)
     for i, t in enumerate(tiles('2-%d' % (L + 1), 0.2)):
         save_tile(t, 'L%d_wall_%d' % (L, i), 24)
 
