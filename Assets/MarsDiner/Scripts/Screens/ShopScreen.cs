@@ -47,10 +47,13 @@ namespace MarsDiner
             foreach (var u in GameState.Upgrades)
             {
                 var id = u.Id;
-                int lv = GameState.Levels[id];
+                int lv = GameState.Lv(id);
                 var row = Ui.Row(left.transform, 10);
-                var stars = new string('■', lv) + new string('□', GameState.MaxLevel - lv);
-                var l = Ui.Label(row.transform, u.Name + " " + Ui.C(stars) + "\n<size=12>" + u.Desc + "</size>", 18);
+                string stat = "Lv" + (lv + 1) + "：" + u.Stat[lv];
+                if (lv < GameState.MaxLevel) stat += " → Lv" + (lv + 2) + "：" + Ui.Y(u.Stat[lv + 1]);
+                string info = u.Name + "　" + stat + "\n<size=12>" + u.Desc + "</size>";
+                if (lv < GameState.MaxLevel) info += "\n<size=12>" + NeedText(GameState.UpgradeCost(id), GameState.UpgradeNeeds(id)) + "</size>";
+                var l = Ui.Label(row.transform, info, 18);
                 Ui.Size(l, -1, -1, 1);
                 Button b;
                 if (lv >= GameState.MaxLevel)
@@ -60,11 +63,10 @@ namespace MarsDiner
                 }
                 else
                 {
-                    int cost = GameState.UpgradeCost(id);
-                    b = Ui.Button(row.transform, "升級 $" + cost, () => BuyUpgrade(id), 18);
-                    Ui.SetInteractable(b, GameState.Money >= cost);
+                    b = Ui.Button(row.transform, "升級", () => BuyUpgrade(id), 18);
+                    Ui.SetInteractable(b, GameState.CanUpgrade(id));
                 }
-                Ui.Size(b, 150, 40);
+                Ui.Size(b, 110, 40);
             }
 
             Ui.Label(left.transform, Ui.C("■ 礦物倉庫") + "<size=12>　蓋建築要用，用不到的可以賣" + (GameState.Has("refinery") ? "（精煉廠：售價 ×1.5）" : "") + "</size>", 18);
@@ -135,9 +137,14 @@ namespace MarsDiner
         /// <summary>費用一行：夠的綠色、不夠的紅色。</summary>
         static string CostText(BuildingDef b)
         {
+            return NeedText(b.Cost, b.Needs);
+        }
+
+        static string NeedText(int cost, System.Collections.Generic.Dictionary<string, int> needs)
+        {
             var parts = new System.Collections.Generic.List<string>();
-            parts.Add(Col(GameState.Money >= b.Cost, "$" + b.Cost));
-            foreach (var kv in b.Needs)
+            parts.Add(Col(GameState.Money >= cost, "$" + cost));
+            foreach (var kv in needs)
                 parts.Add(Col(GameState.Minerals[kv.Key] >= kv.Value, GameState.ItemName(kv.Key) + " " + GameState.Minerals[kv.Key] + "/" + kv.Value));
             return "需要：" + string.Join("　", parts.ToArray());
         }
@@ -149,11 +156,7 @@ namespace MarsDiner
 
         void BuyUpgrade(string id)
         {
-            int cost = GameState.UpgradeCost(id);
-            if (GameState.Money < cost || GameState.Levels[id] >= GameState.MaxLevel) return;
-            GameState.Money -= cost;
-            GameState.Levels[id] += 1;
-            Build();
+            if (GameState.DoUpgrade(id)) Build();
         }
 
         void Sell(string id, int n)

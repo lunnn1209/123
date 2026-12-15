@@ -35,6 +35,33 @@ namespace MarsDiner
             { SOIL, 0.55f }, { ROCK, 1.7f }, { ORE, 1.3f }, { ICE, 0.8f },
             { COPPER, 1.1f }, { TITANIUM, 2.4f }, { GOLD, 2.0f }, { RARE, 3.0f },
         };
+        /// <summary>需要的雷射等級（0~3）：鈦 1、金 2、稀土 3。</summary>
+        static readonly Dictionary<byte, int> DRILL_TIER = new Dictionary<byte, int>
+        {
+            { TITANIUM, 1 }, { GOLD, 2 }, { RARE, 3 },
+        };
+
+        /// <summary>地底分層（v0.13）：每層有自己的礦物、危險與需要的裝備。</summary>
+        public class LayerDef
+        {
+            public string Name, Hazard, Warn;
+            public int Top; // 公尺
+            public Color Dark;
+        }
+        public static readonly LayerDef[] LAYERS =
+        {
+            new LayerDef { Name = "紅土層", Top = 0, Hazard = "", Warn = "鐵、銅礦很多，小心甲殼蟲。", Dark = GameState.Hex("#1c1418") },
+            new LayerDef { Name = "冰窟層", Top = 30, Hazard = "寒氣・地滑", Warn = "地面很滑，寒氣會多耗氧氣（氧氣罐 Lv2 可抵抗）。", Dark = GameState.Hex("#122036") },
+            new LayerDef { Name = "菌洞層", Top = 70, Hazard = "孢子", Warn = "孢子會讓動作變慢（太空衣 Lv2 可抵抗），甲殼蟲很多。", Dark = GameState.Hex("#10261a") },
+            new LayerDef { Name = "熔岩層", Top = 110, Hazard = "高溫", Warn = "高溫會快速消耗氧氣（太空衣 Lv3 可抵抗）。", Dark = GameState.Hex("#34140a") },
+            new LayerDef { Name = "深淵層", Top = 140, Hazard = "高壓・巨獸", Warn = "高壓會快速消耗氧氣（太空衣 Lv4 可抵抗），守護巨獸在這裡。", Dark = GameState.Hex("#170f2a") },
+        };
+        public static int LayerAt(int meters)
+        {
+            for (int i = LAYERS.Length - 1; i > 0; i--) if (meters >= LAYERS[i].Top) return i;
+            return 0;
+        }
+
         /// <summary>挖掉方塊會得到的東西（ORE = 鐵礦）。</summary>
         static readonly Dictionary<byte, string> DROPS = new Dictionary<byte, string>
         {
@@ -48,7 +75,9 @@ namespace MarsDiner
         {
             public Vector2 Pos, Vel;
             public int Dir;
-            public float Hp = 3f, Hurt;
+            public float Hp = 3f, Hurt, Damage = 8f;
+            public Vector2 Size = CR_SIZE;
+            public bool Boss;
             public SpriteQuad Sq;
         }
 
@@ -80,7 +109,7 @@ namespace MarsDiner
         bool pFloor, jetting, jumpPrev, leftBase, lasering, ended;
         int facing = 1;
         float jumpHold, invuln, oxygen, time, walkT, msgT;
-        int maxDepth;
+        int maxDepth, layer = -1;
         readonly Dictionary<string, int> bag = new Dictionary<string, int>();
 
         Transform world;
@@ -209,13 +238,20 @@ namespace MarsDiner
                         {
                             t = Rand() < 0.1f + d * 0.75f ? ROCK : SOIL;
                             float r = Rand();
-                            // 礦脈依深度分層：淺層銅、鐵；中層鈦；深層金；最深處稀土結晶
-                            if (y > SURF + 6 && d > 0.75f && r < 0.008f) t = RARE;
-                            else if (y > SURF + 6 && d > 0.6f && r < 0.024f) t = GOLD;
-                            else if (y > SURF + 6 && d > 0.4f && r < 0.05f) t = TITANIUM;
-                            else if (y > SURF + 4 && d < 0.7f && r < 0.08f) t = COPPER;
-                            else if (y > SURF + 4 && r < 0.115f + d * 0.04f) t = ORE;
-                            else if (d < 0.6f && y > SURF + 2 && r > 0.95f) t = ICE;
+                            int L = LayerAt((y - SURF) * METERS_PER_TILE);
+                            // 礦脈依地層分布：紅土＝鐵銅、冰窟＝銅鈦冰、菌洞＝鈦金、熔岩＝金、深淵＝稀土
+                            if (y > SURF + 4)
+                            {
+                                switch (L)
+                                {
+                                    case 0: if (r < 0.045f) t = COPPER; else if (r < 0.14f) t = ORE; break;
+                                    case 1: if (r < 0.03f) t = TITANIUM; else if (r < 0.08f) t = COPPER; else if (r < 0.12f) t = ORE; else if (r < 0.2f) t = ICE; break;
+                                    case 2: if (r < 0.02f) t = GOLD; else if (r < 0.065f) t = TITANIUM; else if (r < 0.095f) t = ORE; break;
+                                    case 3: if (r < 0.045f) t = GOLD; else if (r < 0.07f) t = TITANIUM; break;
+                                    default: if (r < 0.03f) t = RARE; else if (r < 0.065f) t = GOLD; break;
+                                }
+                            }
+                            else if (y > SURF + 2 && r > 0.96f) t = ICE;
                         }
                     }
                     grid[y * COLS + x] = t;
@@ -228,21 +264,37 @@ namespace MarsDiner
                 for (int x = 1; x < COLS - 1; x++)
                 {
                     if (Cell(x, y) != EMPTY || !Solid(x, y + 1) || Solid(x, y - 1)) continue;
-                    float d = (y - SURF) / (float)(ROWS - SURF);
+                    int L = LayerAt((y - SURF) * METERS_PER_TILE);
                     float r = Rand();
-                    if (d > 0.45f && r < 0.06f) AddPickup(x, y, "microbe");
-                    else if (d > 0.08f && r < 0.11f) AddPickup(x, y, "fungus");
+                    if (L >= 2 && r < 0.06f) AddPickup(x, y, "microbe");
+                    else if (L >= 1 && r < (L == 2 ? 0.16f : 0.08f)) AddPickup(x, y, "fungus");
                 }
 
-            int count = 7 + GameState.Day * 2, tries = 0;
+            int count = Mathf.Min(5 + GameState.Day, 18), tries = 0;
             while (crawlers.Count < count && tries++ < 5000)
             {
-                int x = rng.Next(2, COLS - 2), y = rng.Next(SURF + 14, ROWS - 2);
+                // 冰窟層以下才有，菌洞層最多（擲兩次取較靠近菌洞的）
+                int x = rng.Next(2, COLS - 2), y = rng.Next(SURF + 15, ROWS - 2);
+                if (LayerAt((y - SURF) * METERS_PER_TILE) != 2 && rng.Next(2) == 0) y = rng.Next(SURF + 35, SURF + 55);
                 if (Cell(x, y) == EMPTY && Solid(x, y + 1))
                 {
                     var c = new Crawler { Pos = new Vector2(x + 0.12f, y + 1 - CR_SIZE.y - 0.01f), Dir = Rand() < 0.5f ? 1 : -1 };
                     c.Sq = Art.SpriteQuad("crawler_a", world);
                     crawlers.Add(c);
+                }
+            }
+
+            // 深淵層的守護巨獸
+            for (int k = 0; k < 4000; k++)
+            {
+                int x = rng.Next(4, COLS - 5), y = rng.Next(SURF + 72, ROWS - 2);
+                if (Cell(x, y) == EMPTY && Cell(x + 1, y) == EMPTY && Cell(x, y - 1) == EMPTY && Cell(x + 1, y - 1) == EMPTY && Solid(x, y + 1))
+                {
+                    var size = new Vector2(1.6f, 1.05f);
+                    var g = new Crawler { Pos = new Vector2(x + 0.1f, y + 1 - size.y - 0.01f), Dir = 1, Size = size, Boss = true, Hp = 30f, Damage = 15f };
+                    g.Sq = Art.SpriteQuad("crawler_a", world);
+                    crawlers.Add(g);
+                    break;
                 }
             }
         }
@@ -487,7 +539,13 @@ namespace MarsDiner
 
             float drain = 1f;
             float depthRatio = Mathf.Clamp01(depthCells / (float)(ROWS - SURF));
-            if (depthRatio > 0.55f) drain += 0.6f; // 深層極寒區
+            int L = depthCells > 0 ? LayerAt(depthM) : 0;
+            if (L != layer)
+            {
+                if (layer >= 0 && L > layer) ShowMsg("進入" + LAYERS[L].Name + "：" + LAYERS[L].Warn, 3.5f);
+                layer = L;
+            }
+            drain += HazardDrain(L);
             if (jetting) drain += 3f;
             if (InAirlock()) drain = 0f;
             oxygen -= drain * dt;
@@ -496,13 +554,25 @@ namespace MarsDiner
 
             // 越深越暗、頭燈越亮
             float dk = Mathf.Clamp01(depthCells / 18f);
-            GameManager.I.SetAmbient(Color.Lerp(GameState.Hex("#8a6a5e"), GameState.Hex("#1c1418"), dk));
+            GameManager.I.SetAmbient(Color.Lerp(GameState.Hex("#8a6a5e"), LAYERS[Mathf.Max(layer, 0)].Dark, dk));
             headlamp.intensity = Mathf.Lerp(0.3f, 3.2f, dk);
             invuln -= dt;
 
             UpdateVisuals();
             FollowCamera(new Vector3(center.x, -center.y, 0), false);
             UpdateHud(depthM, depthRatio);
+        }
+
+        /// <summary>這層的危險額外耗氧（秒／秒）；裝備夠就是 0。</summary>
+        static float HazardDrain(int L)
+        {
+            switch (L)
+            {
+                case 1: return GameState.Lv("tank") >= 1 ? 0f : 0.4f;
+                case 3: return GameState.SuitRating >= 60 ? 0f : 1.5f;
+                case 4: return GameState.SuitRating >= 100 ? 0f : 2f;
+                default: return 0f;
+            }
         }
 
         bool InAirlock()
@@ -518,7 +588,10 @@ namespace MarsDiner
             if (Keys.Right) dir += 1;
             if (dir != 0) { facing = (int)Mathf.Sign(dir); walkT += dt; }
             else walkT = 0;
-            pVel.x = Mathf.MoveTowards(pVel.x, dir * MOVE_SPEED, 40f * dt);
+            float speed = MOVE_SPEED, accel = 40f;
+            if (layer == 1 && pFloor) accel = 9f;                                // 冰窟層：地面很滑
+            if (layer == 2 && GameState.SuitRating < 30) speed *= 0.75f;         // 菌洞層：孢子讓動作變慢
+            pVel.x = Mathf.MoveTowards(pVel.x, dir * speed, accel * dt);
 
             bool jump = Keys.Jump;
             jumpHold = jump ? jumpHold + dt : 0f;
@@ -565,7 +638,7 @@ namespace MarsDiner
                 var pt = origin + dv * d;
                 foreach (var c in crawlers)
                 {
-                    var r = new Rect(c.Pos - new Vector2(0.1f, 0.1f), CR_SIZE + new Vector2(0.2f, 0.2f));
+                    var r = new Rect(c.Pos - new Vector2(0.1f, 0.1f), c.Size + new Vector2(0.2f, 0.2f));
                     if (r.Contains(pt)) { hitCr = c; break; }
                 }
                 if (hitCr != null) break;
@@ -587,8 +660,14 @@ namespace MarsDiner
                 {
                     crawlers.Remove(hitCr);
                     Destroy(hitCr.Sq.gameObject);
-                    Float(hitCr.Pos, "擊倒甲殼蟲", GameState.Hex("#ffcc80"));
+                    Float(hitCr.Pos, hitCr.Boss ? "擊倒守護巨獸！" : "擊倒甲殼蟲", GameState.Hex("#ffcc80"));
                     Give("meat", hitCr.Pos);
+                    if (hitCr.Boss)
+                    {
+                        Give("meat", hitCr.Pos); Give("meat", hitCr.Pos);
+                        Give("rare", hitCr.Pos); Give("rare", hitCr.Pos);
+                        GameState.Flags["boss_kills"] = GameState.Flag("boss_kills") + 1;
+                    }
                 }
             }
             else if (hitCell.x >= 0 && hitCell.x < COLS && hitCell.y < ROWS)
@@ -596,6 +675,12 @@ namespace MarsDiner
                 int i = hitCell.y * COLS + hitCell.x;
                 byte t = grid[i];
                 if (t == BEDROCK || t == EMPTY) return;
+                int need;
+                if (DRILL_TIER.TryGetValue(t, out need) && GameState.DrillTier < need)
+                {
+                    if (msgT <= 0) ShowMsg("雷射太弱！要 Lv" + (need + 1) + " 採礦雷射才挖得動" + GameState.ItemName(DROPS[t]) + "。", 2f);
+                    return;
+                }
                 float prog;
                 mineProgress.TryGetValue(i, out prog);
                 prog += power * dt;
@@ -616,31 +701,31 @@ namespace MarsDiner
             var pc = pPos + P_SIZE / 2;
             foreach (var c in crawlers)
             {
-                var cc = c.Pos + CR_SIZE / 2;
-                float speed = 1.4f;
+                var cc = c.Pos + c.Size / 2;
+                float speed = c.Boss ? 1.0f : 1.4f;
                 if (Mathf.Abs(cc.x - pc.x) < 5 && Mathf.Abs(cc.y - pc.y) < 1.5f)
                 {
                     c.Dir = pc.x > cc.x ? 1 : -1;
-                    speed = 2.5f;
+                    speed = c.Boss ? 2.0f : 2.5f;
                 }
                 c.Vel.x = c.Dir * speed;
                 c.Vel.y = Mathf.Min(c.Vel.y + GRAVITY * dt, MAX_FALL);
                 bool floor, wall;
-                MoveBox(ref c.Pos, CR_SIZE, ref c.Vel, dt, out floor, out wall);
+                MoveBox(ref c.Pos, c.Size, ref c.Vel, dt, out floor, out wall);
                 if (wall) c.Dir = -c.Dir;
                 else if (floor)
                 {
-                    float ax = c.Pos.x + (c.Dir > 0 ? CR_SIZE.x + 0.06f : -0.06f);
-                    if (!Solid(Mathf.FloorToInt(ax), Mathf.FloorToInt(c.Pos.y + CR_SIZE.y + 0.06f))) c.Dir = -c.Dir;
+                    float ax = c.Pos.x + (c.Dir > 0 ? c.Size.x + 0.06f : -0.06f);
+                    if (!Solid(Mathf.FloorToInt(ax), Mathf.FloorToInt(c.Pos.y + c.Size.y + 0.06f))) c.Dir = -c.Dir;
                 }
                 c.Hurt -= dt;
-                if (invuln <= 0 && new Rect(c.Pos, CR_SIZE).Overlaps(new Rect(pPos, P_SIZE)))
+                if (invuln <= 0 && new Rect(c.Pos, c.Size).Overlaps(new Rect(pPos, P_SIZE)))
                 {
-                    oxygen -= 10f;
+                    oxygen -= c.Damage;
                     invuln = 1f;
                     pVel = new Vector2(Mathf.Sign(pc.x - cc.x) * 8f, -6f);
-                    Float(pPos, "-10 氧氣", GameState.Hex("#ff6a5a"));
-                    ShowMsg("太空衣被火星甲殼蟲咬破了！用雷射對付牠們。", 2f);
+                    Float(pPos, "-" + (int)c.Damage + " 氧氣", GameState.Hex("#ff6a5a"));
+                    ShowMsg(c.Boss ? "守護巨獸撞過來了！拉開距離再用雷射。" : "太空衣被火星甲殼蟲咬破了！用雷射對付牠們。", 2f);
                 }
             }
         }
@@ -716,7 +801,8 @@ namespace MarsDiner
             {
                 bool frameA = ((time * 6f + c.Pos.x) % 2f) < 1f;
                 c.Sq.Set(frameA ? "crawler_a" : "crawler_b", c.Dir < 0);
-                c.Sq.transform.localPosition = new Vector3(c.Pos.x + CR_SIZE.x / 2, -(c.Pos.y + CR_SIZE.y) - 0.06f, ZC + 0.1f);
+                c.Sq.transform.localPosition = new Vector3(c.Pos.x + c.Size.x / 2, -(c.Pos.y + c.Size.y) - 0.06f, ZC + 0.1f);
+                if (c.Boss) c.Sq.transform.localScale = new Vector3(2.1f, 2.1f, 1f);
                 c.Sq.SetMaterial(c.Hurt > 0 ? Art.Glow(c.Sq.Width > 0 ? (frameA ? "crawler_a" : "crawler_b") : null, GameState.Hex("#ff9090"), 1.5f) : Art.Lit(frameA ? "crawler_a" : "crawler_b"));
             }
 
@@ -820,7 +906,9 @@ namespace MarsDiner
             oxyLabel.text = "氧氣 " + Ui.Y(Mathf.CeilToInt(oxygen) + "") + " / " + (int)mx + " 秒";
             bool low = oxygen < mx * 0.25f;
             oxyFill.color = low ? ((time % 0.5f) < 0.25f ? GameState.Hex("#ff5a4a") : GameState.Hex("#ff9a3a")) : GameState.Hex("#4fb4ff");
-            string zone = depthRatio > 0.55f ? Ui.C("極寒深層") : (depthM > 0 ? "地下" : "地表");
+            string zone = depthM > 0 ? LAYERS[Mathf.Max(layer, 0)].Name : "地表";
+            if (depthM > 0 && layer > 0 && (HazardDrain(layer) > 0 || (layer == 2 && GameState.SuitRating < 30)))
+                zone += "　" + Ui.C("！" + LAYERS[layer].Hazard);
             depthLabel.text = "深度：" + Ui.Y(depthM + "") + "公尺｜" + zone;
             bagLabel.text = "背包：" + Ui.Y(BagCount() + "") + "/" + GameState.BagCapacity;
             bagItems.text = bag.Count > 0 ? GameState.ItemsText(bag) : "";

@@ -22,7 +22,11 @@ namespace MarsDiner
     public class UpgradeDef
     {
         public string Id, Name, Desc;
-        public int BaseCost;
+        /// <summary>Lv1~Lv4 的數值文字（顯示用）。</summary>
+        public string[] Stat;
+        /// <summary>從目前等級升到下一級的費用：Costs[0] = Lv1→Lv2。</summary>
+        public int[] Costs;
+        public Dictionary<string, int>[] Needs;
     }
 
     public class CropDef
@@ -201,11 +205,32 @@ namespace MarsDiner
             Water = MaxWater;
         }
 
+        static Dictionary<string, int> N(params object[] kv)
+        {
+            var d = new Dictionary<string, int>();
+            for (int i = 0; i + 1 < kv.Length; i += 2) d[(string)kv[i]] = (int)kv[i + 1];
+            return d;
+        }
+
+        /// <summary>裝備升級：4 種 × 4 級（等級存 0~3，顯示成 Lv1~Lv4）。數值偏輕鬆，之後再平衡。</summary>
         public static readonly UpgradeDef[] Upgrades =
         {
-            new UpgradeDef { Id = "tank", Name = "氧氣罐", Desc = "氧氣上限 +25 秒", BaseCost = 60 },
-            new UpgradeDef { Id = "drill", Name = "採礦雷射", Desc = "挖掘與攻擊速度提升（硬礦更好挖）", BaseCost = 80 },
-            new UpgradeDef { Id = "bag", Name = "採集背包", Desc = "背包容量 +5", BaseCost = 50 },
+            new UpgradeDef { Id = "tank", Name = "氧氣罐", Desc = "氧氣上限；Lv2 起不怕冰窟層的寒氣",
+                Stat = new[] { "110 秒", "170 秒", "240 秒", "330 秒" },
+                Costs = new[] { 140, 650, 2400 },
+                Needs = new[] { N("iron", 4), N("copper", 6, "titanium", 3), N("gold", 4, "rare", 2) } },
+            new UpgradeDef { Id = "drill", Name = "採礦雷射", Desc = "挖掘與攻擊速度；Lv2 挖得動鈦、Lv3 金、Lv4 稀土",
+                Stat = new[] { "1 倍", "1.5 倍", "2 倍", "3 倍" },
+                Costs = new[] { 180, 750, 2800 },
+                Needs = new[] { N("iron", 5, "copper", 2), N("copper", 4, "titanium", 4), N("titanium", 4, "gold", 5) } },
+            new UpgradeDef { Id = "suit", Name = "太空衣", Desc = "耐熱／耐壓；Lv2 擋孢子、Lv3 熔岩層、Lv4 深淵層",
+                Stat = new[] { "0", "30", "60", "100" },
+                Costs = new[] { 160, 850, 3000 },
+                Needs = new[] { N("iron", 3, "copper", 3), N("titanium", 3, "gold", 1), N("gold", 4, "rare", 2) } },
+            new UpgradeDef { Id = "bag", Name = "採集背包", Desc = "背包容量",
+                Stat = new[] { "12 格", "18 格", "26 格", "36 格" },
+                Costs = new[] { 100, 420, 1400 },
+                Needs = new[] { N("iron", 3), N("copper", 5), N("titanium", 4, "gold", 2) } },
         };
         public const int MaxLevel = 3;
 
@@ -257,7 +282,7 @@ namespace MarsDiner
             foreach (var id in FoodIds) Storage[id] = 0;
             Minerals = new Dictionary<string, int>();
             foreach (var id in MineralIds) Minerals[id] = 0;
-            Levels = new Dictionary<string, int> { { "tank", 0 }, { "drill", 0 }, { "bag", 0 } };
+            Levels = new Dictionary<string, int> { { "tank", 0 }, { "drill", 0 }, { "suit", 0 }, { "bag", 0 } };
             Built = new HashSet<string>();
             PlayTime = 0;
             Flags = new Dictionary<string, int>();
@@ -272,9 +297,18 @@ namespace MarsDiner
         public static bool Has(string building) { return Built.Contains(building); }
         public static bool IsMineral(string id) { return MineralIds.Contains(id); }
 
-        public static float MaxOxygen { get { return 60f + 25f * Levels["tank"] + (Has("o2plant") ? 20f : 0f); } }
-        public static float DrillPower { get { return 1f + 0.6f * Levels["drill"]; } }
-        public static int BagCapacity { get { return 12 + 5 * Levels["bag"]; } }
+        public static int Lv(string id) { int v; Levels.TryGetValue(id, out v); return Mathf.Clamp(v, 0, MaxLevel); }
+        static readonly float[] OXY = { 110f, 170f, 240f, 330f };
+        static readonly float[] DRILL = { 1f, 1.5f, 2f, 3f };
+        static readonly int[] SUIT = { 0, 30, 60, 100 };
+        static readonly int[] BAG = { 12, 18, 26, 36 };
+        public static float MaxOxygen { get { return OXY[Lv("tank")] + (Has("o2plant") ? 20f : 0f); } }
+        public static float DrillPower { get { return DRILL[Lv("drill")]; } }
+        /// <summary>雷射等級 0~3：決定挖得動哪些礦（鈦 1、金 2、稀土 3）。</summary>
+        public static int DrillTier { get { return Lv("drill"); } }
+        /// <summary>太空衣耐熱／耐壓值 0 / 30 / 60 / 100。</summary>
+        public static int SuitRating { get { return SUIT[Lv("suit")]; } }
+        public static int BagCapacity { get { return BAG[Lv("bag")]; } }
         public static int Seats { get { return Has("expand") ? 8 : 6; } }
         public static float TipMult { get { return (Has("expand") ? 1.25f : 1f) * DailyEvents.TipMult; } }
         public static float SpawnMult { get { return (Has("tower") ? 0.75f : 1f) * DailyEvents.SpawnMult; } }
@@ -285,10 +319,33 @@ namespace MarsDiner
             return Mathf.RoundToInt(Item(mineral).Price * (Has("refinery") ? 1.5f : 1f));
         }
 
+        public static UpgradeDef Upgrade(string id) { return Upgrades.First(x => x.Id == id); }
+
         public static int UpgradeCost(string id)
         {
-            var u = Upgrades.First(x => x.Id == id);
-            return u.BaseCost * (Levels[id] + 1);
+            int lv = Lv(id);
+            return lv >= MaxLevel ? 0 : Upgrade(id).Costs[lv];
+        }
+
+        public static Dictionary<string, int> UpgradeNeeds(string id)
+        {
+            int lv = Lv(id);
+            return lv >= MaxLevel ? new Dictionary<string, int>() : Upgrade(id).Needs[lv];
+        }
+
+        public static bool CanUpgrade(string id)
+        {
+            if (Lv(id) >= MaxLevel || Money < UpgradeCost(id)) return false;
+            return UpgradeNeeds(id).All(kv => Minerals[kv.Key] >= kv.Value);
+        }
+
+        public static bool DoUpgrade(string id)
+        {
+            if (!CanUpgrade(id)) return false;
+            Money -= UpgradeCost(id);
+            foreach (var kv in UpgradeNeeds(id)) Minerals[kv.Key] -= kv.Value;
+            Levels[id] = Lv(id) + 1;
+            return true;
         }
 
         public static BuildingDef Building(string id) { return Buildings.First(x => x.Id == id); }
