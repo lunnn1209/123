@@ -135,6 +135,7 @@ namespace MarsDiner
             world.SetParent(transform, false);
 
             Generate();
+            PlaceDecor();
             BuildChunks();
             BuildBackdrop();
             BuildHabitat();
@@ -199,8 +200,8 @@ namespace MarsDiner
             int h = Hash(x, y);
             switch (t)
             {
-                case SOIL: return "soil_" + (h % 4);
-                case ROCK: return "rock_" + (h % 3);
+                case SOIL: return "L" + LayerAt((y - SURF) * METERS_PER_TILE) + "_soil_" + (h % 4);
+                case ROCK: return "L" + LayerAt((y - SURF) * METERS_PER_TILE) + "_rock_" + (h % 4);
                 case ORE: return "ore";
                 case ICE: return "ice";
                 case COPPER: return "ore_copper";
@@ -213,7 +214,7 @@ namespace MarsDiner
 
         public string WallTex(int x, int y)
         {
-            return "wall_" + (Hash(x, y) % 4);
+            return "L" + LayerAt((y - SURF) * METERS_PER_TILE) + "_wall_" + (Hash(x, y) % 4);
         }
 
         float Rand() { return (float)rng.NextDouble(); }
@@ -292,11 +293,55 @@ namespace MarsDiner
                 {
                     var size = new Vector2(1.6f, 1.05f);
                     var g = new Crawler { Pos = new Vector2(x + 0.1f, y + 1 - size.y - 0.01f), Dir = 1, Size = size, Boss = true, Hp = 30f, Damage = 15f };
-                    g.Sq = Art.SpriteQuad("crawler_a", world);
+                    g.Sq = Art.SpriteQuad("boss_a", world);
                     crawlers.Add(g);
                     break;
                 }
             }
+        }
+
+        /// <summary>地層氣氛裝飾（冰柱、孢子、熔岩池、晶簇）；依附的方塊被挖掉時一起消失。</summary>
+        readonly Dictionary<int, List<GameObject>> decor = new Dictionary<int, List<GameObject>>();
+        readonly List<Transform> spores = new List<Transform>();
+
+        void AddDecor(int x, int y, int anchorX, int anchorY, string tex, float width, bool hang, bool glow)
+        {
+            var sq = Art.SpriteQuad(tex, world, false);
+            float k = width / Mathf.Max(0.01f, sq.Width);
+            sq.transform.localScale = new Vector3(k, k, 1);
+            float h = sq.Height * k;
+            float top = -y;                      // 格子上緣（世界座標）
+            float yPos = hang ? top - h : top - 1f; // 冰柱貼天花板；其他站在地板上
+            sq.transform.localPosition = new Vector3(x + 0.5f, yPos, ZC + 0.8f);
+            if (glow) sq.SetMaterial(Art.Glow(tex, Color.white, 1.6f));
+            int key = anchorY * COLS + anchorX;
+            List<GameObject> list;
+            if (!decor.TryGetValue(key, out list)) decor[key] = list = new List<GameObject>();
+            list.Add(sq.gameObject);
+            if (tex == "deco_spore") spores.Add(sq.transform);
+        }
+
+        void RemoveDecor(int x, int y)
+        {
+            List<GameObject> list;
+            if (!decor.TryGetValue(y * COLS + x, out list)) return;
+            foreach (var g in list) { if (g != null) { spores.Remove(g.transform); Destroy(g); } }
+            decor.Remove(y * COLS + x);
+        }
+
+        void PlaceDecor()
+        {
+            for (int y = SURF + 4; y < ROWS - 1; y++)
+                for (int x = 1; x < COLS - 1; x++)
+                {
+                    if (Cell(x, y) != EMPTY) continue;
+                    int L = LayerAt((y - SURF) * METERS_PER_TILE);
+                    float r = Rand();
+                    if (L == 1 && Solid(x, y - 1) && !Solid(x, y + 1) && r < 0.14f) AddDecor(x, y, x, y - 1, "deco_icicle", 0.95f, true, false);
+                    else if (L == 2 && !Solid(x, y + 1) && r < 0.025f) AddDecor(x, y, -1, -1, "deco_spore", 0.7f, true, true);
+                    else if (L == 3 && Solid(x, y + 1) && !Solid(x, y - 1) && r < 0.09f) AddDecor(x, y, x, y + 1, "deco_lava", 1f, false, true);
+                    else if (L == 4 && Solid(x, y + 1) && r < 0.1f) AddDecor(x, y, x, y + 1, "deco_crystal", 0.9f, false, true);
+                }
         }
 
         void AddPickup(int x, int y, string type)
@@ -688,6 +733,7 @@ namespace MarsDiner
                 {
                     grid[i] = EMPTY;
                     mineProgress.Remove(i);
+                    RemoveDecor(hitCell.x, hitCell.y);
                     MarkDirty(hitCell.x, hitCell.y);
                     string drop;
                     if (DROPS.TryGetValue(t, out drop)) Give(drop, hitCell);
@@ -800,10 +846,28 @@ namespace MarsDiner
             foreach (var c in crawlers)
             {
                 bool frameA = ((time * 6f + c.Pos.x) % 2f) < 1f;
+                if (c.Boss)
+                {
+                    // 巨獸原圖朝左
+                    string bt = frameA ? "boss_a" : "boss_b";
+                    c.Sq.Set(bt, c.Dir > 0);
+                    float bk = 2.8f / Mathf.Max(0.01f, c.Sq.Width);
+                    c.Sq.transform.localScale = new Vector3(bk, bk, 1f);
+                    c.Sq.transform.localPosition = new Vector3(c.Pos.x + c.Size.x / 2, -(c.Pos.y + c.Size.y) - 0.06f, ZC + 0.1f);
+                    c.Sq.SetMaterial(c.Hurt > 0 ? Art.Glow(bt, GameState.Hex("#ff9090"), 1.5f) : Art.Lit(bt));
+                    continue;
+                }
                 c.Sq.Set(frameA ? "crawler_a" : "crawler_b", c.Dir < 0);
                 c.Sq.transform.localPosition = new Vector3(c.Pos.x + c.Size.x / 2, -(c.Pos.y + c.Size.y) - 0.06f, ZC + 0.1f);
-                if (c.Boss) c.Sq.transform.localScale = new Vector3(2.1f, 2.1f, 1f);
                 c.Sq.SetMaterial(c.Hurt > 0 ? Art.Glow(c.Sq.Width > 0 ? (frameA ? "crawler_a" : "crawler_b") : null, GameState.Hex("#ff9090"), 1.5f) : Art.Lit(frameA ? "crawler_a" : "crawler_b"));
+            }
+
+            for (int i = 0; i < spores.Count; i++)
+            {
+                var t = spores[i];
+                var lp = t.localPosition;
+                lp.y += Mathf.Sin(time * 1.3f + i * 1.7f) * Time.deltaTime * 0.25f;
+                t.localPosition = lp;
             }
 
             foreach (var pk in pickups)

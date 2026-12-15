@@ -49,6 +49,7 @@ namespace MarsDiner
                 var id = u.Id;
                 int lv = GameState.Lv(id);
                 var row = Ui.Row(left.transform, 10);
+                Ui.Size(Ui.Image(row.transform, "upg_" + id, null, false), 44, 44);
                 string stat = "Lv" + (lv + 1) + "：" + u.Stat[lv];
                 if (lv < GameState.MaxLevel) stat += " → Lv" + (lv + 2) + "：" + Ui.Y(u.Stat[lv + 1]);
                 string info = u.Name + "　" + stat + "\n<size=12>" + u.Desc + "</size>";
