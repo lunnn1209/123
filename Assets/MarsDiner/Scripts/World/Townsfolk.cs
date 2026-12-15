@@ -224,6 +224,8 @@ namespace MarsDiner
             var lines = new List<Line>();
             var rewards = new List<KeyValuePair<string, int>>();
             int heartsGain = 0;
+            List<Line> side;
+            int sideHearts;
 
             if (GameState.Flag("town_met_" + townId) == 0)
             {
@@ -249,6 +251,11 @@ namespace MarsDiner
                 lines.Add(new Line { Speaker = sp, Text = "這些種子跟著我走了好幾顆星球，也該找個地方落地了。\n送你，好好種。" });
                 Give("seed:" + c1, 3, rewards);
                 Give("seed:" + c2, 3, rewards);
+            }
+            else if ((side = SideContent.Talk(townId, sp, out sideHearts, rewards)) != null)
+            {
+                lines.AddRange(side);
+                heartsGain += sideHearts;
             }
             else
             {

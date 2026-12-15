@@ -5,16 +5,26 @@ namespace MarsDiner
     /// <summary>指揮中心的大螢幕：顯示殖民地現況（天數、資金、聲望、建築、主線章節）。</summary>
     public class ColonyBoard : Interactable
     {
-        public override string Prompt { get { return "查看殖民地現況"; } }
+        public override string Prompt { get { return SideContent.CanDeliverOrder ? "交付補給船訂單" : "查看殖民地現況／每週訂單"; } }
 
         public override void Interact(WorldPhase world)
         {
             int built = GameState.Buildings.Count(b => GameState.Has(b.Id));
             string chapter = Story.AllDone ? "主線已完成" : StoryData.ChapterNames[Story.Chapter];
+            // 每週補給船訂單：東西夠就直接交
+            string orderLine;
+            if (SideContent.OrderDone) orderLine = "本週補給船訂單：<color=#8cff7a>已完成</color>（下週一有新訂單）";
+            else if (SideContent.CanDeliverOrder)
+            {
+                int money = SideContent.DeliverOrder();
+                orderLine = "<color=#8cff7a>本週補給船訂單交貨完成！</color>　獲得 $" + money + "、聲望 +3";
+            }
+            else orderLine = "本週補給船訂單（剩 " + SideContent.DaysLeftInWeek + " 天，報酬 $" + SideContent.OrderReward + "）：\n" + SideContent.OrderText();
             string text = "<color=#ffd24a>赤岩殖民地　現況報告</color>\n" +
-                          "第 " + GameState.Day + " 個火星日　資金 $" + GameState.Money + "　聲望 ★" + GameState.Reputation + "\n" +
+                          "第 " + GameState.Day + " 個火星日（" + SideContent.SeasonText + "）　資金 $" + GameState.Money + "　評價 " + GameState.StarText + "\n" +
                           "殖民地建設 " + built + " / " + GameState.Buildings.Length + "　出餐總數 " + Story.Stat("served") + "　最深紀錄 " + Story.Stat("maxdepth") + " 公尺\n" +
-                          "<color=#8a93a8>" + chapter + "</color>";
+                          "<color=#8a93a8>" + chapter + "</color>\n\n" + orderLine +
+                          "\n居民委託：" + SideContent.ActiveRequestsText();
             DialogueBox.Play(new[] { new Line { Text = text } }, null);
         }
     }

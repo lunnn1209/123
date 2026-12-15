@@ -140,6 +140,10 @@ namespace MarsDiner
             foreach (var c in GameState.Farm.Keys.ToList()) RefreshTile(c);
             RefreshHotbar();
             SnapCamera(true);
+            SideContent.EnsureOrder();
+            if (SideContent.DayInSeason == 1 && GameState.Day > 1)
+                ShowMsg("季節更替：" + SideContent.SeasonNames[SideContent.Season] + "開始了！種子商店換上當季種子。", 5f);
+            else
             ShowMsg("第 " + GameState.Day + " 個火星日・早上｜出門照顧農場、逛逛殖民地，準備好就從南門出去，到東南邊的氣閘出發探勘", 5f);
 
             // 今天有隨機事件：第一次進來時播一段說明
@@ -722,10 +726,11 @@ namespace MarsDiner
         {
             UpdateBarks();
             UpdateEventFx();
-            infoLabel.text = "第 " + GameState.Day + " 個火星日・早上　" + Ui.C(areaName) +
+            infoLabel.text = "第 " + GameState.Day + " 個火星日・早上（" + SideContent.SeasonText + "）　" + Ui.C(areaName) +
                              "\n體力 " + Ui.Y(GameState.Energy + "") + "/" + GameState.MaxEnergy +
                              "　水壺 " + Ui.C(GameState.Water + "") + "/" + GameState.MaxWater + "　資金 " + Ui.Y("$" + GameState.Money) +
-                             (DailyEvents.Today != null ? "\n今日事件：" + Ui.Y(DailyEvents.Today.Name) : "");
+                             (DailyEvents.Today != null ? "\n今日事件：" + Ui.Y(DailyEvents.Today.Name) : "") +
+                             (SideContent.OrderDone ? "" : "\n本週訂單（剩 " + SideContent.DaysLeftInWeek + " 天，到指揮中心大螢幕交）：" + SideContent.OrderText());
             energyFill.fillAmount = GameState.Energy / (float)GameState.MaxEnergy;
             waterFill.fillAmount = GameState.Water / (float)GameState.MaxWater;
             RefreshHotbar();
@@ -810,12 +815,19 @@ namespace MarsDiner
             shopPanel = v.gameObject;
             Ui.Header(v.transform, "種子商店");
             Ui.Label(v.transform, "<size=18>每種作物要「有澆水地過夜」滿指定天數才會成熟；番茄、草莓收成後會再長。</size>", 18, new Color(1, 1, 1, 0.75f));
+            Ui.Label(v.transform, "現在是 " + Ui.Y(SideContent.SeasonText) + "，只賣當季種子（已經種下的不會枯死）。", 18);
             foreach (var c in GameState.Crops)
             {
                 var id = c.Id;
                 var row = Ui.Row(v.transform, 10);
                 Ui.Size(Ui.Image(row.transform, "seed_" + id, null, false), 36, 36);
-                var l = Ui.Label(row.transform, c.SeedName + "　" + Ui.Y("$" + DailyEvents.SeedPrice(c)) + (DailyEvents.SeedPriceMult < 1f ? " <size=14><color=#8cff7a>補給船折扣</color></size>" : "") + "\n<size=12>" + c.Days + " 天成熟，收成 ×" + c.Yield + (c.Regrow > 0 ? "，之後每 " + c.Regrow + " 天再收一次" : "") + "</size>", 18);
+                if (!SideContent.InSeason(id))
+                {
+                    var off = Ui.Label(row.transform, c.SeedName + "　<color=#ff7a6a>不是季節</color>\n<size=12>當季：" + SideContent.CropSeasonText(id) + "</size>", 18, new Color(1, 1, 1, 0.55f));
+                    Ui.Size(off, -1, -1, 1);
+                    continue;
+                }
+                var l = Ui.Label(row.transform, c.SeedName + "　" + Ui.Y("$" + DailyEvents.SeedPrice(c)) + (DailyEvents.SeedPriceMult < 1f ? " <size=14><color=#8cff7a>補給船折扣</color></size>" : "") + "\n<size=12>" + c.Days + " 天成熟，收成 ×" + c.Yield + (c.Regrow > 0 ? "，之後每 " + c.Regrow + " 天再收一次" : "") + "｜當季：" + SideContent.CropSeasonText(id) + "</size>", 18);
                 Ui.Size(l, -1, -1, 1);
                 Ui.Size(Ui.Button(row.transform, "買 1", () => BuySeed(id, 1), 18), 90, 40);
                 Ui.Size(Ui.Button(row.transform, "買 5", () => BuySeed(id, 5), 18), 90, 40);
@@ -836,6 +848,7 @@ namespace MarsDiner
 
         void BuySeed(string id, int n)
         {
+            if (!SideContent.InSeason(id)) { ShowMsg("不是這個作物的季節", 2f); return; }
             int cost = DailyEvents.SeedPrice(GameState.Crop(id)) * n;
             if (GameState.Money < cost) { ShowMsg("錢不夠（需要 $" + cost + "）", 2f); return; }
             GameState.Money -= cost;
