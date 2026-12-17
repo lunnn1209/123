@@ -281,6 +281,8 @@ namespace MarsDiner
                 if (!shopPanel.activeSelf && Keys.InvPressed) { overlays.Toggle("inv"); return; }
             }
 
+            if (supply != null) { moveInput = Vector2.zero; UpdateUi(); return; }
+
             if (shopPanel.activeSelf)
             {
                 moveInput = Vector2.zero;
@@ -773,7 +775,7 @@ namespace MarsDiner
             areaPanel.SetActive(areaT > 0 && !GameManager.Blocked);
 
             // [E] 提示：顯示在物件上方
-            bool showPrompt = focus != null && !GameManager.Blocked && !shopPanel.activeSelf;
+            bool showPrompt = focus != null && !GameManager.Blocked && !shopPanel.activeSelf && supply == null;
             promptPanel.SetActive(showPrompt);
             if (showPrompt)
             {
@@ -858,6 +860,31 @@ namespace MarsDiner
             Ui.Button(v.transform, "關閉 [E]", ToggleShop, 24);
             shopPanel.SetActive(false);
         }
+
+        // ---------------------------------------------------------------- 補給站（v0.34：在殖民地的建築裡）
+        ShopScreen supply;
+
+        public void OpenSupply(int tab)
+        {
+            if (supply != null) return;
+            var go = new GameObject("Supply");
+            go.transform.SetParent(transform, false);
+            supply = go.AddComponent<ShopScreen>();
+            supply.InWorld = true;
+            supply.StartTab = tab;
+            supply.NextDay = CloseSupply;
+        }
+
+        void CloseSupply()
+        {
+            if (supply != null) Destroy(supply.gameObject);
+            supply = null;
+            // 剛蓋好的建築馬上出現在建地上
+            if (map != null) foreach (var b in map.GetComponentsInChildren<BuildingSlot>()) b.Refresh();
+            Story.Tick();
+        }
+
+        public bool SupplyOpen { get { return supply != null; } }
 
         public void ToggleShop()
         {

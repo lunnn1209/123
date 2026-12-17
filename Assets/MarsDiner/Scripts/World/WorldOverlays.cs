@@ -31,7 +31,7 @@ namespace MarsDiner
         {
             new[] { "House_home", "你家" }, new[] { "House_diner", "火星餐館" }, new[] { "House_command", "指揮中心" },
             new[] { "House_lab", "生物實驗室" }, new[] { "House_workshop", "工作坊" }, new[] { "House_greenhouse_a", "水耕溫室" },
-            new[] { "House_greenhouse_b", "生態圓頂" }, new[] { "FarmSign", "農場" }, new[] { "SeedStall", "種子攤" },
+            new[] { "House_greenhouse_b", "生態圓頂" }, new[] { "FarmSign", "農場" }, new[] { "SeedStall", "種子攤" }, new[] { "House_supply", "補給站" },
             new[] { "WaterTank", "水塔" }, new[] { "RoverShuttle", "接駁探測車" }, new[] { "Airlock", "探勘氣閘" },
             new[] { "WildSign", "荒地入口" },
         };

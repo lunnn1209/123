@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace MarsDiner
 {
-    /// <summary>殖民地建地：蓋好之後顯示建築（晚上在補給站建造）。buildingId 對應 GameState.Buildings。</summary>
+    /// <summary>殖民地建地：蓋好之後顯示建築（在殖民地的補給站建造）。buildingId 對應 GameState.Buildings。</summary>
     public class BuildingSlot : Interactable
     {
         public string buildingId = "greenhouse";
@@ -32,7 +32,7 @@ namespace MarsDiner
             var b = GameState.Building(buildingId);
             string text = GameState.Has(buildingId)
                 ? b.Name + "\n<color=#8a93a8>" + b.Desc + "</color>"
-                : b.Name + "（尚未建造）\n" + b.Desc + "\n<color=#8a93a8>晚上打烊後，在補給站的「殖民地建設」建造。</color>";
+                : b.Name + "（尚未建造）\n" + b.Desc + "\n<color=#8a93a8>到殖民地的補給站，在「殖民地建設」建造。</color>";
             DialogueBox.Play(new[] { new Line { Text = text } }, null);
         }
     }

@@ -6,7 +6,8 @@ using UnityEngine.UI;
 namespace MarsDiner
 {
     /// <summary>
-    /// 殖民地補給站（兩欄）：
+    /// 殖民地補給站（兩欄）。v0.34 起不再是打烊後的獨立畫面，而是殖民地裡「補給站」建築的櫃台，
+    /// 早上在開放世界走進去、對櫃台按 E 打開（InWorld = true），按 E／ESC 或下方按鈕離開。
     /// 左：裝備升級、礦物倉庫（出售礦物換錢）
     /// 右：殖民地建設（花錢＋礦物蓋建築，蓋好永久生效，也會出現在地表上）
     /// </summary>
@@ -17,6 +18,12 @@ namespace MarsDiner
     public class ShopScreen : MonoBehaviour
     {
         public Action NextDay;
+        /// <summary>在殖民地的補給站建築裡打開（v0.34）：蓋在世界畫面上，下方按鈕變成「離開」。</summary>
+        public bool InWorld;
+        public int StartTab;
+        /// <summary>補給站畫面開著（擋住暫停選單的 ESC）。</summary>
+        public static bool WorldOpen;
+        int openFrame;
         Canvas canvas;
         GameObject root;
         int tab, lastTab;
@@ -27,9 +34,26 @@ namespace MarsDiner
 
         void Start()
         {
-            canvas = Ui.MakeCanvas(transform);
-            Ui.Backdrop(canvas.transform, "sky_bg", 0.5f);
+            canvas = Ui.MakeCanvas(transform, InWorld ? 35 : 10); // 蓋過任務框（30），在全圖（40）底下
+            if (InWorld)
+            {
+                var shade = Ui.Image(canvas.transform, "ui_white", new Color(0.02f, 0.03f, 0.06f, 0.82f));
+                Ui.Stretch(shade.rectTransform);
+                shade.raycastTarget = true;
+                WorldOpen = true;
+                tab = lastTab = StartTab;
+            }
+            else Ui.Backdrop(canvas.transform, "sky_bg", 0.5f);
+            openFrame = Time.frameCount;
             Build();
+        }
+
+        void OnDestroy() { if (InWorld) WorldOpen = false; }
+
+        void Leave()
+        {
+            Menus.ClosedFrame = Time.frameCount;
+            if (NextDay != null) NextDay();
         }
 
         // ---------------------------------------------------------- 購買回饋：畫面中間跳一行字
@@ -52,6 +76,7 @@ namespace MarsDiner
 
         void Update()
         {
+            if (InWorld && Time.frameCount != openFrame && !GameManager.Blocked && (Keys.EscPressed || Keys.UsePressed)) { Leave(); return; }
             if (toast == null) return;
             toastT -= Time.unscaledDeltaTime;
             var g = toast.transform.parent.GetComponent<CanvasGroup>();
@@ -221,7 +246,7 @@ namespace MarsDiner
             }
 
             // ---------------------------------------------------------- 出發
-            var go = Ui.Button(rt, "出發：第 " + (GameState.Day + 1) + " 個火星日", () => { if (NextDay != null) NextDay(); }, 24);
+            var go = Ui.Button(rt, InWorld ? "離開補給站 [E]" : "出發：第 " + (GameState.Day + 1) + " 個火星日", Leave, 24);
             Ui.Place((RectTransform)go.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(420, 50));
 
             Canvas.ForceUpdateCanvases();

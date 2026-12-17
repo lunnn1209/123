@@ -286,6 +286,17 @@ namespace MarsDiner.EditorTools
             room.exit.target = outside;
         }
 
+        /// <summary>補給站裡的櫃台：家具＋按 E 打開補給站畫面的指定分頁。</summary>
+        static void SupplyDesk(Room r, string name, string sprite, float fx, float fy, Vector2 footprint, int tab, string label)
+        {
+            var go = r.Add(name, sprite, fx, fy, footprint);
+            var c = go.AddComponent<MarsDiner.SupplyCounter>();
+            c.tab = tab;
+            c.label = label;
+            c.range = 1.6f;
+            c.interactOffset = new Vector2(0, -0.6f);
+        }
+
         class Room
         {
             public Transform root, entry;
@@ -624,7 +635,7 @@ namespace MarsDiner.EditorTools
             shop.Add("Crate", "Objects/crate", 9.8f, 2.4f, new Vector2(0.9f, 0.5f));
             shop.Add("Crate", "Objects/crate", 8.8f, 1.4f, new Vector2(0.9f, 0.5f));
             shop.Add("Rover", "Objects/rover", 2.6f, 1.6f, new Vector2(1.8f, 0.6f));
-            RoomSign(shop, "BenchSign", 3.2f, 5.5f, "工作台", "阿德正在組裝新的採礦雷射零件。\n裝備升級在晚上的補給站進行。", 1.5f);
+            RoomSign(shop, "BenchSign", 3.2f, 5.5f, "工作台", "阿德正在組裝新的採礦雷射零件。\n裝備升級在南邊倉庫區的補給站。", 1.5f);
 
             // 生物實驗室
             var lab = MakeRoom(interiors, "lab", "生物實驗室", 390, 0, 12, 9, "floor_cyan", "wall_white");
@@ -648,14 +659,25 @@ namespace MarsDiner.EditorTools
             var ss = stall.AddComponent<SeedShopCounter>();
             ss.range = 1.6f;
             ss.interactOffset = new Vector2(0, -0.3f);
-            Sign(objects, "TownSign", 25.8f, 43.4f, "赤岩殖民地", "地球最遠的家。\n西北角是你家，北邊是指揮中心和實驗室，正中間是火星餐館。\n西邊是工作坊和工業區、東邊是農場、南邊倉庫區有種子攤。\n晚上打烊後可以在補給站蓋新建築，蓋好會出現在各區的建地上。");
-            Obj(objects, "Crate", "Objects/crate_a", 36.2f, 28.0f, new Vector2(1.9f, 0.6f));
-            Obj(objects, "Crate", "Objects/crate_b", 38.6f, 28.0f, new Vector2(1.9f, 0.6f));
-            Obj(objects, "Crate", "Objects/crate_a", 36.2f, 25.2f, new Vector2(1.9f, 0.6f));
+            Sign(objects, "TownSign", 25.8f, 43.4f, "赤岩殖民地", "地球最遠的家。\n西北角是你家，北邊是指揮中心和實驗室，正中間是火星餐館。\n西邊是工作坊和工業區、東邊是農場、南邊倉庫區有種子攤。\n南邊倉庫區的補給站可以升級裝備、蓋新建築，蓋好會出現在各區的建地上。");
             Obj(objects, "Crate", "Objects/crate_b", 26.6f, 27.6f, new Vector2(1.9f, 0.6f));
             Obj(objects, "Crate", "Objects/crate_a", 26.6f, 24.8f, new Vector2(1.9f, 0.6f));
-            Obj(objects, "Bins", "Objects/bins", 41.6f, 27.8f, new Vector2(1.5f, 0.4f));
-            Obj(objects, "RobotRover", "Objects/robot_rover", 42.0f, 25.0f, new Vector2(1.6f, 0.6f));
+            Obj(objects, "Bins", "Objects/bins", 34.8f, 28.4f, new Vector2(1.5f, 0.4f));
+            Obj(objects, "RobotRover", "Objects/robot_rover", 49.4f, 25.4f, new Vector2(1.6f, 0.6f));
+
+            // ---- 補給站（v0.34）：原本打烊後的補給站畫面，改成殖民地南邊倉庫區的一棟建築
+            var sup = MakeRoom(interiors, "supply", "殖民地補給站", 600, 0, 16, 10, "floor_concrete", "wall_metal");
+            SupplyDesk(sup, "UpgradeDesk", "Objects/workbench", 3.2f, 6.0f, new Vector2(1.9f, 0.5f), 0, "補給站櫃台：裝備升級・火把・信標・賣礦・殖民地建設");
+            SupplyDesk(sup, "DinerDesk", "Objects/console", 8f, 6.0f, new Vector2(1.9f, 0.6f), 1, "餐館經營：員工・裝潢・評價");
+            SupplyDesk(sup, "ResearchDesk", "Objects/lab_bench", 12.8f, 6.0f, new Vector2(1.9f, 0.5f), 2, "料理研發：提升菜價");
+            sup.Add("Crate", "Objects/crate", 1.6f, 1.4f, new Vector2(0.9f, 0.5f));
+            sup.Add("Crate", "Objects/crate", 1.6f, 2.4f, new Vector2(0.9f, 0.5f));
+            sup.Add("Crate", "Objects/crate", 14.4f, 1.4f, new Vector2(0.9f, 0.5f));
+            sup.Add("Shelf", "Objects/shelf", 5.6f, 7.2f, new Vector2(1.2f, 0.5f));
+            sup.Add("Shelf", "Objects/shelf", 10.4f, 7.2f, new Vector2(1.2f, 0.5f));
+            sup.Add("Plant", "Objects/plant", 14.6f, 7.2f, new Vector2(0.5f, 0.4f));
+            House("supply", "補給站", "Objects/hab_domes", 40.4f, 25.6f, new Vector2(8.4f, 1.0f), sup, 1.0f);
+            Sign(objects, "SupplySign", 45.4f, 29.4f, "殖民地補給站", "升級裝備、買火把和返回信標、賣礦物、蓋新建築、雇員工、買裝潢、研發料理，都在這裡。\n早上出門探勘前順路來一趟吧！");
 
             // 建地：工業區（製冰機、精煉廠、通訊塔）、餐館旁（擴建座位）、農場（溫室、製氧機）
             string[] bids = { "greenhouse", "icemaker", "o2plant", "refinery", "expand", "tower" };

@@ -44,6 +44,7 @@ namespace MarsDiner
                 case "farm": return "FarmSign";
                 case "dive": return "RoverShuttle";
                 case "diner": return "House_diner";
+                case "build": return "House_supply";
                 default: return null;
             }
         }
@@ -83,7 +84,7 @@ namespace MarsDiner
                 case "best_night": return "上貴的菜、蓋擴建多放菜、雇服務生，一晚多賺一點";
             }
             if (q.Key.StartsWith("dish_")) return "備菜時把這道菜排進今晚菜單";
-            if (q.Goal == Goal.Build) return "晚上打烊後，在補給站「殖民地建設」頁蓋（缺的材料去地底挖）";
+            if (q.Goal == Goal.Build) return "到殖民地南邊的補給站，在「殖民地建設」頁蓋（缺的材料去地底挖）";
             if (q.Goal == Goal.Rep) return "多出餐、別讓客人等到生氣，聲望就會上升";
             return "";
         }

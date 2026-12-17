@@ -10,7 +10,7 @@ using UnityEngine.InputSystem.UI;
 namespace MarsDiner
 {
     /// <summary>
-    /// 主流程：主選單（新遊戲／讀檔）→ 早上農場（自動存檔）→ 白天探勘 → 探勘結算 → 備菜 → 晚上餐館 → 營業結算 → 補給站 → 下一個火星日。
+    /// 主流程：主選單（新遊戲／讀檔）→ 早上農場（自動存檔；補給站在殖民地裡）→ 白天探勘 → 探勘結算 → 備菜 → 晚上餐館 → 營業結算 → 回家睡覺 → 下一個火星日。
     /// 場景裡只需要一個掛著 GameManager 的物件；鏡頭、燈光、後處理、UI 都由程式建立。
     /// </summary>
 #if UNITY_6000_5_OR_NEWER
@@ -197,7 +197,7 @@ namespace MarsDiner
                 }
             }
             lines.Add("帶回食材：" + GameState.ItemsText(food));
-            lines.Add("帶回礦物：" + GameState.ItemsText(minerals) + "（存進礦物倉庫，可以蓋建築或到補給站出售）");
+            lines.Add("帶回礦物：" + GameState.ItemsText(minerals) + "（存進礦物倉庫，可以蓋建築或到殖民地的補給站出售）");
             // 殖民地建築的每日產出
             if (GameState.Has("greenhouse"))
             {
@@ -247,21 +247,18 @@ namespace MarsDiner
             lines.Add("");
             lines.Add("目前資金：" + Ui.Y("$" + GameState.Money));
             var s = Switch<InfoScreen>("NightResult");
-            s.Setup("第 " + GameState.Day + " 個火星日｜打烊", string.Join("\n", lines.ToArray()), "前往補給站", "diner_bg", ShowShop);
+            lines.Add("<size=16><color=#8a93a8>升級裝備、蓋建築、雇員工、研發料理：明天早上到殖民地的「補給站」。</color></size>");
+            s.Setup("第 " + GameState.Day + " 個火星日｜打烊", string.Join("\n", lines.ToArray()), "回家睡覺", "diner_bg", NextDay);
         }
 
-        void ShowShop()
+        void NextDay()
         {
-            var sh = Switch<ShopScreen>("Shop");
-            sh.NextDay = () =>
-            {
-                GameState.Day += 1;
-                GameState.AdvanceFarmDay(); // 過夜：有澆水的作物長大
-                GameState.MorningGather();  // 採集員帶回食材
-                DailyEvents.Roll();         // 抽今天的隨機事件
-                StartFarm();
-            };
+            GameState.Day += 1;
+            GameState.AdvanceFarmDay(); // 過夜：有澆水的作物長大
+            GameState.MorningGather();  // 採集員帶回食材
+            DailyEvents.Roll();         // 抽今天的隨機事件
             Story.Tick();
+            StartFarm();
         }
     }
 }
