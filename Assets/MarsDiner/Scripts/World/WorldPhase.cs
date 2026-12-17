@@ -726,7 +726,8 @@ namespace MarsDiner
         {
             UpdateBarks();
             UpdateEventFx();
-            infoLabel.text = "第 " + GameState.Day + " 個火星日・早上（" + SideContent.SeasonText + "）　" + Ui.C(areaName) +
+            infoLabel.text = "第 " + GameState.Day + " 個火星日・早上　" + Ui.C(areaName) +
+                             "\n<size=16>" + SideContent.SeasonText + "</size>" +
                              "\n體力 " + Ui.Y(GameState.Energy + "") + "/" + GameState.MaxEnergy +
                              "　水壺 " + Ui.C(GameState.Water + "") + "/" + GameState.MaxWater + "　資金 " + Ui.Y("$" + GameState.Money) +
                              (DailyEvents.Today != null ? "\n今日事件：" + Ui.Y(DailyEvents.Today.Name) : "") +

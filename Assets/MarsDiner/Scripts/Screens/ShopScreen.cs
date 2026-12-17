@@ -22,7 +22,6 @@ namespace MarsDiner
         int tab, lastTab;
         ScrollRect leftScroll, rightScroll;
         float leftPos = 1f, rightPos = 1f;
-        const float PANEL_H = 610f; // 下面留給「出發」按鈕
 
         static readonly Color Dim = new Color(1, 1, 1, 0.7f);
 
@@ -45,8 +44,8 @@ namespace MarsDiner
             root = rt.gameObject;
 
             // ---------------------------------------------------------- 左欄
-            var left = Ui.ScrollPanel(rt, 560, PANEL_H, out leftScroll, 16, 8);
-            Ui.Place((RectTransform)leftScroll.transform, new Vector2(0.5f, 1), new Vector2(1, 1), new Vector2(-6, -12), new Vector2(560, PANEL_H));
+            var left = Ui.ScrollPanel(rt, 560, 600, out leftScroll, 16, 8);
+            Column((RectTransform)leftScroll.transform, true, 560, 12);
             Ui.Header(left.transform, "殖民地補給站", 30);
             Ui.Label(left.transform, "資金 " + Ui.Y("$" + GameState.Money) + "　　評價 " + Ui.Y(GameState.StarText), 24);
             Ui.Label(left.transform, "冷藏庫：" + GameState.ItemsText(GameState.Storage), 18, Dim);
@@ -100,8 +99,8 @@ namespace MarsDiner
             // 分頁按鈕固定在右欄上方，內容可以捲動
             var tabs = Ui.Row(rt, 8, true);
             Ui.Place((RectTransform)tabs.transform, new Vector2(0.5f, 1), new Vector2(0, 1), new Vector2(6, -12), new Vector2(620, 40));
-            var right = Ui.ScrollPanel(rt, 620, PANEL_H - 48, out rightScroll, 16, 8);
-            Ui.Place((RectTransform)rightScroll.transform, new Vector2(0.5f, 1), new Vector2(0, 1), new Vector2(6, -60), new Vector2(620, PANEL_H - 48));
+            var right = Ui.ScrollPanel(rt, 620, 552, out rightScroll, 16, 8);
+            Column((RectTransform)rightScroll.transform, false, 620, 60);
             var t0 = Ui.Button(tabs.transform, "殖民地建設 " + GameState.Built.Count + "/" + GameState.Buildings.Length, () => { tab = 0; Build(); }, 18);
             var t1 = Ui.Button(tabs.transform, "餐館經營 " + GameState.StarText, () => { tab = 1; Build(); }, 18);
             var t2 = Ui.Button(tabs.transform, "料理研發", () => { tab = 2; Build(); }, 18);
@@ -197,6 +196,17 @@ namespace MarsDiner
                 else { b = Ui.Button(row.transform, "購買", () => { if (GameState.BuyDecor(id)) Build(); }, 18); Ui.SetInteractable(b, GameState.CanBuyDecor(id)); }
                 Ui.Size(b, 110, 40);
             }
+        }
+
+        /// <summary>左右欄：上緣固定、下緣停在「出發」按鈕上方，任何螢幕比例都不會被擋住。</summary>
+        static void Column(RectTransform rt, bool left, float width, float top)
+        {
+            rt.anchorMin = new Vector2(0.5f, 0);
+            rt.anchorMax = new Vector2(0.5f, 1);
+            rt.pivot = new Vector2(left ? 1 : 0, 1);
+            float x0 = left ? -6 - width : 6;
+            rt.offsetMin = new Vector2(x0, 68);
+            rt.offsetMax = new Vector2(x0 + width, -top);
         }
 
         /// <summary>料理研發分頁：花錢讓菜每級售價 +20%（最多 Lv4）。</summary>
