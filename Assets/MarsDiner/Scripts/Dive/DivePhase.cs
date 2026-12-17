@@ -704,31 +704,6 @@ namespace MarsDiner
             pVel.y = Mathf.Min(pVel.y + GRAVITY * dt, MAX_FALL);
             bool wall;
             MoveBox(ref pPos, P_SIZE, ref pVel, dt, out pFloor, out wall);
-            // 往牆壁走超過 0.25 秒 → 鍵盤挖掘會往側邊挖（避免想跳上台階時誤挖）
-            pushDir = (int)dir;
-            wallPushT = (wall && dir != 0 && pFloor) ? wallPushT + dt : 0f;
-        }
-
-        int pushDir;
-        float wallPushT;
-
-        /// <summary>鍵盤挖掘（v0.22）：按住 S 往下挖，推著牆走就往側邊挖。沒按滑鼠時才會用。</summary>
-        bool KeyboardTarget(out Vector2 target)
-        {
-            target = Vector2.zero;
-            if (Keys.MouseHeld) return false;
-            float cx = pPos.x + P_SIZE.x / 2;
-            if (Keys.Down)
-            {
-                target = new Vector2(cx, pPos.y + P_SIZE.y + 0.45f);
-                return true;
-            }
-            if (wallPushT > 0.25f && pushDir != 0)
-            {
-                target = new Vector2(pushDir > 0 ? pPos.x + P_SIZE.x + 0.45f : pPos.x - 0.45f, pPos.y + P_SIZE.y * 0.6f);
-                return true;
-            }
-            return false;
         }
 
         Vector2 MouseGrid()
@@ -743,16 +718,12 @@ namespace MarsDiner
         void UpdateLaser(float dt)
         {
             bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-            Vector2 kb;
-            bool keyDig = KeyboardTarget(out kb);
-            lasering = (Keys.MouseHeld && !overUi) || keyDig;
+            lasering = Keys.MouseHeld && !overUi;
             laser.enabled = laserLight.enabled = lasering;
             if (!lasering) return;
-            var target = keyDig ? kb : MouseGrid();
-            if (!keyDig || pushDir != 0) facing = target.x >= pPos.x + P_SIZE.x / 2 ? 1 : -1;
-            // 往正下方挖時，雷射從身體中間射出，才會挖到腳下那格
-            var origin = keyDig && Keys.Down ? new Vector2(pPos.x + P_SIZE.x / 2, pPos.y + P_SIZE.y * 0.7f)
-                                            : new Vector2(pPos.x + P_SIZE.x / 2 + facing * 0.45f, pPos.y + 0.55f);
+            var target = MouseGrid();
+            facing = target.x >= pPos.x + P_SIZE.x / 2 ? 1 : -1;
+            var origin = new Vector2(pPos.x + P_SIZE.x / 2 + facing * 0.45f, pPos.y + 0.55f);
             var dv = target - origin;
             if (dv.magnitude < 0.01f) return;
             dv.Normalize();
@@ -1125,7 +1096,7 @@ namespace MarsDiner
             string[] text =
             {
                 "教學 1/5｜往右走出氣閘　" + Ui.Key("D"),
-                "教學 2/5｜按住 " + Ui.Key("S") + " 往下挖，也可以用滑鼠左鍵瞄準",
+                "教學 2/5｜按住 " + Ui.Key("滑鼠左鍵") + " 對準方塊挖掘，往下挖到 6 公尺",
                 "教學 3/5｜挖到礦石或撿到素材，會自動收進背包",
                 "教學 4/5｜注意左上角的氧氣！用完會被拖回去，東西掉一半",
                 "教學 5/5｜回到氣閘按 " + Ui.Key("E") + " 收工，或在任何地方按 " + Ui.Key("R") + " 用返回信標",
@@ -1165,7 +1136,7 @@ namespace MarsDiner
             else if (jetting)
                 hintLabel.text = "噴射背包啟動中（耗氧 ×4）";
             else
-                hintLabel.text = Ui.Key("S") + " 往下挖｜推牆＝往旁邊挖｜" + Ui.Key("滑鼠左鍵") + " 瞄準採集｜" + Ui.Key("W/空白鍵") + " 跳躍/噴射｜" +
+                hintLabel.text = Ui.Key("滑鼠左鍵") + " 採集素材｜" + Ui.Key("A/D") + " 移動｜" + Ui.Key("W/空白鍵") + " 跳躍/噴射｜" +
                                  Ui.Key("R") + " 返回信標（剩 " + GameState.Beacons + "）";
         }
     }

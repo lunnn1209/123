@@ -74,7 +74,7 @@ namespace MarsDiner
                 case "maxdepth":
                     if (q.Target >= 140) return "需要太空衣 Lv4 抵抗高壓，帶好返回信標再往下挖";
                     if (q.Target >= 110) return "熔岩層很燙：先把太空衣升到 Lv3 再下去";
-                    return "出南門搭接駁探測車，按住 " + Ui.Key("S") + " 一路往下挖";
+                    return "出南門搭接駁探測車，用滑鼠左鍵對準腳下一路往下挖";
                 case "got_iron": return "紅土層（0～30 公尺）鐵礦最多";
                 case "got_microbe": return "菌洞層（70 公尺以下）找發綠光的微生物";
                 case "got_rare": return "熔岩層偶爾有、深淵層（140 公尺以下）最多；雷射要 Lv3";
