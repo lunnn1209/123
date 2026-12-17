@@ -769,10 +769,12 @@ namespace MarsDiner
                 c.Hurt -= dt;
                 if (invuln <= 0 && new Rect(c.Pos, c.Size).Overlaps(new Rect(pPos, P_SIZE)))
                 {
-                    oxygen -= c.Damage;
+                    // 太空衣 Lv5 以上（耐性 >100）會減少受到的傷害
+                    float dmg = c.Damage * (1f - Mathf.Clamp01((GameState.SuitRating - 100) / 300f));
+                    oxygen -= dmg;
                     invuln = 1f;
                     pVel = new Vector2(Mathf.Sign(pc.x - cc.x) * 8f, -6f);
-                    Float(pPos, "-" + (int)c.Damage + " 氧氣", GameState.Hex("#ff6a5a"));
+                    Float(pPos, "-" + Mathf.CeilToInt(dmg) + " 氧氣", GameState.Hex("#ff6a5a"));
                     ShowMsg(c.Boss ? "守護巨獸撞過來了！拉開距離再用雷射。" : "太空衣被火星甲殼蟲咬破了！用雷射對付牠們。", 2f);
                 }
             }

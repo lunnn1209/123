@@ -95,8 +95,10 @@ namespace MarsDiner
             var tabs = Ui.Row(right.transform, 8, true);
             var t0 = Ui.Button(tabs.transform, "殖民地建設 " + GameState.Built.Count + "/" + GameState.Buildings.Length, () => { tab = 0; Build(); }, 18);
             var t1 = Ui.Button(tabs.transform, "餐館經營 " + GameState.StarText, () => { tab = 1; Build(); }, 18);
-            Ui.SetInteractable(tab == 0 ? t0 : t1, false);
+            var t2 = Ui.Button(tabs.transform, "料理研發", () => { tab = 2; Build(); }, 18);
+            Ui.SetInteractable(tab == 0 ? t0 : tab == 1 ? t1 : t2, false);
             if (tab == 1) { BuildDiner(right.transform); }
+            else if (tab == 2) { BuildResearch(right.transform); }
             else
             {
                 foreach (var bd in GameState.Buildings)
@@ -159,8 +161,13 @@ namespace MarsDiner
                 var l = Ui.Label(row.transform, (hired ? Ui.C("■ ") : "") + st.Name + "　" + Ui.Y("$" + st.Wage + "／晚") + "\n<size=12>" + st.Desc + "</size>", 18);
                 Ui.Size(l, -1, -1, 1);
                 var b = Ui.Button(row.transform, hired ? "解僱" : "雇用", () => { GameState.Flags["staff_" + id] = hired ? 0 : 1; Build(); }, 18, hired);
-                Ui.Size(b, 110, 40);
+                Ui.Size(b, 90, 40);
+                // 員工進修（一次性）
+                var tb = Ui.Button(row.transform, GameState.Trained(id) ? "已進修" : "進修 $" + GameState.TrainCost[id], () => { if (GameState.Train(id)) Build(); }, 14);
+                Ui.SetInteractable(tb, !GameState.Trained(id) && GameState.Money >= GameState.TrainCost[id]);
+                Ui.Size(tb, 110, 40);
             }
+            Ui.Label(p, "<size=12>進修：服務生 " + GameState.TrainDesc["waiter"] + "；廚助 " + GameState.TrainDesc["cook"] + "；採集員 " + GameState.TrainDesc["gatherer"] + "</size>", 18, Dim);
 
             Ui.Label(p, Ui.C("■ 裝潢") + "<size=12>　買了永久生效，晚上餐館裡看得到</size>", 18);
             foreach (var d in GameState.Decor)
@@ -177,6 +184,34 @@ namespace MarsDiner
                 else { b = Ui.Button(row.transform, "購買", () => { if (GameState.BuyDecor(id)) Build(); }, 18); Ui.SetInteractable(b, GameState.CanBuyDecor(id)); }
                 Ui.Size(b, 110, 40);
             }
+        }
+
+        /// <summary>料理研發分頁：花錢讓菜每級售價 +20%（最多 Lv4）。</summary>
+        void BuildResearch(Transform p)
+        {
+            Ui.Label(p, "研發讓菜的售價每級 +15%（最高 Lv10），小費也跟著漲。只能研發已解鎖的菜。", 18);
+            foreach (var r in GameState.Recipes.Where(x => x.Id != "mash" && x.Unlocked))
+            {
+                var id = r.Id;
+                int lv = GameState.DishLevel(id);
+                var row = Ui.Row(p, 8);
+                Ui.Size(Ui.Image(row.transform, r.Icon, null, false), 36, 26);
+                string info = r.Name + "　Lv" + (lv + 1) + "　" + Ui.Y("$" + GameState.DishPrice(r));
+                if (lv < GameState.MaxDishLevel) info += " → $" + GameState.DishPriceAt(r, lv + 1);
+                var l = Ui.Label(row.transform, info, 16);
+                Ui.Size(l, -1, -1, 1);
+                Button b;
+                if (lv >= GameState.MaxDishLevel) { b = Ui.Button(row.transform, "已滿級", null, 16); Ui.SetInteractable(b, false); }
+                else
+                {
+                    int c = GameState.ResearchCost(r);
+                    b = Ui.Button(row.transform, "研發 $" + c, () => { if (GameState.Research(id)) Build(); }, 16);
+                    Ui.SetInteractable(b, GameState.Money >= c);
+                }
+                Ui.Size(b, 130, 30);
+            }
+            int locked = GameState.Recipes.Count(x => !x.Unlocked);
+            if (locked > 0) Ui.Label(p, "<size=12>還有 " + locked + " 道菜沒解鎖。</size>", 18, Dim);
         }
 
         /// <summary>費用一行：夠的綠色、不夠的紅色。</summary>

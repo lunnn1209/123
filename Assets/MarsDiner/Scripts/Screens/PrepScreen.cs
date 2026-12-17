@@ -50,7 +50,7 @@ namespace MarsDiner
                     var cell = Ui.Row(row.transform, 6);
                     Ui.Size(cell, 560);
                     Ui.Size(Ui.Image(cell.transform, r.Icon, null, false), 40, 28);
-                    Ui.Size(Ui.Label(cell.transform, r.Name + "　" + Ui.Y("$" + r.Price) + "\n<size=12>" + GameState.NeedsText(r) + "</size>", 18, r.Color, false), 330);
+                    Ui.Size(Ui.Label(cell.transform, r.Name + (GameState.DishLevel(r.Id) > 0 ? " Lv" + (GameState.DishLevel(r.Id) + 1) : "") + "　" + Ui.Y("$" + GameState.DishPrice(r)) + "\n<size=12>" + GameState.NeedsText(r) + "</size>", 18, r.Color, false), 330);
                     minus[id] = Ui.Button(cell.transform, "－", () => Change(id, -1), 18);
                     Ui.Size(minus[id], 44, 34);
                     counts[id] = Ui.Label(cell.transform, "0", 24, null, false, TextAnchor.MiddleCenter);
@@ -106,7 +106,7 @@ namespace MarsDiner
         void AutoFill()
         {
             foreach (var r in GameState.Recipes) if (r.Id != "mash") plan[r.Id] = 0;
-            foreach (var r in GameState.Recipes.Where(x => x.Unlocked).OrderByDescending(x => x.Price))
+            foreach (var r in GameState.Recipes.Where(x => x.Unlocked).OrderByDescending(x => GameState.DishPrice(x)))
             {
                 if (r.Id == "mash") continue;
                 while (CanAdd(r.Id)) plan[r.Id]++;

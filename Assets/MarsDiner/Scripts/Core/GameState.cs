@@ -273,23 +273,23 @@ namespace MarsDiner
         public static readonly UpgradeDef[] Upgrades =
         {
             new UpgradeDef { Id = "tank", Name = "氧氣罐", Desc = "氧氣上限；Lv2 起不怕冰窟層的寒氣",
-                Stat = new[] { "110 秒", "170 秒", "240 秒", "330 秒" },
-                Costs = new[] { 140, 650, 2400 },
-                Needs = new[] { N("iron", 4), N("copper", 6, "titanium", 3), N("gold", 4, "rare", 2) } },
+                Stat = new[] { "110 秒", "170 秒", "240 秒", "330 秒", "400 秒", "470 秒", "540 秒", "620 秒" },
+                Costs = new[] { 140, 650, 2400, 4000, 6000, 8500, 12000 },
+                Needs = new[] { N("iron", 4), N("copper", 6, "titanium", 3), N("gold", 4, "rare", 2), N("gold", 4, "rare", 2), N("gold", 6, "rare", 3), N("gold", 8, "rare", 4), N("gold", 10, "rare", 6) } },
             new UpgradeDef { Id = "drill", Name = "採礦雷射", Desc = "挖掘與攻擊速度；Lv2 挖得動鈦、Lv3 挖得動金和稀土",
-                Stat = new[] { "1 倍", "1.5 倍", "2 倍", "3 倍" },
-                Costs = new[] { 180, 750, 2800 },
-                Needs = new[] { N("iron", 5, "copper", 2), N("copper", 4, "titanium", 4), N("titanium", 4, "gold", 5) } },
-            new UpgradeDef { Id = "suit", Name = "太空衣", Desc = "耐熱／耐壓；Lv2 擋孢子、Lv3 熔岩層、Lv4 深淵層",
-                Stat = new[] { "0", "30", "60", "100" },
-                Costs = new[] { 160, 850, 3000 },
-                Needs = new[] { N("iron", 3, "copper", 3), N("titanium", 3, "gold", 1), N("gold", 4, "rare", 2) } },
+                Stat = new[] { "1 倍", "1.5 倍", "2 倍", "3 倍", "3.5 倍", "4 倍", "4.5 倍", "5 倍" },
+                Costs = new[] { 180, 750, 2800, 4500, 6500, 9000, 13000 },
+                Needs = new[] { N("iron", 5, "copper", 2), N("copper", 4, "titanium", 4), N("titanium", 4, "gold", 5), N("gold", 4, "rare", 2), N("gold", 6, "rare", 3), N("gold", 8, "rare", 4), N("gold", 10, "rare", 6) } },
+            new UpgradeDef { Id = "suit", Name = "太空衣", Desc = "耐熱／耐壓；Lv2 擋孢子、Lv3 熔岩層、Lv4 深淵層，之後減少受到的傷害",
+                Stat = new[] { "0", "30", "60", "100", "130", "160", "200", "250" },
+                Costs = new[] { 160, 850, 3000, 4000, 6000, 8500, 12000 },
+                Needs = new[] { N("iron", 3, "copper", 3), N("titanium", 3, "gold", 1), N("gold", 4, "rare", 2), N("gold", 4, "rare", 2), N("gold", 6, "rare", 3), N("gold", 8, "rare", 4), N("gold", 10, "rare", 6) } },
             new UpgradeDef { Id = "bag", Name = "採集背包", Desc = "背包容量",
-                Stat = new[] { "12 格", "18 格", "26 格", "36 格" },
-                Costs = new[] { 100, 420, 1400 },
-                Needs = new[] { N("iron", 3), N("copper", 5), N("titanium", 4, "gold", 2) } },
+                Stat = new[] { "12 格", "18 格", "26 格", "36 格", "42 格", "48 格", "54 格", "60 格" },
+                Costs = new[] { 100, 420, 1400, 2500, 3500, 5000, 7000 },
+                Needs = new[] { N("iron", 3), N("copper", 5), N("titanium", 4, "gold", 2), N("gold", 3, "rare", 1), N("gold", 4, "rare", 2), N("gold", 6, "rare", 3), N("gold", 8, "rare", 4) } },
         };
-        public const int MaxLevel = 3;
+        public const int MaxLevel = 7;
 
         /// <summary>殖民地建築：花錢＋礦物蓋，蓋好永久生效，也會出現在地表上。</summary>
         public static readonly BuildingDef[] Buildings =
@@ -355,10 +355,10 @@ namespace MarsDiner
         public static bool IsMineral(string id) { return MineralIds.Contains(id); }
 
         public static int Lv(string id) { int v; Levels.TryGetValue(id, out v); return Mathf.Clamp(v, 0, MaxLevel); }
-        static readonly float[] OXY = { 110f, 170f, 240f, 330f };
-        static readonly float[] DRILL = { 1f, 1.5f, 2f, 3f };
-        static readonly int[] SUIT = { 0, 30, 60, 100 };
-        static readonly int[] BAG = { 12, 18, 26, 36 };
+        static readonly float[] OXY = { 110f, 170f, 240f, 330f, 400f, 470f, 540f, 620f };
+        static readonly float[] DRILL = { 1f, 1.5f, 2f, 3f, 3.5f, 4f, 4.5f, 5f };
+        static readonly int[] SUIT = { 0, 30, 60, 100, 130, 160, 200, 250 };
+        static readonly int[] BAG = { 12, 18, 26, 36, 42, 48, 54, 60 };
         public static float MaxOxygen { get { return OXY[Lv("tank")] + (Has("o2plant") ? 20f : 0f); } }
         public static float DrillPower { get { return DRILL[Lv("drill")]; } }
         /// <summary>雷射等級 0~3：決定挖得動哪些礦（鈦 1、金與稀土 2）。</summary>
@@ -381,7 +381,50 @@ namespace MarsDiner
             new DecorDef { Id = "mural", Name = "星空壁畫", Desc = "小費 +6%、客人耐心 +8%", Cost = 600, Needs = N("copper", 4, "titanium", 1) },
             new DecorDef { Id = "jukebox", Name = "太空點唱機", Desc = "小費 +6%、客人耐心 +8%", Cost = 900, Needs = N("titanium", 2, "gold", 1) },
             new DecorDef { Id = "tables", Name = "加開一桌", Desc = "座位 +2", Cost = 1200, Needs = N("iron", 8, "titanium", 3) },
+            // 豪華裝潢（後期花錢出口，v0.18）
+            new DecorDef { Id = "chandelier", Name = "水晶吊燈", Desc = "豪華裝潢：小費 +6%、客人耐心 +8%", Cost = 2000, Needs = N("gold", 3, "rare", 1) },
+            new DecorDef { Id = "aquarium", Name = "全息水族箱", Desc = "豪華裝潢：小費 +6%、客人耐心 +8%", Cost = 2500, Needs = N("titanium", 4, "gold", 2) },
+            new DecorDef { Id = "pearlbar", Name = "深淵珍珠吧台", Desc = "豪華裝潢：小費 +6%、客人耐心 +8%", Cost = 3500, Needs = N("gold", 4, "rare", 2) },
+            new DecorDef { Id = "stage", Name = "星際樂團舞台", Desc = "豪華裝潢：小費 +6%、客人耐心 +8%", Cost = 5000, Needs = N("gold", 5, "rare", 3) },
         };
+
+        // ------------------------------------------------------------ 料理研發與員工進修（v0.18）
+        public const int MaxDishLevel = 9; // Lv1 ~ Lv10
+        public static int DishLevel(string id) { return Flag("dish_lv_" + id); }
+        /// <summary>研發後的售價：每級 +15%（Lv10 = 2.35 倍）。</summary>
+        public static int DishPriceAt(RecipeDef r, int lv) { return Mathf.RoundToInt(r.Price * (1f + 0.15f * lv)); }
+        public static int DishPrice(RecipeDef r) { return DishPriceAt(r, DishLevel(r.Id)); }
+        /// <summary>研發費用：越高級越貴（約每級 ×1.45），貴的菜研發也貴。</summary>
+        public static int ResearchCost(RecipeDef r)
+        {
+            int lv = DishLevel(r.Id);
+            if (lv >= MaxDishLevel) return 0;
+            float c = Mathf.Max(150f * Mathf.Pow(1.5f, lv), r.Price * 8f * Mathf.Pow(1.45f, lv));
+            return Mathf.RoundToInt(c / 50f) * 50;
+        }
+        public static bool Research(string id)
+        {
+            var r = Recipe(id);
+            int c = ResearchCost(r);
+            if (DishLevel(id) >= MaxDishLevel || Money < c) return false;
+            Money -= c;
+            Flags["dish_lv_" + id] = DishLevel(id) + 1;
+            return true;
+        }
+
+        public static readonly Dictionary<string, int> TrainCost = new Dictionary<string, int> { { "waiter", 700 }, { "cook", 900 }, { "gatherer", 800 } };
+        public static readonly Dictionary<string, string> TrainDesc = new Dictionary<string, string>
+        {
+            { "waiter", "上菜間隔 1.5 秒 → 0.9 秒" }, { "cook", "烹飪時間 -35% → -50%" }, { "gatherer", "每天帶回 3 份 → 5 份" },
+        };
+        public static bool Trained(string id) { return Flag("train_" + id) > 0; }
+        public static bool Train(string id)
+        {
+            if (Trained(id) || Money < TrainCost[id]) return false;
+            Money -= TrainCost[id];
+            Flags["train_" + id] = 1;
+            return true;
+        }
 
         public static bool Hired(string id) { return Flag("staff_" + id) > 0; }
         public static int Wages { get { return Staff.Where(x => Hired(x.Id)).Sum(x => x.Wage); } }
@@ -426,7 +469,7 @@ namespace MarsDiner
             if (!Hired("gatherer")) return;
             var pool = new[] { "fungus", "ice", "potato", "wheat", "fungus", "ice" };
             var got = new Dictionary<string, int>();
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < (Trained("gatherer") ? 5 : 3); i++)
             {
                 var id = pool[Random.Range(0, pool.Length)];
                 int n; got.TryGetValue(id, out n); got[id] = n + 1;

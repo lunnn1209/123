@@ -68,7 +68,7 @@ namespace MarsDiner
         readonly List<GameObject> counterPlates = new List<GameObject>();
         string cooking = "";
         float cookingT, timeLeft = NIGHT_LENGTH, spawnT = 1.2f, tAnim, waiterT = 1.5f;
-        float CookTime { get { return COOK_TIME * (GameState.Hired("cook") ? 0.65f : 1f); } }
+        float CookTime { get { return COOK_TIME * (GameState.Hired("cook") ? (GameState.Trained("cook") ? 0.5f : 0.65f) : 1f); } }
         int income, tips, served, lost;
         bool ended;
         readonly List<Customer> customers = new List<Customer>();
@@ -225,6 +225,27 @@ namespace MarsDiner
                 Art.Box(world, new Vector3(-0.2f, 5.6f, 5.95f), new Vector3(5.5f, 0.9f, 0.05f), Art.Glow(null, GameState.Hex("#4a5cff"), 1.1f, false), "mural");
                 for (int i = 0; i < 9; i++)
                     Art.Box(world, new Vector3(-2.6f + i * 0.6f, 5.4f + (i % 3) * 0.2f, 5.9f), new Vector3(0.07f, 0.07f, 0.02f), Art.Glow(null, Color.white, 3f, false), "star");
+            }
+            if (GameState.OwnsDecor("chandelier"))
+                foreach (var x in new[] { -5f, 5f })
+                {
+                    Art.Box(world, new Vector3(x, 6.0f, 2.6f), new Vector3(0.04f, 0.8f, 0.04f), Art.Solid(GameState.Hex("#c8c8d8"), 0.6f), "chain");
+                    Art.Cylinder(world, new Vector3(x, 5.5f, 2.6f), new Vector3(0.9f, 0.25f, 0.9f), Art.Glow(null, GameState.Hex("#bfe8ff"), 2.2f, false), "crystal");
+                    Art.PointLight(world, new Vector3(x, 5.2f, 2.6f), GameState.Hex("#bfe8ff"), 5f, 1.2f, false);
+                }
+            if (GameState.OwnsDecor("aquarium"))
+            {
+                Art.Box(world, new Vector3(-10.3f, 1.6f, 3.2f), new Vector3(0.7f, 2.2f, 2.6f), Art.Glow(null, GameState.Hex("#2a8cff"), 1.2f, false), "aquarium");
+                for (int i = 0; i < 4; i++)
+                    Art.Box(world, new Vector3(-9.9f, 1.0f + i * 0.45f, 2.4f + i * 0.5f), new Vector3(0.05f, 0.14f, 0.3f), Art.Glow(null, GameState.Hex("#ffb24a"), 2f, false), "fish");
+            }
+            if (GameState.OwnsDecor("pearlbar"))
+                Art.Box(world, new Vector3(-PASS_X - 2.5f, COUNTER_TOP + 0.03f, COUNTER_Z), new Vector3(3.2f, 0.06f, 1.0f), Art.Glow(null, GameState.Hex("#c896ff"), 1.8f, false), "pearl_top");
+            if (GameState.OwnsDecor("stage"))
+            {
+                Art.Box(world, new Vector3(0, 0.15f, 5.4f), new Vector3(5f, 0.3f, 1.1f), Art.Solid(GameState.Hex("#3a2a5a"), 0.5f), "stage");
+                foreach (var x in new[] { -2.2f, 0f, 2.2f })
+                    Art.PointLight(world, new Vector3(x, 3.5f, 5f), GameState.Hex(x == 0 ? "#ffd24a" : "#ff6ad5"), 4f, 1.3f, false);
             }
             if (GameState.OwnsDecor("jukebox"))
             {
@@ -404,7 +425,7 @@ namespace MarsDiner
             if (!GameState.Hired("waiter")) return;
             waiterT -= dt;
             if (waiterT > 0) return;
-            waiterT = 1.5f;
+            waiterT = GameState.Trained("waiter") ? 0.9f : 1.5f;
             var c = customers.Where(x => x.State == State.Waiting && counter.Contains(x.Order))
                              .OrderBy(x => x.Patience / x.Max).FirstOrDefault();
             if (c != null) Serve(c, true);
@@ -476,7 +497,7 @@ namespace MarsDiner
                 Seat = seat,
                 Type = tp,
                 // 礦工隊長一定點菜單上最貴的
-                Order = tp.Special == "captain" ? options.OrderByDescending(o => GameState.Recipe(o).Price).First() : options[UnityEngine.Random.Range(0, options.Count)],
+                Order = tp.Special == "captain" ? options.OrderByDescending(o => GameState.DishPrice(GameState.Recipe(o))).First() : options[UnityEngine.Random.Range(0, options.Count)],
                 Patience = tp.Patience * GameState.PatienceMult,
                 Max = tp.Patience * GameState.PatienceMult,
                 State = State.Walking,
@@ -531,8 +552,8 @@ namespace MarsDiner
             counter.RemoveAt(i);
             RefreshPlates();
             float ratio = c.Patience / c.Max;
-            int price = Mathf.RoundToInt(r.Price * GameState.PriceMult * c.Type.PriceMult);
-            int tip = Mathf.RoundToInt(r.Price * 0.4f * c.Type.Tip * ratio * GameState.TipMult);
+            int price = Mathf.RoundToInt(GameState.DishPrice(r) * GameState.PriceMult * c.Type.PriceMult);
+            int tip = Mathf.RoundToInt(GameState.DishPrice(r) * 0.4f * c.Type.Tip * ratio * GameState.TipMult);
             income += price + tip;
             tips += tip;
             served++;
@@ -574,7 +595,7 @@ namespace MarsDiner
             {
                 Button b;
                 if (!dishButtons.TryGetValue(r.Id, out b)) continue;
-                Ui.ButtonText(b).text = r.Name + "\n（剩" + stock[r.Id] + "份）｜" + Ui.Y("$" + r.Price);
+                Ui.ButtonText(b).text = r.Name + "\n（剩" + stock[r.Id] + "份）｜" + Ui.Y("$" + GameState.DishPrice(r));
                 Ui.SetInteractable(b, cooking == "" && stock[r.Id] > 0 && counter.Count < COUNTER_MAX);
             }
             string ck = cooking != "" ? Ui.C(GameState.Recipe(cooking).Name) + " " + Mathf.RoundToInt(cookingT / CookTime * 100) + "%" : "—";
