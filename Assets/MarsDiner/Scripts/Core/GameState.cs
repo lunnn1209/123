@@ -332,7 +332,7 @@ namespace MarsDiner
         public static void Reset()
         {
             Day = 1;
-            Money = 0;
+            Money = StartMoney;
             Reputation = 0;
             GoalReached = false;
             Storage = new Dictionary<string, int>();
@@ -390,6 +390,11 @@ namespace MarsDiner
 
         // ------------------------------------------------------------ 料理研發與員工進修（v0.18）
         public const int MaxDishLevel = 9; // Lv1 ~ Lv10
+        /// <summary>開局資金（v0.19：讓第一天就能買種子）。</summary>
+        public const int StartMoney = 100;
+        /// <summary>新手保護：前幾天冰窟沒有寒氣、氧氣用完不掉東西。</summary>
+        public const int GraceDays = 3;
+        public static bool Grace { get { return Day <= GraceDays; } }
         public static int DishLevel(string id) { return Flag("dish_lv_" + id); }
         /// <summary>研發後的售價：每級 +15%（Lv10 = 2.35 倍）。</summary>
         public static int DishPriceAt(RecipeDef r, int lv) { return Mathf.RoundToInt(r.Price * (1f + 0.15f * lv)); }
@@ -420,7 +425,7 @@ namespace MarsDiner
         public static bool Trained(string id) { return Flag("train_" + id) > 0; }
         public static bool Train(string id)
         {
-            if (Trained(id) || Money < TrainCost[id]) return false;
+            if (!Hired(id) || Trained(id) || Money < TrainCost[id]) return false;
             Money -= TrainCost[id];
             Flags["train_" + id] = 1;
             return true;

@@ -100,6 +100,7 @@ namespace MarsDiner
 
         void Start()
         {
+            QuestTracker.Compact = true;
             cam = GameManager.I.Cam;
             cam.fieldOfView = 40f;
             cam.transform.position = new Vector3(0, 6.0f, -10.5f);
@@ -301,6 +302,8 @@ namespace MarsDiner
         }
 
         // ================================================================ 主迴圈
+
+        void OnDestroy() { QuestTracker.Compact = false; }
 
         void Update()
         {

@@ -80,9 +80,12 @@ namespace MarsDiner
         }
 
         /// <summary>這週的訂單；第一天自動產生。</summary>
+        /// <summary>第 2 週（第 8 天）起才有訂單，讓第一週專心熟悉遊戲。</summary>
+        public static bool OrdersActive { get { return Week >= 1; } }
+
         public static void EnsureOrder()
         {
-            if (GameState.Flag("ord_week") == Week + 1) return;
+            if (!OrdersActive || GameState.Flag("ord_week") == Week + 1) return;
             var F = GameState.Flags;
             F["ord_week"] = Week + 1;
             F["ord_done"] = 0;
@@ -113,7 +116,8 @@ namespace MarsDiner
             return list;
         }
 
-        public static bool OrderDone { get { EnsureOrder(); return GameState.Flag("ord_done") > 0; } }
+        /// <summary>沒有進行中的訂單（第一週、或本週已交）。</summary>
+        public static bool OrderDone { get { EnsureOrder(); return !OrdersActive || GameState.Flag("ord_done") > 0; } }
         public static int OrderReward { get { return Mathf.RoundToInt(OrderLines().Sum(kv => kv.Value * ItemValue(kv.Key)) * 1.6f) + 40; } }
 
         public static int Have(string id) { return GameState.IsMineral(id) ? GameState.Minerals[id] : GameState.Storage[id]; }
@@ -129,7 +133,7 @@ namespace MarsDiner
             return string.Join("　", parts.ToArray());
         }
 
-        public static bool CanDeliverOrder { get { return !OrderDone && OrderLines().All(kv => Have(kv.Key) >= kv.Value); } }
+        public static bool CanDeliverOrder { get { return OrdersActive && !OrderDone && OrderLines().All(kv => Have(kv.Key) >= kv.Value); } }
 
         /// <summary>交訂單：扣東西、給錢和聲望。回傳拿到的錢。</summary>
         public static int DeliverOrder()

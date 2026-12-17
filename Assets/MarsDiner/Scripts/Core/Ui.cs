@@ -96,6 +96,65 @@ namespace MarsDiner
             return v;
         }
 
+        /// <summary>固定高度、內容太長可以用滾輪／拖曳捲動的面板（右側有捲軸）。回傳放內容的排版。</summary>
+        public static VerticalLayoutGroup ScrollPanel(Transform parent, float width, float height, out ScrollRect scroll, int pad = 16, float spacing = 8)
+        {
+            var img = Image(parent, "ui_panel");
+            img.rectTransform.sizeDelta = new Vector2(width, height);
+            scroll = img.gameObject.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 40f;
+
+            var vp = Rect(img.transform, "viewport");
+            Stretch(vp, 4, 18, 4, 4);
+            vp.gameObject.AddComponent<RectMask2D>();
+            var hit = vp.gameObject.AddComponent<Image>();
+            hit.color = new Color(0, 0, 0, 0);
+
+            var content = Rect(vp, "content");
+            content.anchorMin = new Vector2(0, 1);
+            content.anchorMax = new Vector2(1, 1);
+            content.pivot = new Vector2(0.5f, 1);
+            content.offsetMin = Vector2.zero;
+            content.offsetMax = Vector2.zero;
+            var v = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            v.padding = new RectOffset(pad, pad - 6, pad, pad);
+            v.spacing = spacing;
+            v.childControlWidth = true;
+            v.childControlHeight = true;
+            v.childForceExpandWidth = true;
+            v.childForceExpandHeight = false;
+            var f = content.gameObject.AddComponent<ContentSizeFitter>();
+            f.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            // 捲軸
+            var bar = Rect(img.transform, "scrollbar");
+            bar.anchorMin = new Vector2(1, 0);
+            bar.anchorMax = new Vector2(1, 1);
+            bar.pivot = new Vector2(1, 0.5f);
+            bar.offsetMin = new Vector2(-14, 10);
+            bar.offsetMax = new Vector2(-4, -10);
+            var track = bar.gameObject.AddComponent<Image>();
+            track.color = new Color(1, 1, 1, 0.08f);
+            var area = Rect(bar, "area");
+            Stretch(area);
+            var handle = Rect(area, "handle");
+            Stretch(handle);
+            var hImg = handle.gameObject.AddComponent<Image>();
+            hImg.color = new Color(0.31f, 0.89f, 1f, 0.6f);
+            var sb = bar.gameObject.AddComponent<Scrollbar>();
+            sb.direction = Scrollbar.Direction.BottomToTop;
+            sb.handleRect = handle;
+            sb.targetGraphic = hImg;
+
+            scroll.viewport = vp;
+            scroll.content = content;
+            scroll.verticalScrollbar = sb;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+            return v;
+        }
+
         /// <summary>畫面正中央的面板。</summary>
         public static VerticalLayoutGroup CenterPanel(Transform canvas, float width)
         {

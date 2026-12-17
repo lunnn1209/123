@@ -176,7 +176,9 @@ namespace MarsDiner
             foreach (var kv in bag) Story.AddStat("got_" + kv.Key, kv.Value);
             Story.Tick();
             var lines = new List<string>();
-            if (blackout) lines.Add("<color=#ff6a5a>【警告】氧氣耗盡！救援無人機把你拖回基地，背包裡的東西掉了一半。</color>");
+            if (blackout) lines.Add(GameState.Day <= GameState.GraceDays
+                ? "<color=#ffd24a>氧氣耗盡！救援無人機把你拖回基地。新手保護期（前 " + GameState.GraceDays + " 天）東西不會掉；之後會掉一半，記得提早回氣閘。</color>"
+                : "<color=#ff6a5a>【警告】氧氣耗盡！救援無人機把你拖回基地，背包裡的東西掉了一半。</color>");
             lines.Add("最深到達：地下 " + Ui.Y(depth + "") + " 公尺");
             var food = new Dictionary<string, int>();
             var minerals = new Dictionary<string, int>();

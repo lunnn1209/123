@@ -736,8 +736,14 @@ namespace MarsDiner.EditorTools
             var ag = air.AddComponent<AirlockGate>();
             ag.range = 1.8f;
             ag.interactOffset = new Vector2(0, -0.5f);
-            Sign(objects, "AirlockSign", 56.5f, 2.6f, "地底探勘氣閘", "穿上太空衣、進入地底探勘。\n氧氣用完會被無人機拖回來，背包的東西會掉一半。\n探勘結束後晚上直接回餐館營業。");
+            Sign(objects, "AirlockSign", 56.2f, 7.4f, "地底探勘氣閘", "穿上太空衣、進入地底探勘。\n氧氣用完會被無人機拖回來，背包的東西會掉一半。\n探勘結束後晚上直接回餐館營業。");
             Obj(objects, "Rover", "Objects/rover", 47.5f, 6f, new Vector2(1.8f, 0.6f));
+
+            // ---- 南門外的接駁探測車：不用走到東南邊也能直接出發探勘（v0.19）
+            var shuttle = Obj(objects, "RoverShuttle", "Objects/rover", 34.6f, 19.4f, new Vector2(1.8f, 0.6f));
+            var sg = shuttle.AddComponent<AirlockGate>();
+            sg.prompt = "搭接駁探測車去氣閘，出發探勘";
+            sg.range = 1.8f;
 
             // ---- 赤岩荒地（西北）：採集點與大石頭
             Sign(objects, "WildSign", 22.2f, 49.6f, "赤岩荒地", "危險，但資源豐富。\n冰晶、火星菇、廢金屬、發光微生物都可以採集，過幾天會再長出來。");

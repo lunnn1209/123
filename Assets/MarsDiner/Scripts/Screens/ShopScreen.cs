@@ -19,7 +19,10 @@ namespace MarsDiner
         public Action NextDay;
         Canvas canvas;
         GameObject root;
-        int tab;
+        int tab, lastTab;
+        ScrollRect leftScroll, rightScroll;
+        float leftPos = 1f, rightPos = 1f;
+        const float PANEL_H = 610f; // 下面留給「出發」按鈕
 
         static readonly Color Dim = new Color(1, 1, 1, 0.7f);
 
@@ -32,14 +35,18 @@ namespace MarsDiner
 
         void Build()
         {
+            // 重建畫面時保留捲動位置（買東西不會跳回最上面）
+            if (leftScroll != null) leftPos = leftScroll.verticalNormalizedPosition;
+            if (rightScroll != null) rightPos = tab == lastTab ? rightScroll.verticalNormalizedPosition : 1f;
+            lastTab = tab;
             if (root != null) Destroy(root);
             var rt = Ui.Rect(canvas.transform, "shop");
             Ui.Stretch(rt);
             root = rt.gameObject;
 
             // ---------------------------------------------------------- 左欄
-            var left = Ui.Panel(rt, 560, "ui_panel", 16, 8);
-            Ui.Place((RectTransform)left.transform, new Vector2(0.5f, 1), new Vector2(1, 1), new Vector2(-6, -12), new Vector2(560, 100));
+            var left = Ui.ScrollPanel(rt, 560, PANEL_H, out leftScroll, 16, 8);
+            Ui.Place((RectTransform)leftScroll.transform, new Vector2(0.5f, 1), new Vector2(1, 1), new Vector2(-6, -12), new Vector2(560, PANEL_H));
             Ui.Header(left.transform, "殖民地補給站", 30);
             Ui.Label(left.transform, "資金 " + Ui.Y("$" + GameState.Money) + "　　評價 " + Ui.Y(GameState.StarText), 24);
             Ui.Label(left.transform, "冷藏庫：" + GameState.ItemsText(GameState.Storage), 18, Dim);
@@ -90,9 +97,11 @@ namespace MarsDiner
             }
 
             // ---------------------------------------------------------- 右欄（分頁：殖民地建設／餐館經營）
-            var right = Ui.Panel(rt, 620, "ui_panel", 16, 8);
-            Ui.Place((RectTransform)right.transform, new Vector2(0.5f, 1), new Vector2(0, 1), new Vector2(6, -12), new Vector2(620, 100));
-            var tabs = Ui.Row(right.transform, 8, true);
+            // 分頁按鈕固定在右欄上方，內容可以捲動
+            var tabs = Ui.Row(rt, 8, true);
+            Ui.Place((RectTransform)tabs.transform, new Vector2(0.5f, 1), new Vector2(0, 1), new Vector2(6, -12), new Vector2(620, 40));
+            var right = Ui.ScrollPanel(rt, 620, PANEL_H - 48, out rightScroll, 16, 8);
+            Ui.Place((RectTransform)rightScroll.transform, new Vector2(0.5f, 1), new Vector2(0, 1), new Vector2(6, -60), new Vector2(620, PANEL_H - 48));
             var t0 = Ui.Button(tabs.transform, "殖民地建設 " + GameState.Built.Count + "/" + GameState.Buildings.Length, () => { tab = 0; Build(); }, 18);
             var t1 = Ui.Button(tabs.transform, "餐館經營 " + GameState.StarText, () => { tab = 1; Build(); }, 18);
             var t2 = Ui.Button(tabs.transform, "料理研發", () => { tab = 2; Build(); }, 18);
@@ -143,6 +152,10 @@ namespace MarsDiner
             // ---------------------------------------------------------- 出發
             var go = Ui.Button(rt, "出發：第 " + (GameState.Day + 1) + " 個火星日", () => { if (NextDay != null) NextDay(); }, 24);
             Ui.Place((RectTransform)go.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(420, 50));
+
+            Canvas.ForceUpdateCanvases();
+            leftScroll.verticalNormalizedPosition = leftPos;
+            rightScroll.verticalNormalizedPosition = rightPos;
         }
 
         /// <summary>餐館經營分頁：評價、員工、裝潢。</summary>
@@ -164,7 +177,7 @@ namespace MarsDiner
                 Ui.Size(b, 90, 40);
                 // 員工進修（一次性）
                 var tb = Ui.Button(row.transform, GameState.Trained(id) ? "已進修" : "進修 $" + GameState.TrainCost[id], () => { if (GameState.Train(id)) Build(); }, 14);
-                Ui.SetInteractable(tb, !GameState.Trained(id) && GameState.Money >= GameState.TrainCost[id]);
+                Ui.SetInteractable(tb, hired && !GameState.Trained(id) && GameState.Money >= GameState.TrainCost[id]);
                 Ui.Size(tb, 110, 40);
             }
             Ui.Label(p, "<size=12>進修：服務生 " + GameState.TrainDesc["waiter"] + "；廚助 " + GameState.TrainDesc["cook"] + "；採集員 " + GameState.TrainDesc["gatherer"] + "</size>", 18, Dim);

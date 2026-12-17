@@ -615,7 +615,7 @@ namespace MarsDiner
         {
             switch (L)
             {
-                case 1: return GameState.Lv("tank") >= 1 ? 0f : 0.4f;
+                case 1: return GameState.Lv("tank") >= 1 || GameState.Grace ? 0f : 0.4f;
                 case 3: return GameState.SuitRating >= 60 ? 0f : 1.5f;
                 case 4: return GameState.SuitRating >= 100 ? 0f : 2f;
                 default: return 0f;
@@ -827,7 +827,7 @@ namespace MarsDiner
             ended = true;
             laser.enabled = laserLight.enabled = false;
             var b = new Dictionary<string, int>(bag);
-            if (blackout)
+            if (blackout && !GameState.Grace)
                 foreach (var k in new List<string>(b.Keys)) b[k] = b[k] / 2;
             if (Finished != null) Finished(b, blackout, maxDepth);
         }

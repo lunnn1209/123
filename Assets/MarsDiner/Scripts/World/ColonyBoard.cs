@@ -13,7 +13,8 @@ namespace MarsDiner
             string chapter = Story.AllDone ? "主線已完成" : StoryData.ChapterNames[Story.Chapter];
             // 每週補給船訂單：東西夠就直接交
             string orderLine;
-            if (SideContent.OrderDone) orderLine = "本週補給船訂單：<color=#8cff7a>已完成</color>（下週一有新訂單）";
+            if (!SideContent.OrdersActive) orderLine = "補給船訂單：第 8 天起每週一張，交貨可以拿錢和聲望。";
+            else if (SideContent.OrderDone) orderLine = "本週補給船訂單：<color=#8cff7a>已完成</color>（下週有新訂單）";
             else if (SideContent.CanDeliverOrder)
             {
                 int money = SideContent.DeliverOrder();

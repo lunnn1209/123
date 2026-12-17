@@ -181,13 +181,21 @@ namespace MarsDiner
         }
 
         /// <summary>存檔欄位的一行摘要。</summary>
+        static string StarsOf(int rep)
+        {
+            int n = 0;
+            foreach (var t in GameState.StarAt) if (rep >= t) n++;
+            n = Mathf.Clamp(n, 1, 5);
+            return new string('★', n) + new string('☆', 5 - n);
+        }
+
         public static string Summary(int slot)
         {
             var s = Peek(slot);
             if (s == null) return Exists(slot) ? "<color=#ff6a5a>（存檔損毀）</color>" : "<color=#8a93a8>（空的存檔欄位）</color>";
             DateTime t;
             string when = DateTime.TryParse(s.savedAt, null, System.Globalization.DateTimeStyles.RoundtripKind, out t) ? t.ToString("yyyy/MM/dd HH:mm") : "";
-            return "第 " + Ui.Y(s.day + "") + " 個火星日　資金 " + Ui.Y("$" + s.money) + "　聲望 " + Ui.Y("★" + s.reputation) +
+            return "第 " + Ui.Y(s.day + "") + " 個火星日　資金 " + Ui.Y("$" + s.money) + "　評價 " + Ui.Y(StarsOf(s.reputation)) +
                    "\n<color=#8a93a8>遊玩 " + FormatTime(s.playTime) + "　" + when + "</color>";
         }
     }

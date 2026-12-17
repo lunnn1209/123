@@ -618,9 +618,9 @@ namespace MarsDiner
         {
             canvas = Ui.MakeCanvas(transform);
 
-            var info = Ui.Panel(canvas.transform, 380, "ui_panel", 14, 6);
-            Ui.Place((RectTransform)info.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(14, -14), new Vector2(380, DailyEvents.Today != null ? 128 : 100));
-            infoLabel = Ui.Label(info.transform, "", 22, null, false);
+            var info = Ui.Panel(canvas.transform, 470, "ui_panel", 14, 6);
+            Ui.Place((RectTransform)info.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(14, -14), new Vector2(470, 100));
+            infoLabel = Ui.Label(info.transform, "", 20, null, true);
             Ui.Size(Ui.Bar(info.transform, GameState.Hex("#8cff7a"), out energyFill), -1, 14);
             Ui.Size(Ui.Bar(info.transform, GameState.Hex("#4fb4ff"), out waterFill), -1, 14);
 
@@ -730,7 +730,7 @@ namespace MarsDiner
                              "\n體力 " + Ui.Y(GameState.Energy + "") + "/" + GameState.MaxEnergy +
                              "　水壺 " + Ui.C(GameState.Water + "") + "/" + GameState.MaxWater + "　資金 " + Ui.Y("$" + GameState.Money) +
                              (DailyEvents.Today != null ? "\n今日事件：" + Ui.Y(DailyEvents.Today.Name) : "") +
-                             (SideContent.OrderDone ? "" : "\n本週訂單（剩 " + SideContent.DaysLeftInWeek + " 天，到指揮中心大螢幕交）：" + SideContent.OrderText());
+                             (SideContent.OrderDone ? "" : "\n<size=16>週訂單（剩 " + SideContent.DaysLeftInWeek + " 天，交到指揮中心）</size>：" + SideContent.OrderText());
             energyFill.fillAmount = GameState.Energy / (float)GameState.MaxEnergy;
             waterFill.fillAmount = GameState.Water / (float)GameState.MaxWater;
             RefreshHotbar();

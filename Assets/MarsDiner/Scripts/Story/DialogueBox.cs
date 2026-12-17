@@ -228,6 +228,10 @@ namespace MarsDiner
     {
         /// <summary>目前畫面要不要顯示（農場、探勘、餐館顯示；結算畫面不顯示）。</summary>
         public static bool Show;
+        /// <summary>晚上營業時縮到左下角，避免擋住客人的點餐泡泡。</summary>
+        public static bool Compact;
+        bool compactNow;
+        RectTransform panelRt;
         Canvas canvas;
         GameObject panel, toast;
         Text head, body, toastLabel;
@@ -240,6 +244,7 @@ namespace MarsDiner
             var v = Ui.Panel(canvas.transform, 340, "ui_panel", 12, 4);
             Ui.Place((RectTransform)v.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -70), new Vector2(340, 100));
             panel = v.gameObject;
+            panelRt = (RectTransform)v.transform;
             head = Ui.Label(v.transform, "", 18, Ui.Cyan, false);
             body = Ui.Label(v.transform, "", 18);
 
@@ -253,6 +258,12 @@ namespace MarsDiner
         void Update()
         {
             bool vis = GameManager.InGame && Show && !DialogueBox.Active && GameState.Flag("opening") == 1;
+            if (Compact != compactNow)
+            {
+                compactNow = Compact;
+                if (Compact) Ui.Place(panelRt, new Vector2(0, 0), new Vector2(0, 0), new Vector2(10, 150), new Vector2(300, 100));
+                else Ui.Place(panelRt, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -70), new Vector2(340, 100));
+            }
             panel.SetActive(vis && (!Story.AllDone || Story.NextTalker() != null));
             if (Story.JustCompleted != null && vis)
             {
