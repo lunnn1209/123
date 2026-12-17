@@ -129,6 +129,13 @@ namespace MarsDiner.EditorTools
             MarsDiner.DivePhase.Current.DebugWarpToBoss();
         }
 
+        [MenuItem("Mars Diner/Debug/Toggle Dive Darkness", false, 109)]
+        static void DebugDark()
+        {
+            MarsDiner.DivePhase.DebugNoDark = !MarsDiner.DivePhase.DebugNoDark;
+            Debug.Log("[MarsDiner] 地底黑幕：" + (MarsDiner.DivePhase.DebugNoDark ? "關" : "開"));
+        }
+
         [MenuItem("Mars Diner/Debug/Show Ending Screen", false, 108)]
         static void DebugEnding()
         {
@@ -138,6 +145,7 @@ namespace MarsDiner.EditorTools
         [MenuItem("Mars Diner/Debug/Start Dive Now", true)]
         [MenuItem("Mars Diner/Debug/Warp to Guardian Boss", true)]
         [MenuItem("Mars Diner/Debug/Show Ending Screen", true)]
+        [MenuItem("Mars Diner/Debug/Toggle Dive Darkness", true)]
         [MenuItem("Mars Diner/Debug/Skip 7 Days", true)]
         [MenuItem("Mars Diner/Debug/Add 100 Reputation", true)]
         [MenuItem("Mars Diner/Debug/Next Random Event", true)]

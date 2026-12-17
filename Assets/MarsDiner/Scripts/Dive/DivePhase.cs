@@ -163,7 +163,11 @@ namespace MarsDiner
         public static DivePhase Current;
         /// <summary>今天的氧氣上限（含隨機事件加成）。</summary>
         static float MaxOxy { get { return GameState.MaxOxygen * DailyEvents.OxygenMult; } }
-        void OnDestroy() { if (Current == this) Current = null; }
+        void OnDestroy()
+        {
+            if (Current == this) Current = null;
+            if (darkTex != null) Destroy(darkTex);
+        }
 
         /// <summary>除錯：瞬移到守護巨獸左邊，清出一塊空地並補滿氧氣。</summary>
         public void DebugWarpToBoss()
@@ -236,6 +240,7 @@ namespace MarsDiner
             canvas = Ui.MakeCanvas(transform);
             if (!Demo)
             {
+                BuildDarkness();
                 BuildHud();
                 ShowMsg("第 " + GameState.Day + " 個火星日｜沙塵暴過後，地形改變了。氧氣用完前回到氣閘！", 4.5f);
             }
@@ -283,6 +288,129 @@ namespace MarsDiner
 
         float Rand() { return (float)rng.NextDouble(); }
 
+        // 每層洞穴雜訊的頻率（x, y）與門檻（越低洞越多）
+        static readonly Vector2[] CAVE_FREQ = { new Vector2(0.12f, 0.15f), new Vector2(0.06f, 0.19f), new Vector2(0.09f, 0.09f), new Vector2(0.17f, 0.055f), new Vector2(0.065f, 0.07f) };
+        static readonly float[] CAVE_THRESH = { 0.36f, 0.32f, 0.28f, 0.33f, 0.22f };
+
+        bool Carvable(int x, int y)
+        {
+            if (x < 1 || x >= COLS - 1 || y <= SURF + 3 || y >= ROWS - 1) return false;
+            if (x >= AIRLOCK_LEFT - 1 && x <= AIRLOCK_RIGHT + 1 && y < SURF + 5) return false;
+            int L = LayerAt((y - SURF) * METERS_PER_TILE);
+            int m = (y - SURF) * METERS_PER_TILE;
+            return !(L >= 1 && m - LAYERS[L].Top < 4); // 不挖穿地層交界的岩盤帶
+        }
+
+        void Carve(int x, int y) { if (Carvable(x, y)) grid[y * COLS + x] = EMPTY; }
+
+        int RowOfMeters(int m) { return SURF + m / METERS_PER_TILE; }
+
+        /// <summary>地形特色（v0.32）：蜿蜒坑道、大洞室、直立豎井、深淵石柱，每天都不一樣。</summary>
+        void CarveFeatures()
+        {
+            // 1) 蜿蜒坑道：每層 1～3 條
+            for (int L = 0; L < LAYERS.Length; L++)
+            {
+                int top = RowOfMeters(LAYERS[L].Top) + 2;
+                int bot = L + 1 < LAYERS.Length ? RowOfMeters(LAYERS[L + 1].Top) - 1 : ROWS - 3;
+                if (bot <= top) continue;
+                int worms = 1 + rng.Next(3);
+                for (int w = 0; w < worms; w++)
+                {
+                    float x = rng.Next(4, COLS - 4), y = rng.Next(top, bot);
+                    float ang = (float)(rng.NextDouble() * Mathf.PI * 2f);
+                    int len = 25 + rng.Next(35);
+                    float rad = L == 1 ? 1.2f : (L >= 3 ? 1.0f : 0.8f);
+                    for (int i = 0; i < len; i++)
+                    {
+                        for (int dx = -2; dx <= 2; dx++)
+                            for (int dy = -2; dy <= 2; dy++)
+                                if (dx * dx + dy * dy <= rad * rad + 0.5f) Carve(Mathf.RoundToInt(x) + dx, Mathf.RoundToInt(y) + dy);
+                        ang += (float)(rng.NextDouble() - 0.5) * 0.7f;
+                        // 冰窟層偏橫向、熔岩層偏直向
+                        float vx = Mathf.Cos(ang), vy = Mathf.Sin(ang);
+                        if (L == 1) vy *= 0.35f;
+                        if (L == 3) vx *= 0.4f;
+                        x = Mathf.Clamp(x + vx, 2, COLS - 3);
+                        y = Mathf.Clamp(y + vy, top, bot);
+                    }
+                }
+            }
+
+            // 2) 大洞室：菌洞層、深淵層比較多
+            int rooms = 4 + rng.Next(4);
+            for (int k = 0; k < rooms; k++)
+            {
+                int cy = rng.Next(SURF + 10, ROWS - 4), cx = rng.Next(6, COLS - 6);
+                int L = LayerAt((cy - SURF) * METERS_PER_TILE);
+                if (L < 2 && rng.Next(2) == 0) continue;
+                float rx = 3 + rng.Next(L >= 2 ? 5 : 3), ry = 2 + rng.Next(L == 4 ? 4 : 2);
+                for (int x = cx - (int)rx; x <= cx + rx; x++)
+                    for (int y = cy - (int)ry; y <= cy + ry; y++)
+                    {
+                        float ex = (x - cx) / rx, ey = (y - cy) / ry;
+                        // 邊緣抖一點，不要太圓
+                        if (ex * ex + ey * ey <= 1f - (float)rng.NextDouble() * 0.25f) Carve(x, y);
+                    }
+                // 深淵層的洞室留下幾根石柱
+                if (L == 4)
+                    for (int p = 0; p < 2; p++)
+                    {
+                        int px = cx + rng.Next(-(int)rx + 1, (int)rx);
+                        for (int y = cy - (int)ry; y <= cy + ry; y++)
+                            if (px > 0 && px < COLS - 1 && y > SURF && y < ROWS - 1) grid[y * COLS + px] = ROCK;
+                    }
+            }
+
+            // 3) 豎井：熔岩層的直立裂谷，紅土層偶爾一條往下的捷徑
+            int shafts = 1 + rng.Next(3);
+            for (int k = 0; k < shafts; k++)
+            {
+                int L = rng.Next(2) == 0 ? 3 : 0;
+                int top = RowOfMeters(LAYERS[L].Top) + 2;
+                int len = 6 + rng.Next(10);
+                int sx = rng.Next(4, COLS - 5);
+                if (sx >= 10 && sx <= 16) sx += 8; // 避開起始坑道
+                for (int y = top; y < top + len; y++)
+                {
+                    Carve(sx, y); Carve(sx + 1, y);
+                    if (rng.Next(4) == 0) sx = Mathf.Clamp(sx + (rng.Next(2) == 0 ? -1 : 1), 2, COLS - 4);
+                }
+            }
+        }
+
+        // 每層礦脈會出現的礦（越前面越常見）
+        static readonly byte[][] VEIN_ORES =
+        {
+            new[] { ORE, ORE, COPPER },
+            new[] { COPPER, ICE, TITANIUM },
+            new[] { TITANIUM, ORE, GOLD },
+            new[] { GOLD, TITANIUM, GOLD, RARE },
+            new[] { GOLD, RARE, RARE },
+        };
+
+        /// <summary>成串礦脈（v0.32）：從一格往外長 3～8 格同種礦，看到一塊礦常常旁邊還有。</summary>
+        void AddVeins()
+        {
+            int veins = Mathf.RoundToInt((14 + rng.Next(6)) * DailyEvents.OreMult);
+            for (int v = 0; v < veins; v++)
+            {
+                int x = rng.Next(2, COLS - 2), y = rng.Next(SURF + 5, ROWS - 2);
+                int L = LayerAt((y - SURF) * METERS_PER_TILE);
+                var pool = VEIN_ORES[L];
+                byte ore = pool[rng.Next(pool.Length)];
+                int size = 3 + rng.Next(6);
+                for (int i = 0; i < size; i++)
+                {
+                    byte c = grid[y * COLS + x];
+                    if (c == SOIL || c == ROCK) grid[y * COLS + x] = ore;
+                    int dir = rng.Next(4);
+                    x = Mathf.Clamp(x + (dir == 0 ? 1 : dir == 1 ? -1 : 0), 1, COLS - 2);
+                    y = Mathf.Clamp(y + (dir == 2 ? 1 : dir == 3 ? -1 : 0), SURF + 5, ROWS - 2);
+                }
+            }
+        }
+
         void Generate()
         {
             grid = new byte[COLS * ROWS];
@@ -295,14 +423,17 @@ namespace MarsDiner
                     else if (y >= SURF)
                     {
                         float d = (y - SURF) / (float)(ROWS - SURF);
-                        // Perlin 雜訊挖洞穴（越深洞越大）
-                        float n = (Mathf.PerlinNoise(ox1 + x * 0.11f, oy1 + y * 0.15f) - 0.5f) * 2f
+                        // Perlin 雜訊挖洞穴：每層形狀不同（v0.32）
+                        //  紅土＝細小坑道、冰窟＝扁長的橫向冰洞、菌洞＝圓圓的大洞室、熔岩＝直立裂谷、深淵＝巨大空洞
+                        int LL = LayerAt((y - SURF) * METERS_PER_TILE);
+                        Vector2 f = CAVE_FREQ[LL];
+                        float n = (Mathf.PerlinNoise(ox1 + x * f.x, oy1 + y * f.y) - 0.5f) * 2f
                                   + (Mathf.PerlinNoise(ox2 + x * 0.05f, oy2 + y * 0.05f) - 0.5f);
-                        if (y > SURF + 3 && n > 0.32f - d * 0.2f) t = EMPTY;
+                        if (y > SURF + 3 && n > CAVE_THRESH[LL] - d * 0.2f) t = EMPTY;
                         else
                         {
                             t = Rand() < 0.1f + d * 0.75f ? ROCK : SOIL;
-                            float r = Rand() / DailyEvents.OreMult; // 「地底震動」事件：礦脈變多
+                            float r = Rand() / (DailyEvents.OreMult * 0.7f); // 零星礦（另外有成串礦脈）；「地底震動」事件：礦脈變多
                             int L = LayerAt((y - SURF) * METERS_PER_TILE);
                             // 地層交界：一層很硬的岩盤帶（2 格厚），要多花點時間才挖得過去
                             int m = (y - SURF) * METERS_PER_TILE;
@@ -325,6 +456,8 @@ namespace MarsDiner
                     }
                     grid[y * COLS + x] = t;
                 }
+            CarveFeatures();
+            AddVeins();
             for (int x = AIRLOCK_LEFT; x <= AIRLOCK_RIGHT; x++) grid[SURF * COLS + x] = BEDROCK; // 居住艙金屬地基
             for (int y = SURF; y < SURF + 9; y++)
                 for (int x = 12; x < 15; x++) grid[y * COLS + x] = EMPTY; // 起始坑道
@@ -689,6 +822,7 @@ namespace MarsDiner
 
             UpdateVisuals();
             FollowCamera(new Vector3(center.x, -center.y, 0), false);
+            UpdateDarkness(depthCells);
             UpdateHud(depthM, depthRatio);
         }
 
@@ -1044,6 +1178,95 @@ namespace MarsDiner
         }
 
         // ================================================================ HUD
+
+        // ================================================================ 黑暗（v0.32）
+        // 地底只有主角的頭燈照得到：畫面蓋一層黑幕，主角周圍挖一個柔邊的圓洞。
+        // 太空衣每升一級，頭燈範圍大一點。
+
+        const float LIGHT_INNER = 2.4f, LIGHT_OUTER = 5.0f;
+        float LightRadius { get { return LIGHT_OUTER + 0.2f * GameState.Lv("suit"); } }
+
+        /// <summary>除錯：關掉黑幕看整個地形（只在這次下潛有效）。</summary>
+        public static bool DebugNoDark;
+        CanvasGroup darkGroup;
+        RectTransform darkHole;
+        readonly RectTransform[] darkEdges = new RectTransform[4];
+        Texture2D darkTex;
+
+        void BuildDarkness()
+        {
+            DebugNoDark = false; // 除錯開關只在這次下潛有效
+            var go = new GameObject("Darkness", typeof(RectTransform));
+            go.transform.SetParent(transform, false);
+            var cv = go.AddComponent<Canvas>();
+            cv.renderMode = RenderMode.ScreenSpaceOverlay;
+            cv.sortingOrder = 5; // 在 HUD（10）底下
+            darkGroup = go.AddComponent<CanvasGroup>();
+            darkGroup.blocksRaycasts = false;
+            darkGroup.interactable = false;
+            darkGroup.alpha = 0f;
+
+            const int N = 128;
+            darkTex = new Texture2D(N, N, TextureFormat.RGBA32, false);
+            darkTex.wrapMode = TextureWrapMode.Clamp;
+            var px = new Color32[N * N];
+            float inner = LIGHT_INNER / LIGHT_OUTER;
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float dx = (x + 0.5f) / N * 2f - 1f, dy = (y + 0.5f) / N * 2f - 1f;
+                    float a = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(inner, 1f, Mathf.Sqrt(dx * dx + dy * dy)));
+                    px[y * N + x] = new Color32(2, 1, 4, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            darkTex.SetPixels32(px);
+            darkTex.Apply();
+
+            var hole = new GameObject("hole", typeof(RectTransform));
+            hole.transform.SetParent(go.transform, false);
+            var ri = hole.AddComponent<RawImage>();
+            ri.texture = darkTex;
+            ri.raycastTarget = false;
+            darkHole = ri.rectTransform;
+            darkHole.anchorMin = darkHole.anchorMax = Vector2.zero;
+            darkHole.pivot = new Vector2(0.5f, 0.5f);
+            for (int i = 0; i < 4; i++)
+            {
+                var e = new GameObject("edge" + i, typeof(RectTransform));
+                e.transform.SetParent(go.transform, false);
+                var img = e.AddComponent<Image>();
+                img.color = new Color32(2, 1, 4, 255);
+                img.raycastTarget = false;
+                darkEdges[i] = img.rectTransform;
+                darkEdges[i].anchorMin = darkEdges[i].anchorMax = Vector2.zero;
+                darkEdges[i].pivot = Vector2.zero;
+            }
+        }
+
+        static void SetPx(RectTransform rt, float x0, float y0, float x1, float y1)
+        {
+            rt.anchoredPosition = new Vector2(x0, y0);
+            rt.sizeDelta = new Vector2(Mathf.Max(0f, x1 - x0), Mathf.Max(0f, y1 - y0));
+        }
+
+        void UpdateDarkness(int depthCells)
+        {
+            if (darkGroup == null) return;
+            // 地表與氣閘附近不黑，往下 1～5 格慢慢暗下來
+            float a = DebugNoDark ? 0f : Mathf.Clamp01((depthCells - 1) / 4f);
+            darkGroup.alpha = a;
+            if (a <= 0f) return;
+            Vector3 c = player.transform.position + Vector3.up * (P_SIZE.y * 0.5f);
+            Vector3 sc = cam.WorldToScreenPoint(c);
+            float r = Mathf.Abs(cam.WorldToScreenPoint(c + Vector3.right * LightRadius).x - sc.x);
+            float W = Screen.width, H = Screen.height, pad = 20f;
+            float x0 = sc.x - r, x1 = sc.x + r, y0 = sc.y - r, y1 = sc.y + r;
+            darkHole.anchoredPosition = new Vector2(sc.x, sc.y);
+            darkHole.sizeDelta = new Vector2(2f * r, 2f * r);
+            SetPx(darkEdges[0], -pad, -pad, x0 + 1f, H + pad);       // 左
+            SetPx(darkEdges[1], x1 - 1f, -pad, W + pad, H + pad);    // 右
+            SetPx(darkEdges[2], x0, -pad, x1, y0 + 1f);              // 下
+            SetPx(darkEdges[3], x0, y1 - 1f, x1, H + pad);           // 上
+        }
 
         void BuildHud()
         {
