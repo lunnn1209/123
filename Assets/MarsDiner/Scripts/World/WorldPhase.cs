@@ -266,6 +266,21 @@ namespace MarsDiner
             int num = Keys.NumberPressed;
             if (num >= 1 && num <= SLOTS.Length) SelectSlot(num - 1);
 
+            // 全圖（M）／背包（I）
+            if (overlays == null && player != null && map != null)
+            {
+                overlays = gameObject.AddComponent<WorldOverlays>();
+                overlays.map = map;
+                overlays.player = player.transform;
+                overlays.canvas = canvas.transform;
+            }
+            if (overlays != null)
+            {
+                if (overlays.Open) { moveInput = Vector2.zero; UpdateUi(); return; }
+                if (!shopPanel.activeSelf && Keys.MapPressed) { overlays.Toggle("map"); return; }
+                if (!shopPanel.activeSelf && Keys.InvPressed) { overlays.Toggle("inv"); return; }
+            }
+
             if (shopPanel.activeSelf)
             {
                 moveInput = Vector2.zero;
@@ -614,6 +629,8 @@ namespace MarsDiner
 
         // ================================================================ UI
 
+        WorldOverlays overlays;
+
         void BuildUi()
         {
             canvas = Ui.MakeCanvas(transform);
@@ -765,7 +782,7 @@ namespace MarsDiner
             }
 
             string action = focus != null ? "" : "　" + Ui.Key("空白鍵/左鍵") + " " + SlotName(SLOTS[slot]) + "：" + ActionHint();
-            hintLabel.text = Ui.Key("WASD") + " 移動　" + Ui.Key("1~7") + " 換工具　" + Ui.Key("E") + " 互動" + action;
+            hintLabel.text = Ui.Key("WASD") + " 移動　" + Ui.Key("1~7") + " 換工具　" + Ui.Key("E") + " 互動　" + Ui.Key("M") + " 地圖　" + Ui.Key("I") + " 背包" + action;
 
             for (int i = floats.Count - 1; i >= 0; i--)
             {
