@@ -51,6 +51,7 @@ namespace MarsDiner
         class Customer
         {
             public int Seat;
+            public bool AutoServe; // 點過這位客人：菜煮好會自動送過去（v0.24）
             public CustType Type;
             public string Order;
             public float Patience, Max, T;
@@ -273,7 +274,7 @@ namespace MarsDiner
 
             var hp = Ui.Panel(canvas.transform, 0, "ui_panel", 10, 0);
             Ui.Place((RectTransform)hp.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(14, -72), new Vector2(100, 40));
-            Ui.Label(hp.transform, "先在下方廚房煮客人點的菜，煮好後點一下客人出餐", 18, Ui.Yellow, false);
+            Ui.Label(hp.transform, "點一下等餐的客人：會自動煮好送上（也可以先在下方廚房煮）", 18, Ui.Yellow, false);
             hint = hp.gameObject;
 
             // 下方廚房列
@@ -321,7 +322,16 @@ namespace MarsDiner
                     counter.Add(cooking);
                     cooking = "";
                     RefreshPlates();
+                    // 有預約的客人：直接送過去
+                    var w = customers.FirstOrDefault(x => x.AutoServe && x.State == State.Waiting && counter.Contains(x.Order));
+                    if (w != null) Serve(w);
                 }
+            }
+            // 預約排隊：鍋子空了就煮下一位預約客人點的菜
+            if (cooking == "" && counter.Count < COUNTER_MAX)
+            {
+                var next = customers.FirstOrDefault(x => x.AutoServe && x.State == State.Waiting && !counter.Contains(x.Order) && stock[x.Order] > 0);
+                if (next != null) Cook(next.Order);
             }
             chefX = Mathf.MoveTowards(chefX, cooking != "" ? POT_X[1] : -3.6f, 6f * dt);
             chef.transform.localPosition = new Vector3(chefX, 0.3f + (cooking != "" ? Mathf.Abs(Mathf.Sin(tAnim * 10f)) * 0.05f : 0f), COUNTER_Z + 0.85f);
@@ -343,7 +353,7 @@ namespace MarsDiner
             float flick = (tAnim % 7f) > 0.12f ? 3.2f : 0.8f;
             signGlow.SetColor("_BaseColor", new Color(flick, flick, flick, 1));
 
-            hint.SetActive(counter.Count == 0 && cooking == "" && customers.Any(c => c.State == State.Waiting));
+            hint.SetActive(counter.Count == 0 && cooking == "" && customers.Any(c => c.State == State.Waiting && !c.AutoServe));
             RefreshUi();
         }
 
@@ -549,6 +559,17 @@ namespace MarsDiner
             int i = counter.IndexOf(c.Order);
             if (i < 0)
             {
+                // 一鍵上菜（v0.24）：出餐台沒有就預約，鍋子空了自動煮、煮好自動送
+                if (!byWaiter && c.State == State.Waiting)
+                {
+                    if (stock[c.Order] <= 0) { Float(c.Pos + Vector3.up * 2.4f, r.Name + "賣完了", GameState.Hex("#ff7a6a")); return; }
+                    if (!c.AutoServe)
+                    {
+                        c.AutoServe = true;
+                        Float(c.Pos + Vector3.up * 2.4f, "好的！馬上做" + r.Name, Ui.Cyan);
+                    }
+                    return;
+                }
                 Float(c.Pos + Vector3.up * 2.4f, "出餐台上還沒有" + r.Name, Ui.Yellow);
                 return;
             }
