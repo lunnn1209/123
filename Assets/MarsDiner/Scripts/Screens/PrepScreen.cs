@@ -106,12 +106,21 @@ namespace MarsDiner
         void AutoFill()
         {
             foreach (var r in GameState.Recipes) if (r.Id != "mash") plan[r.Id] = 0;
-            // 照預估客人數配（多 2 份備用），貴的先排
+            // 照預估客人數配（多 2 份備用）：挑貴的前幾道（菜單上限），輪流各加一份，
+            // 讓菜單有變化（客人點的菜不會全部一樣，「出餐某道菜」的任務也做得到）
             int budget = GameState.ExpectedGuests + 2;
-            foreach (var r in GameState.Recipes.Where(x => x.Unlocked).OrderByDescending(x => GameState.DishPrice(x)))
+            var picks = GameState.Recipes.Where(x => x.Unlocked && x.Id != "mash" && CanAdd(x.Id))
+                                         .OrderByDescending(x => GameState.DishPrice(x)).Take(GameState.MenuSlots).ToList();
+            bool added = true;
+            while (budget > 0 && added)
             {
-                if (r.Id == "mash") continue;
-                while (budget > 0 && CanAdd(r.Id)) { plan[r.Id]++; budget--; }
+                added = false;
+                foreach (var r in picks)
+                {
+                    if (budget <= 0) break;
+                    if (!CanAdd(r.Id)) continue;
+                    plan[r.Id]++; budget--; added = true;
+                }
             }
             Refresh();
         }

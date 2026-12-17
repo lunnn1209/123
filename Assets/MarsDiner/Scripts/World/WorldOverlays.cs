@@ -83,9 +83,12 @@ namespace MarsDiner
         {
             openedFrame = Time.frameCount; // 同一幀按下的鍵不要馬上又把它關掉
             mode = m;
-            var bg = Ui.Image(canvas, "ui_white", new Color(0, 0, 0, 0.6f), false);
+            // 自己一個畫布、排在最上層，蓋過任務框和資訊欄
+            var cv = Ui.MakeCanvas(transform, 40);
+            panel = cv.gameObject;
+            var bg = Ui.Image(cv.transform, "ui_white", new Color(0, 0, 0, 0.6f), false);
             Ui.Stretch(bg.rectTransform);
-            panel = bg.gameObject;
+            bg.transform.SetParent(cv.transform, false);
             if (m == "map") BuildMap(); else BuildInventory();
         }
 
@@ -100,7 +103,7 @@ namespace MarsDiner
             var b = map.WorldBounds();
             mapMin = b.min;
             mapSize = b.size;
-            scale = Mathf.Min(1000f / mapSize.x, 560f / mapSize.y);
+            scale = Mathf.Min(1000f / mapSize.x, 470f / mapSize.y);
             var frame = Ui.Image(panel.transform, "ui_panel");
             var fr = frame.rectTransform;
             fr.anchorMin = fr.anchorMax = new Vector2(0.5f, 0.5f);
