@@ -105,6 +105,28 @@ namespace MarsDiner
                 Ui.Size(b, 110, 40);
             }
 
+            // 返回信標（消耗品）
+            {
+                var row = Ui.Row(left.transform, 8);
+                var l = Ui.Label(row.transform, "返回信標　" + Ui.Y("$" + GameState.BeaconPrice) + "　持有 " + Ui.Y(GameState.Beacons + "") +
+                                 "\n<size=12>地底按 R 直接傳回氣閘，背包的東西不會掉</size>", 18);
+                Ui.Size(l, -1, -1, 1);
+                foreach (var n in new[] { 1, 5 })
+                {
+                    int k = n;
+                    var b = Ui.Button(row.transform, "買 " + k, () =>
+                    {
+                        if (GameState.Money < GameState.BeaconPrice * k) return;
+                        GameState.Money -= GameState.BeaconPrice * k;
+                        GameState.Beacons += k;
+                        Build();
+                        Toast("買了返回信標 ×" + k);
+                    }, 16);
+                    Ui.SetInteractable(b, GameState.Money >= GameState.BeaconPrice * k);
+                    Ui.Size(b, 70, 36);
+                }
+            }
+
             Ui.Label(left.transform, Ui.C("■ 礦物倉庫") + "<size=12>　蓋建築要用，用不到的可以賣" + (GameState.Has("refinery") ? "（精煉廠：售價 ×1.5）" : "") + "</size>", 18);
             foreach (var mid in GameState.MineralIds)
             {

@@ -342,7 +342,7 @@ namespace MarsDiner
             Levels = new Dictionary<string, int> { { "tank", 0 }, { "drill", 0 }, { "suit", 0 }, { "bag", 0 } };
             Built = new HashSet<string>();
             PlayTime = 0;
-            Flags = new Dictionary<string, int>();
+            Flags = new Dictionary<string, int> { { "beacons", 2 } }; // 開局送 2 個返回信標
             Farm = new Dictionary<Vector2Int, FarmTile>();
             // 像星露谷一樣，開局送一些種子
             Seeds = new Dictionary<string, int> { { "wheat", 4 }, { "potato", 6 }, { "tomato", 0 }, { "strawberry", 0 } };
@@ -395,6 +395,10 @@ namespace MarsDiner
         /// <summary>新手保護：前幾天冰窟沒有寒氣、氧氣用完不掉東西。</summary>
         public const int GraceDays = 3;
         public static bool Grace { get { return Day <= GraceDays; } }
+
+        /// <summary>返回信標（v0.23）：地底按 R 直接傳回氣閘，東西不會掉。</summary>
+        public const int BeaconPrice = 30;
+        public static int Beacons { get { return Flag("beacons"); } set { Flags["beacons"] = Mathf.Max(0, value); } }
 
         /// <summary>東西大概值多少（背包滿時決定丟哪個、訂單報酬都用這個）。</summary>
         public static int ItemValue(string id)

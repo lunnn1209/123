@@ -34,6 +34,9 @@ namespace MarsDiner
         public static bool UsePressed => P(Key.E);
         public static bool ShopPressed => P(Key.B);
         public static bool TabPressed => P(Key.Tab);
+        public static bool BeaconPressed => P(Key.R);
+        public static bool MapPressed => P(Key.M);
+        public static bool InvPressed => P(Key.I);
         public static bool EscPressed => P(Key.Escape);
         public static bool ConfirmPressed => P(Key.Enter) || P(Key.NumpadEnter);
         static readonly Key[] Digits = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9 };
@@ -59,6 +62,9 @@ namespace MarsDiner
         public static bool UsePressed => Input.GetKeyDown(KeyCode.E);
         public static bool ShopPressed => Input.GetKeyDown(KeyCode.B);
         public static bool TabPressed => Input.GetKeyDown(KeyCode.Tab);
+        public static bool BeaconPressed => Input.GetKeyDown(KeyCode.R);
+        public static bool MapPressed => Input.GetKeyDown(KeyCode.M);
+        public static bool InvPressed => Input.GetKeyDown(KeyCode.I);
         public static bool EscPressed => Input.GetKeyDown(KeyCode.Escape);
         public static bool ConfirmPressed => Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
         public static int NumberPressed

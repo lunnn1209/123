@@ -636,6 +636,17 @@ namespace MarsDiner
             oxygen -= drain * dt;
             if (oxygen <= 0f) { oxygen = 0f; End(true); return; }
             if (InAirlock() && leftBase && Keys.Use) { End(false); return; }
+            if (Keys.BeaconPressed && leftBase && !InAirlock())
+            {
+                if (GameState.Beacons > 0)
+                {
+                    GameState.Beacons -= 1;
+                    ShowMsg("返回信標啟動！傳送回氣閘。", 2f);
+                    End(false);
+                    return;
+                }
+                ShowMsg("沒有返回信標了。到補給站買（$" + GameState.BeaconPrice + "／個）。", 2f);
+            }
 
             // 越深越暗、頭燈越亮
             float dk = Mathf.Clamp01(depthCells / 18f);
@@ -1072,7 +1083,8 @@ namespace MarsDiner
             else if (jetting)
                 hintLabel.text = "噴射背包啟動中（耗氧 ×4）";
             else
-                hintLabel.text = Ui.Key("S") + " 往下挖｜推牆＝往旁邊挖｜" + Ui.Key("滑鼠左鍵") + " 瞄準採集｜" + Ui.Key("W/空白鍵") + " 跳躍/噴射背包";
+                hintLabel.text = Ui.Key("S") + " 往下挖｜推牆＝往旁邊挖｜" + Ui.Key("滑鼠左鍵") + " 瞄準採集｜" + Ui.Key("W/空白鍵") + " 跳躍/噴射｜" +
+                                 Ui.Key("R") + " 返回信標（剩 " + GameState.Beacons + "）";
         }
     }
 
