@@ -56,7 +56,7 @@ namespace MarsDiner
                 case "harvested": return "farm";
                 case "maxdepth":
                 case "got_iron": case "got_copper": case "got_titanium": case "got_gold":
-                case "got_rare": case "got_microbe": case "got_fungus": case "got_meat": return "dive";
+                case "got_rare": case "got_microbe": case "got_fungus": case "got_meat": case "boss": return "dive";
                 default: return "diner";
             }
         }
@@ -78,6 +78,7 @@ namespace MarsDiner
                 case "got_iron": return "紅土層（0～30 公尺）鐵礦最多";
                 case "got_microbe": return "菌洞層（70 公尺以下）找發綠光的微生物";
                 case "got_rare": return "熔岩層偶爾有、深淵層（140 公尺以下）最多；雷射要 Lv3";
+                case "boss": return "深淵層（140 公尺以下）找守護巨獸；牠撞過來就退開，記得帶返回信標";
                 case "served": return "探勘完就會開店，點一下客人就會自動煮好送上";
                 case "best_night": return "上貴的菜、蓋擴建多放菜、雇服務生，一晚多賺一點";
             }

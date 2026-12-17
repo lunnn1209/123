@@ -331,7 +331,7 @@ namespace MarsDiner
                 if (Cell(x, y) == EMPTY && Cell(x + 1, y) == EMPTY && Cell(x, y - 1) == EMPTY && Cell(x + 1, y - 1) == EMPTY && Solid(x, y + 1))
                 {
                     var size = new Vector2(1.6f, 1.05f);
-                    var g = new Crawler { Pos = new Vector2(x + 0.1f, y + 1 - size.y - 0.01f), Dir = 1, Size = size, Boss = true, Hp = 30f, Damage = 15f };
+                    var g = new Crawler { Pos = new Vector2(x + 0.1f, y + 1 - size.y - 0.01f), Dir = 1, Size = size, Boss = true, Hp = BOSS_HP, Damage = 15f };
                     g.Sq = Art.SpriteQuad("boss_a", world);
                     crawlers.Add(g);
                     break;
@@ -612,6 +612,7 @@ namespace MarsDiner
             UpdateLaser(dt);
             UpdateMineBar();
             UpdateCrawlers(dt);
+            UpdateBossUi();
             CollectPickups();
             foreach (var c in dirty) c.Rebuild();
             dirty.Clear();
@@ -793,6 +794,9 @@ namespace MarsDiner
                         Give("meat", hitCr.Pos); Give("meat", hitCr.Pos);
                         Give("rare", hitCr.Pos); Give("rare", hitCr.Pos);
                         GameState.Flags["boss_kills"] = GameState.Flag("boss_kills") + 1;
+                        Story.AddStat("boss");
+                        ShowMsg("守護巨獸倒下了……結晶的光暗了一瞬，又亮了回來。", 4f);
+                        shake = 0.6f;
                     }
                 }
             }
@@ -1009,6 +1013,11 @@ namespace MarsDiner
         {
             var target = CamTarget(focus);
             cam.transform.position = instant ? target : Vector3.SmoothDamp(cam.transform.position, target, ref camVel, 0.12f);
+            if (shake > 0)
+            {
+                shake -= Time.deltaTime;
+                cam.transform.position += (Vector3)(UnityEngine.Random.insideUnitCircle * 0.25f * Mathf.Clamp01(shake * 2f));
+            }
         }
 
         void PlaceAtWorld(RectTransform rt, Vector3 world)
@@ -1060,6 +1069,40 @@ namespace MarsDiner
                 Ui.Place((RectTransform)tp.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -96), new Vector2(100, 56));
                 tutLabel = Ui.Label(tp.transform, "", 22, Ui.Yellow, false);
                 tutPanel = tp.gameObject;
+            }
+        }
+
+        // ---------------------------------------------------------------- 守護巨獸演出（v0.28）
+        float shake;
+        bool bossSeen;
+        GameObject bossPanel;
+        Image bossFill;
+        const float BOSS_HP = 30f;
+
+        void UpdateBossUi()
+        {
+            Crawler boss = null;
+            foreach (var c in crawlers) if (c.Boss) { boss = c; break; }
+            bool near = boss != null && Vector2.Distance(boss.Pos, pPos) < 10f;
+            if (near && !bossSeen)
+            {
+                bossSeen = true;
+                shake = 0.8f;
+                ShowMsg("！！ 守護巨獸出現 ！！　牠撞過來時往後退，等牠轉身再用雷射打", 4f);
+            }
+            if (near && bossPanel == null)
+            {
+                var p = Ui.Panel(canvas.transform, 520, "ui_header", 12, 4);
+                Ui.Place((RectTransform)p.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -150), new Vector2(520, 60));
+                Ui.Label(p.transform, "守護巨獸", 20, GameState.Hex("#c896ff"), false, TextAnchor.MiddleCenter);
+                Ui.Size(Ui.Bar(p.transform, GameState.Hex("#c896ff"), out bossFill), -1, 16);
+                bossPanel = p.gameObject;
+            }
+            if (bossPanel != null)
+            {
+                bossPanel.SetActive(near);
+                if (near) bossFill.fillAmount = Mathf.Clamp01(boss.Hp / BOSS_HP);
+                if (boss == null) { Destroy(bossPanel); bossPanel = null; }
             }
         }
 

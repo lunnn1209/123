@@ -189,7 +189,7 @@ namespace MarsDiner
                 var end = new List<Line>(Ending == 2 ? StoryData.EndingB : StoryData.EndingA);
                 end.AddRange(StoryData.AfterEnding);
                 Set("ending_shown", 1);
-                DialogueBox.Play(end.ToArray(), onDone);
+                DialogueBox.Play(end.ToArray(), () => EndingScreen.Show(onDone));
             });
         }
 
@@ -244,7 +244,7 @@ namespace MarsDiner
                     var end = new List<Line>(Ending == 2 ? StoryData.EndingB : StoryData.EndingA);
                     end.AddRange(StoryData.AfterEnding);
                     Set("ending_shown", 1);
-                    DialogueBox.Play(end.ToArray(), onDone);
+                    DialogueBox.Play(end.ToArray(), () => EndingScreen.Show(onDone));
                 });
             };
             if (lines.Count > 0) DialogueBox.Play(lines.ToArray(), next);

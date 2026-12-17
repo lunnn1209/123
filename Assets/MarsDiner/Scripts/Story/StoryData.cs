@@ -255,6 +255,23 @@ namespace MarsDiner
             },
             new QuestDef
             {
+                Id = "c5_guardian", Chapter = 5, Title = "心臟的守衛", Desc = "打倒深淵層的守護巨獸",
+                Goal = Goal.Stat, Key = "boss", Target = 1, RewardMoney = 400, RewardItems = R("pearl", 3),
+                Intro = new[]
+                {
+                    L("mira", "結晶附近有東西在動。很大……殼是紫色的，跟結晶一樣。"),
+                    L("ade", "我把你的雷射又調了一次。牠撞過來就往後退，等牠轉身再打。"),
+                    L("lia", "如果太危險就用返回信標。活著回來比什麼都重要。"),
+                },
+                Done = new[]
+                {
+                    N("巨獸倒下時，結晶的光暗了一瞬，又慢慢亮回來。"),
+                    L("mira", "牠不是敵人……牠是火星之心的白血球。牠只是在保護它。"),
+                    L("mira", "現在我們知道了：這顆心臟，一直有人在守著。"),
+                },
+            },
+            new QuestDef
+            {
                 Id = "c5_rare", Chapter = 5, Title = "心跳的碎片", Desc = "帶回稀土結晶 8 個",
                 Goal = Goal.Stat, Key = "got_rare", Target = 8, RewardMoney = 300,
                 Intro = new[] { L("mira", "如果結晶是它的一部分，我需要更多樣本才能確定它是不是……有意識的。") },
