@@ -18,8 +18,13 @@ namespace MarsDiner
         public static readonly string[] TextSpeedNames = { "慢", "普通", "快", "立即顯示" };
         public static readonly float[] TextSpeeds = { 25f, 45f, 90f, 100000f }; // 每秒字數
 
-        public static int Display, Resolution, Fps, TextSpeed, Volume;
-        public static bool VSync, Bloom;
+        public static readonly float[] UiScales = { 0.9f, 1f, 1.1f, 1.2f };
+
+        public static int Display, Resolution, Fps = 1, TextSpeed = 1, Volume = 8, UiScaleIdx = 1;
+        public static bool VSync = true, Bloom = true, Shake = true, Tutorials = true;
+
+        /// <summary>介面大小倍率（v0.30）。</summary>
+        public static float UiScale { get { return UiScales[Mathf.Clamp(UiScaleIdx, 0, UiScales.Length - 1)]; } }
 
         public static List<Vector2Int> Resolutions()
         {
@@ -41,6 +46,9 @@ namespace MarsDiner
             Volume = PlayerPrefs.GetInt("md_volume", 8);
             VSync = PlayerPrefs.GetInt("md_vsync", 1) == 1;
             Bloom = PlayerPrefs.GetInt("md_bloom", 1) == 1;
+            Shake = PlayerPrefs.GetInt("md_shake", 1) == 1;
+            Tutorials = PlayerPrefs.GetInt("md_tutorials", 1) == 1;
+            UiScaleIdx = PlayerPrefs.GetInt("md_uiscale", 1);
             Clamp();
         }
 
@@ -51,6 +59,14 @@ namespace MarsDiner
             Fps = Mathf.Clamp(Fps, 0, FpsOptions.Length - 1);
             TextSpeed = Mathf.Clamp(TextSpeed, 0, TextSpeeds.Length - 1);
             Volume = Mathf.Clamp(Volume, 0, 10);
+            UiScaleIdx = Mathf.Clamp(UiScaleIdx, 0, UiScales.Length - 1);
+        }
+
+        /// <summary>全部恢復預設值（不動解析度）。</summary>
+        public static void ResetDefaults()
+        {
+            Display = 0; Fps = 1; TextSpeed = 1; Volume = 8; UiScaleIdx = 1;
+            VSync = true; Bloom = true; Shake = true; Tutorials = true;
         }
 
         public static void Save()
@@ -63,6 +79,9 @@ namespace MarsDiner
             PlayerPrefs.SetInt("md_volume", Volume);
             PlayerPrefs.SetInt("md_vsync", VSync ? 1 : 0);
             PlayerPrefs.SetInt("md_bloom", Bloom ? 1 : 0);
+            PlayerPrefs.SetInt("md_shake", Shake ? 1 : 0);
+            PlayerPrefs.SetInt("md_tutorials", Tutorials ? 1 : 0);
+            PlayerPrefs.SetInt("md_uiscale", UiScaleIdx);
             PlayerPrefs.Save();
         }
 
@@ -79,6 +98,7 @@ namespace MarsDiner
             Application.targetFrameRate = FpsOptions[Fps];
             AudioListener.volume = Volume / 10f;
             if (GameManager.I != null) GameManager.I.SetBloom(Bloom);
+            Ui.ApplyUiScale();
         }
     }
 
@@ -99,10 +119,20 @@ namespace MarsDiner
             return p;
         }
 
+        GameObject helpPanel;
+        Transform mainPanel;
+
+        /// <summary>設定面板本身不跟著「介面大小」縮放，避免放大後超出畫面。</summary>
+        static void Unscale(Transform t) { float k = 1f / Settings.UiScale; t.localScale = new Vector3(k, k, 1); }
+
         void Build()
         {
+            foreach (Transform c in transform) Destroy(c.gameObject);
+            refreshers.Clear();
             var v = Ui.CenterPanel(transform, 760);
-            Ui.Header(v.transform, "設定");
+            v.spacing = 5;
+            mainPanel = v.transform;
+            Ui.Header(v.transform, "設定", 32);
             Row(v.transform, "顯示模式", () => Settings.DisplayNames[Settings.Display], d => { Settings.Display = Wrap(Settings.Display + d, Settings.DisplayNames.Length); Settings.Apply(true); });
             Row(v.transform, "解析度", () => { var r = Settings.Resolutions()[Mathf.Clamp(Settings.Resolution, 0, Settings.Resolutions().Count - 1)]; return r.x + " × " + r.y; },
                 d => { Settings.Resolution = Wrap(Settings.Resolution + d, Settings.Resolutions().Count); Settings.Apply(true); });
@@ -110,12 +140,72 @@ namespace MarsDiner
             Row(v.transform, "畫面更新率上限", () => Settings.FpsOptions[Settings.Fps] < 0 ? "不限制" : Settings.FpsOptions[Settings.Fps] + " FPS",
                 d => { Settings.Fps = Wrap(Settings.Fps + d, Settings.FpsOptions.Length); Settings.Apply(false); });
             Row(v.transform, "光暈特效", () => Settings.Bloom ? "開" : "關", d => { Settings.Bloom = !Settings.Bloom; Settings.Apply(false); });
+            Row(v.transform, "畫面震動", () => Settings.Shake ? "開" : "關", d => { Settings.Shake = !Settings.Shake; });
+            Row(v.transform, "介面大小", () => Mathf.RoundToInt(Settings.UiScale * 100) + "%", d => { Settings.UiScaleIdx = Mathf.Clamp(Settings.UiScaleIdx + d, 0, Settings.UiScales.Length - 1); Settings.Apply(false); });
+            Row(v.transform, "新手教學提示", () => Settings.Tutorials ? "顯示" : "隱藏", d => { Settings.Tutorials = !Settings.Tutorials; });
             Row(v.transform, "對話文字速度", () => Settings.TextSpeedNames[Settings.TextSpeed], d => { Settings.TextSpeed = Wrap(Settings.TextSpeed + d, Settings.TextSpeedNames.Length); });
             Row(v.transform, "主音量", () => (Settings.Volume * 10) + "%", d => { Settings.Volume = Mathf.Clamp(Settings.Volume + d, 0, 10); Settings.Apply(false); });
             if (Application.isEditor)
-                Ui.Label(v.transform, "<color=#8a93a8>（在 Unity 編輯器裡解析度與顯示模式不會改變，打包後才生效）</color>", 18);
-            Ui.Button(v.transform, "完成", Close);
+                Ui.Label(v.transform, "<color=#8a93a8>（在 Unity 編輯器裡解析度與顯示模式不會改變，打包後才生效）</color>", 16);
+            var btns = Ui.Row(v.transform, 10, true);
+            Ui.Size(Ui.Button(btns.transform, "按鍵說明", OpenHelp, 22), -1, 46);
+            Ui.Size(Ui.Button(btns.transform, "恢復預設", () => { Settings.ResetDefaults(); Settings.Apply(false); Settings.Save(); RefreshAll(); }, 22), -1, 46);
+            Ui.Size(Ui.Button(btns.transform, "完成", Close, 22), -1, 46);
             RefreshAll();
+        }
+
+        static readonly string[][] HelpLines =
+        {
+            new[] { "早上・殖民地", "" },
+            new[] { "WASD", "移動" },
+            new[] { "1 ~ 7", "切換工具（鋤頭、澆水壺、種子⋯）" },
+            new[] { "空白鍵 / 滑鼠左鍵", "使用工具" },
+            new[] { "E", "互動、對話、進門" },
+            new[] { "M / I", "地圖 / 背包" },
+            new[] { "Tab", "收合任務欄" },
+            new[] { "白天・地底探勘", "" },
+            new[] { "滑鼠左鍵（按住）", "朝游標方向採集、攻擊甲殼蟲" },
+            new[] { "A / D", "左右移動" },
+            new[] { "W / 空白鍵", "跳躍；空中按住噴射" },
+            new[] { "R", "使用返回信標，馬上回基地" },
+            new[] { "晚上・餐館", "" },
+            new[] { "滑鼠左鍵", "點等餐的客人：自動煮好送上" },
+            new[] { "共通", "" },
+            new[] { "ESC", "暫停選單 / 關閉視窗" },
+        };
+
+        void OpenHelp()
+        {
+            if (helpPanel != null) return;
+            var shade = Ui.Image(transform, "ui_white", new Color(0.02f, 0.03f, 0.06f, 0.6f));
+            Ui.Stretch(shade.rectTransform);
+            shade.raycastTarget = true;
+            helpPanel = shade.gameObject;
+            var v = Ui.CenterPanel(shade.transform, 720);
+            v.spacing = 2;
+            Unscale(v.transform);
+            Ui.Header(v.transform, "按鍵說明", 30);
+            foreach (var line in HelpLines)
+            {
+                if (line[1] == "")
+                {
+                    Ui.Label(v.transform, "<color=#ffcc66>" + line[0] + "</color>", 20, null, false, TextAnchor.MiddleLeft);
+                    continue;
+                }
+                var row = Ui.Row(v.transform, 10);
+                var k = Ui.Label(row.transform, line[0], 19, GameState.Hex("#8ff4ff"), false, TextAnchor.MiddleLeft);
+                Ui.Size(k, 230, 28);
+                var d = Ui.Label(row.transform, line[1], 19, null, false, TextAnchor.MiddleLeft);
+                Ui.Size(d, 440, 28);
+            }
+            Ui.Size(Ui.Button(v.transform, "返回", CloseHelp, 22), -1, 46);
+        }
+
+        void CloseHelp()
+        {
+            if (helpPanel != null) Destroy(helpPanel);
+            helpPanel = null;
+            Menus.ClosedFrame = Time.frameCount;
         }
 
         static int Wrap(int v, int n) { return ((v % n) + n) % n; }
@@ -124,19 +214,24 @@ namespace MarsDiner
         {
             var row = Ui.Row(parent, 10);
             var l = Ui.Label(row.transform, name, 24, null, false, TextAnchor.MiddleLeft);
-            Ui.Size(l, 250, 48);
-            Ui.Size(Ui.Button(row.transform, "＜", () => { change(-1); Settings.Save(); RefreshAll(); }), 60, 48);
+            Ui.Size(l, 250, 38);
+            Ui.Size(Ui.Button(row.transform, "＜", () => { change(-1); Settings.Save(); RefreshAll(); }), 60, 38);
             var val = Ui.Label(row.transform, "", 24, Ui.Yellow, false, TextAnchor.MiddleCenter);
-            Ui.Size(val, 280, 48);
-            Ui.Size(Ui.Button(row.transform, "＞", () => { change(1); Settings.Save(); RefreshAll(); }), 60, 48);
+            Ui.Size(val, 280, 38);
+            Ui.Size(Ui.Button(row.transform, "＞", () => { change(1); Settings.Save(); RefreshAll(); }), 60, 38);
             refreshers.Add(() => val.text = value());
         }
 
-        void RefreshAll() { foreach (var r in refreshers) r(); }
+        void RefreshAll()
+        {
+            foreach (var r in refreshers) r();
+            if (mainPanel != null) Unscale(mainPanel);
+        }
 
         void Update()
         {
-            if (Keys.EscPressed) Close();
+            if (!Keys.EscPressed || Time.frameCount == Menus.ClosedFrame) return;
+            if (helpPanel != null) CloseHelp(); else Close();
         }
 
         void Close()

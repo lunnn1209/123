@@ -159,8 +159,37 @@ namespace MarsDiner
 
         // ================================================================ 建立
 
+        /// <summary>目前的下潛場景（除錯用）。</summary>
+        public static DivePhase Current;
+        void OnDestroy() { if (Current == this) Current = null; }
+
+        /// <summary>除錯：瞬移到守護巨獸左邊，清出一塊空地並補滿氧氣。</summary>
+        public void DebugWarpToBoss()
+        {
+            Crawler boss = null;
+            foreach (var c in crawlers) if (c.Boss) { boss = c; break; }
+            if (boss == null) { ShowMsg("（除錯）這次沒有生成守護巨獸。", 2f); return; }
+            int bx = Mathf.FloorToInt(boss.Pos.x), by = Mathf.FloorToInt(boss.Pos.y + boss.Size.y);
+            for (int x = bx - 6; x <= bx - 1; x++)
+                for (int y = by - 3; y < by; y++)
+                {
+                    if (x < 1 || x >= COLS - 1 || y <= SURF || y >= ROWS - 1) continue;
+                    if (grid[y * COLS + x] == BEDROCK) continue;
+                    grid[y * COLS + x] = EMPTY;
+                    RemoveDecor(x, y);
+                    MarkDirty(x, y);
+                }
+            pPos = new Vector2(bx - 3.6f, by - P_SIZE.y - 0.01f);
+            pVel = Vector2.zero;
+            oxygen = GameState.MaxOxygen;
+            invuln = 2f;
+            leftBase = true;
+            SnapCamera();
+        }
+
         void Start()
         {
+            Current = this;
             cam = GameManager.I.Cam;
             rng = new System.Random(GameState.Day * 7919 + 17);
             world = new GameObject("World").transform;
@@ -987,7 +1016,7 @@ namespace MarsDiner
             if (shake > 0)
             {
                 shake -= Time.deltaTime;
-                cam.transform.position += (Vector3)(UnityEngine.Random.insideUnitCircle * 0.25f * Mathf.Clamp01(shake * 2f));
+                if (Settings.Shake) cam.transform.position += (Vector3)(UnityEngine.Random.insideUnitCircle * 0.25f * Mathf.Clamp01(shake * 2f));
             }
         }
 
@@ -1034,7 +1063,7 @@ namespace MarsDiner
             hintLabel = Ui.Label(h.transform, "", 24, null, false);
 
             // 第一次探勘教學（v0.25）：畫面上方一步一步提示，做完就不再出現
-            if (!Demo && GameState.Flag("tut_dive") < TUT_DONE && GameState.Day <= 5)
+            if (!Demo && Settings.Tutorials && GameState.Flag("tut_dive") < TUT_DONE && GameState.Day <= 5)
             {
                 var tp = Ui.Panel(canvas.transform, 0, "ui_header", 16, 0);
                 Ui.Place((RectTransform)tp.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -96), new Vector2(100, 56));
@@ -1064,7 +1093,7 @@ namespace MarsDiner
             if (near && bossPanel == null)
             {
                 var p = Ui.Panel(canvas.transform, 520, "ui_header", 12, 4);
-                Ui.Place((RectTransform)p.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -150), new Vector2(520, 60));
+                Ui.Place((RectTransform)p.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -166), new Vector2(520, 60));
                 Ui.Label(p.transform, "守護巨獸", 20, GameState.Hex("#c896ff"), false, TextAnchor.MiddleCenter);
                 Ui.Size(Ui.Bar(p.transform, GameState.Hex("#c896ff"), out bossFill), -1, 16);
                 bossPanel = p.gameObject;
@@ -1121,7 +1150,7 @@ namespace MarsDiner
             oxyFill.color = low ? ((time % 0.5f) < 0.25f ? GameState.Hex("#ff5a4a") : GameState.Hex("#ff9a3a")) : GameState.Hex("#4fb4ff");
             string zone = depthM > 0 ? LAYERS[Mathf.Max(layer, 0)].Name : "地表";
             if (depthM > 0 && layer > 0 && (HazardDrain(layer) > 0 || (layer == 2 && GameState.SuitRating < 30)))
-                zone += "　" + Ui.C("！" + LAYERS[layer].Hazard);
+                zone += "\n" + Ui.C("！危險：" + LAYERS[layer].Hazard);
             depthLabel.text = "深度：" + Ui.Y(depthM + "") + "公尺｜" + zone;
             bagLabel.text = "背包：" + Ui.Y(BagCount() + "") + "/" + GameState.BagCapacity;
             bagItems.text = bag.Count > 0 ? GameState.ItemsText(bag) : "";

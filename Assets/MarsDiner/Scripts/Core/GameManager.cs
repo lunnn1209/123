@@ -161,6 +161,7 @@ namespace MarsDiner
 
         /// <summary>測試用：重新開始今天早上（不存檔外的東西都不變）。</summary>
         public void DebugRestartMorning() { if (InGame) StartFarm(); }
+        public void DebugStartDive() { if (InGame) StartDive(); }
 
         void StartDive()
         {

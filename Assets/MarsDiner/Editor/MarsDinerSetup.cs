@@ -115,6 +115,29 @@ namespace MarsDiner.EditorTools
             Debug.Log("[MarsDiner] 聲望 " + MarsDiner.GameState.Reputation + "（" + MarsDiner.GameState.StarText + "）");
         }
 
+        [MenuItem("Mars Diner/Debug/Start Dive Now", false, 106)]
+        static void DebugDive()
+        {
+            MarsDiner.GameManager.I.DebugStartDive();
+        }
+
+        [MenuItem("Mars Diner/Debug/Warp to Guardian Boss", false, 107)]
+        static void DebugBoss()
+        {
+            // 下潛中：瞬移到深淵守護巨獸旁邊（測試 Boss 血條與擊倒任務）
+            if (MarsDiner.DivePhase.Current == null) { Debug.Log("[MarsDiner] 先進入下潛再用這個。"); return; }
+            MarsDiner.DivePhase.Current.DebugWarpToBoss();
+        }
+
+        [MenuItem("Mars Diner/Debug/Show Ending Screen", false, 108)]
+        static void DebugEnding()
+        {
+            MarsDiner.EndingScreen.Show(() => Debug.Log("[MarsDiner] 結局畫面已關閉"));
+        }
+
+        [MenuItem("Mars Diner/Debug/Start Dive Now", true)]
+        [MenuItem("Mars Diner/Debug/Warp to Guardian Boss", true)]
+        [MenuItem("Mars Diner/Debug/Show Ending Screen", true)]
         [MenuItem("Mars Diner/Debug/Skip 7 Days", true)]
         [MenuItem("Mars Diner/Debug/Add 100 Reputation", true)]
         [MenuItem("Mars Diner/Debug/Next Random Event", true)]

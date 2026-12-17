@@ -29,7 +29,8 @@ namespace MarsDiner
             var canvas = Ui.MakeCanvas(transform, 50);
             group = canvas.gameObject.AddComponent<CanvasGroup>();
             group.alpha = 0f;
-            var bg = Ui.Image(canvas.transform, "ui_white", new Color(0.02f, 0.01f, 0.04f, 0.94f), false);
+            var bg = Ui.Image(canvas.transform, "ui_white", new Color(0.02f, 0.01f, 0.04f, 0.94f));
+            bg.raycastTarget = true; // 擋住後面的畫面，避免點到底下的按鈕
             Ui.Stretch(bg.rectTransform);
 
             bool a = Story.Ending != 2;

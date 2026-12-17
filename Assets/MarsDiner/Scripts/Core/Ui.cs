@@ -22,6 +22,21 @@ namespace MarsDiner
         public static string C(string s) { return "<color=#4fe3ff>" + s + "</color>"; }
         public static string Key(string k) { return "<color=#ffd24a>[" + k + "]</color>"; }
 
+        static readonly System.Collections.Generic.List<CanvasScaler> Scalers = new System.Collections.Generic.List<CanvasScaler>();
+
+        static void ScaleOne(CanvasScaler s)
+        {
+            float k = Settings.UiScale;
+            s.referenceResolution = new Vector2(1280f / k, 720f / k);
+        }
+
+        /// <summary>把「介面大小」設定套用到目前所有畫布（v0.30）。</summary>
+        public static void ApplyUiScale()
+        {
+            Scalers.RemoveAll(x => x == null);
+            foreach (var s in Scalers) ScaleOne(s);
+        }
+
         public static Canvas MakeCanvas(Transform parent, int order = 10)
         {
             var go = new GameObject("Canvas", typeof(RectTransform));
@@ -35,6 +50,8 @@ namespace MarsDiner
             s.referenceResolution = new Vector2(1280, 720);
             s.matchWidthOrHeight = 0.5f;
             s.referencePixelsPerUnit = 100;
+            Scalers.Add(s);
+            ScaleOne(s);
             go.AddComponent<GraphicRaycaster>();
             return c;
         }
