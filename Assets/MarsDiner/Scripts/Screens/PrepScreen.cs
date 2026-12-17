@@ -106,10 +106,12 @@ namespace MarsDiner
         void AutoFill()
         {
             foreach (var r in GameState.Recipes) if (r.Id != "mash") plan[r.Id] = 0;
+            // 照預估客人數配（多 2 份備用），貴的先排
+            int budget = GameState.ExpectedGuests + 2;
             foreach (var r in GameState.Recipes.Where(x => x.Unlocked).OrderByDescending(x => GameState.DishPrice(x)))
             {
                 if (r.Id == "mash") continue;
-                while (CanAdd(r.Id)) plan[r.Id]++;
+                while (budget > 0 && CanAdd(r.Id)) { plan[r.Id]++; budget--; }
             }
             Refresh();
         }
@@ -117,7 +119,9 @@ namespace MarsDiner
         void Refresh()
         {
             storageLabel.text = "冷藏庫剩餘：" + Ui.Y(GameState.ItemsText(Remaining()));
-            limitLabel.text = "今晚菜單 " + Ui.Y(DishCount() + "/" + GameState.MenuSlots) + " 道（馬鈴薯泥不算，蓋餐館擴建、通訊塔可以多放）。沒煮完的份量會退回冷藏庫。";
+            int total = plan.Where(kv => kv.Key != "mash").Sum(kv => kv.Value);
+            limitLabel.text = "預計今晚約 " + Ui.Y(GameState.ExpectedGuests + " 位") + "客人，已準備 " + Ui.Y(total + " 份") + "（不含馬鈴薯泥）。菜單 " +
+                              Ui.Y(DishCount() + "/" + GameState.MenuSlots) + " 道，沒煮完的會退回冷藏庫。";
             foreach (var id in counts.Keys)
             {
                 counts[id].text = plan[id].ToString();

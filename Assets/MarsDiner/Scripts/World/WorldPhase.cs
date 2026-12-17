@@ -144,7 +144,7 @@ namespace MarsDiner
             if (SideContent.DayInSeason == 1 && GameState.Day > 1)
                 ShowMsg("季節更替：" + SideContent.SeasonNames[SideContent.Season] + "開始了！種子商店換上當季種子。", 5f);
             else
-            ShowMsg("第 " + GameState.Day + " 個火星日・早上｜出門照顧農場、逛逛殖民地，準備好就從南門出去，到東南邊的氣閘出發探勘", 5f);
+            ShowMsg("第 " + GameState.Day + " 個火星日・早上｜出門照顧農場、逛逛殖民地，準備好就跟著地上的黃色箭頭出南門，搭接駁探測車出發探勘", 5f);
 
             // 今天有隨機事件：第一次進來時播一段說明
             var ev = DailyEvents.Today;

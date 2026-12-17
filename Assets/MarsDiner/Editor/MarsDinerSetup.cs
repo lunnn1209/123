@@ -99,6 +99,24 @@ namespace MarsDiner.EditorTools
             Debug.Log("[MarsDiner] 今日事件：" + (now != null ? now.Name : "（無）"));
         }
 
+        [MenuItem("Mars Diner/Debug/Skip 7 Days", false, 104)]
+        static void DebugSkipWeek()
+        {
+            // 直接往後跳 7 天（季節、每週訂單、新手保護期都會跟著變），重新開始早上
+            MarsDiner.GameState.Day += 7;
+            MarsDiner.GameManager.I.DebugRestartMorning();
+            Debug.Log("[MarsDiner] 跳到第 " + MarsDiner.GameState.Day + " 天");
+        }
+
+        [MenuItem("Mars Diner/Debug/Add 100 Reputation", false, 105)]
+        static void DebugRep()
+        {
+            MarsDiner.GameState.Reputation += 100;
+            Debug.Log("[MarsDiner] 聲望 " + MarsDiner.GameState.Reputation + "（" + MarsDiner.GameState.StarText + "）");
+        }
+
+        [MenuItem("Mars Diner/Debug/Skip 7 Days", true)]
+        [MenuItem("Mars Diner/Debug/Add 100 Reputation", true)]
         [MenuItem("Mars Diner/Debug/Next Random Event", true)]
         [MenuItem("Mars Diner/Debug/Jump to Final Quest", true)]
         [MenuItem("Mars Diner/Debug/Complete Current Quest", true)]

@@ -67,17 +67,7 @@ namespace MarsDiner
             new[] { "rare", "pearl", "pepper", "gold" },
         };
 
-        static int ItemValue(string id)
-        {
-            if (GameState.IsMineral(id)) return GameState.Item(id).Price;
-            switch (id)
-            {
-                case "pepper": return 35;
-                case "pearl": return 60;
-                case "meat": case "microbe": case "strawberry": return 18;
-                default: return 10;
-            }
-        }
+        static int ItemValue(string id) { return GameState.ItemValue(id); }
 
         /// <summary>這週的訂單；第一天自動產生。</summary>
         /// <summary>第 2 週（第 8 天）起才有訂單，讓第一週專心熟悉遊戲。</summary>

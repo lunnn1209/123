@@ -491,6 +491,12 @@ namespace MarsDiner.EditorTools
             for (int x = 39; x <= 42; x++) Put(decor, x, 58, "pipe_h");
             for (int x = 51; x <= 52; x++) Put(decor, x, 58, "pipe_h");
 
+            // ---- 地上的黃色指路箭頭：你家 → 南門 → 接駁探測車（v0.20）
+            for (int y = 52; y >= 33; y -= 3) Put(decor, 36, y, "guide_d");
+            for (int x = 35; x >= 32; x -= 3) Put(decor, x, 32, "guide_l");
+            for (int y = 30; y >= 24; y -= 3) Put(decor, 30, y, "guide_d");
+            for (int x = 31; x <= 33; x += 2) Put(decor, x, 21, "guide_r");
+
             // ---- 殖民地外面：沙地上的輪胎痕（南門 → 氣閘；西門 → 荒地）
             Track(30, 15, 31, 22, false);
             Track(30, 13, 52, 14, true);
@@ -736,6 +742,7 @@ namespace MarsDiner.EditorTools
             var ag = air.AddComponent<AirlockGate>();
             ag.range = 1.8f;
             ag.interactOffset = new Vector2(0, -0.5f);
+            Sign(objects, "GateSign", 37.4f, 53.0f, "往南門・出發探勘", "沿著地上的黃色箭頭走：先往南、經過餐館西側，再往西到南門。\n出南門右手邊就是接駁探測車，按 E 就能出發探勘。");
             Sign(objects, "AirlockSign", 56.2f, 7.4f, "地底探勘氣閘", "穿上太空衣、進入地底探勘。\n氧氣用完會被無人機拖回來，背包的東西會掉一半。\n探勘結束後晚上直接回餐館營業。");
             Obj(objects, "Rover", "Objects/rover", 47.5f, 6f, new Vector2(1.8f, 0.6f));
 
@@ -743,7 +750,8 @@ namespace MarsDiner.EditorTools
             var shuttle = Obj(objects, "RoverShuttle", "Objects/rover", 34.6f, 19.4f, new Vector2(1.8f, 0.6f));
             var sg = shuttle.AddComponent<AirlockGate>();
             sg.prompt = "搭接駁探測車去氣閘，出發探勘";
-            sg.range = 1.8f;
+            sg.range = 2.6f;
+            sg.interactOffset = new Vector2(0, -0.4f);
 
             // ---- 赤岩荒地（西北）：採集點與大石頭
             Sign(objects, "WildSign", 22.2f, 49.6f, "赤岩荒地", "危險，但資源豐富。\n冰晶、火星菇、廢金屬、發光微生物都可以採集，過幾天會再長出來。");

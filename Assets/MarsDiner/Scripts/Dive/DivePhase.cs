@@ -41,6 +41,9 @@ namespace MarsDiner
             { TITANIUM, 1 }, { GOLD, 2 }, { RARE, 2 },
         };
 
+        /// <summary>各地層的硬度倍率（土石與礦都會乘上）。</summary>
+        static readonly float[] LAYER_HARD = { 1f, 1.3f, 1.7f, 2.2f, 2.8f };
+
         /// <summary>地底分層（v0.13）：每層有自己的礦物、危險與需要的裝備。</summary>
         public class LayerDef
         {
@@ -205,9 +208,9 @@ namespace MarsDiner
                 case ORE: return "ore";
                 case ICE: return "ice";
                 case COPPER: return "ore_copper";
-                case TITANIUM: return "ore_titanium";
-                case GOLD: return "ore_gold";
-                case RARE: return "ore_rare";
+                case TITANIUM: return GameState.DrillTier >= DRILL_TIER[TITANIUM] ? "ore_titanium" : "ore_titanium_locked";
+                case GOLD: return GameState.DrillTier >= DRILL_TIER[GOLD] ? "ore_gold" : "ore_gold_locked";
+                case RARE: return GameState.DrillTier >= DRILL_TIER[RARE] ? "ore_rare" : "ore_rare_locked";
                 default: return y == SURF ? "metal" : "bedrock";
             }
         }
@@ -240,8 +243,12 @@ namespace MarsDiner
                             t = Rand() < 0.1f + d * 0.75f ? ROCK : SOIL;
                             float r = Rand();
                             int L = LayerAt((y - SURF) * METERS_PER_TILE);
+                            // 地層交界：一層很硬的岩盤帶（2 格厚），要多花點時間才挖得過去
+                            int m = (y - SURF) * METERS_PER_TILE;
+                            bool band = L >= 1 && m - LAYERS[L].Top < 4;
+                            if (band) t = Rand() < 0.88f ? ROCK : SOIL;
                             // 礦脈依地層分布：紅土＝鐵銅、冰窟＝銅鈦冰、菌洞＝鈦金、熔岩＝金、深淵＝稀土
-                            if (y > SURF + 4)
+                            if (!band && y > SURF + 4)
                             {
                                 switch (L)
                                 {
@@ -731,7 +738,9 @@ namespace MarsDiner
                 float prog;
                 mineProgress.TryGetValue(i, out prog);
                 prog += power * dt;
-                if (prog >= HARDNESS[t])
+                // 越深的地層越硬（v0.20）：升級雷射後也不會一路秒穿到底
+                int L = LayerAt((hitCell.y - SURF) * METERS_PER_TILE);
+                if (prog >= HARDNESS[t] * LAYER_HARD[L])
                 {
                     grid[i] = EMPTY;
                     mineProgress.Remove(i);
@@ -807,8 +816,17 @@ namespace MarsDiner
         {
             if (BagCount() >= GameState.BagCapacity)
             {
-                if (msgT <= 0) ShowMsg("背包滿了！回氣閘卸貨，或到補給站升級背包。", 2f);
-                return false;
+                // 背包滿了：撿到比較值錢的，就自動丟掉背包裡最便宜的一個
+                string cheap = null;
+                foreach (var kv in bag)
+                    if (kv.Value > 0 && (cheap == null || GameState.ItemValue(kv.Key) < GameState.ItemValue(cheap))) cheap = kv.Key;
+                if (cheap == null || GameState.ItemValue(cheap) >= GameState.ItemValue(id))
+                {
+                    if (msgT <= 0) ShowMsg("背包滿了！回氣閘卸貨，或到補給站升級背包。", 2f);
+                    return false;
+                }
+                bag[cheap] -= 1;
+                Float(at + Vector2.up * 0.6f, "丟掉 " + GameState.ItemName(cheap), new Color(1, 1, 1, 0.6f));
             }
             int n;
             bag.TryGetValue(id, out n);

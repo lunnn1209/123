@@ -201,12 +201,12 @@ namespace MarsDiner
             if (GameState.Has("greenhouse"))
             {
                 GameState.Storage["fungus"] += 2;
-                lines.Add(Ui.C("溫室收成：火星菇 ×2"));
+                lines.Add(Ui.C("殖民地溫室今日收成：火星菇 ×2（已放進冷藏庫）"));
             }
             if (GameState.Has("icemaker"))
             {
                 GameState.Storage["ice"] += 3;
-                lines.Add(Ui.C("製冰廠產出：冰晶 ×3"));
+                lines.Add(Ui.C("製冰廠今日產出：冰晶 ×3（已放進冷藏庫）"));
             }
             lines.Add("");
             lines.Add("冷藏庫：" + GameState.ItemsText(GameState.Storage));

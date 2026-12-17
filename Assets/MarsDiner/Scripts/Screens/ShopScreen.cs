@@ -32,6 +32,34 @@ namespace MarsDiner
             Build();
         }
 
+        // ---------------------------------------------------------- 購買回饋：畫面中間跳一行字
+        Text toast;
+        float toastT;
+
+        void Toast(string msg)
+        {
+            if (toast == null)
+            {
+                var t = Ui.Panel(canvas.transform, 0, "ui_header", 14, 0);
+                Ui.Place((RectTransform)t.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(100, 50));
+                toast = Ui.Label(t.transform, "", 26, Ui.Yellow, false);
+                t.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
+            }
+            toast.text = msg;
+            toast.transform.parent.SetAsLastSibling();
+            toastT = 1.6f;
+        }
+
+        void Update()
+        {
+            if (toast == null) return;
+            toastT -= Time.unscaledDeltaTime;
+            var g = toast.transform.parent.GetComponent<CanvasGroup>();
+            g.alpha = Mathf.Clamp01(toastT / 0.4f);
+            var rt = (RectTransform)toast.transform.parent;
+            rt.anchoredPosition = new Vector2(0, 40 + (1.6f - Mathf.Max(0, toastT)) * 30f);
+        }
+
         void Build()
         {
             // 重建畫面時保留捲動位置（買東西不會跳回最上面）
@@ -172,10 +200,10 @@ namespace MarsDiner
                 var row = Ui.Row(p, 10);
                 var l = Ui.Label(row.transform, (hired ? Ui.C("■ ") : "") + st.Name + "　" + Ui.Y("$" + st.Wage + "／晚") + "\n<size=12>" + st.Desc + "</size>", 18);
                 Ui.Size(l, -1, -1, 1);
-                var b = Ui.Button(row.transform, hired ? "解僱" : "雇用", () => { GameState.Flags["staff_" + id] = hired ? 0 : 1; Build(); }, 18, hired);
+                var b = Ui.Button(row.transform, hired ? "解僱" : "雇用", () => { GameState.Flags["staff_" + id] = hired ? 0 : 1; Build(); Toast(hired ? "已解僱" + st.Name : "雇用了" + st.Name + "！"); }, 18, hired);
                 Ui.Size(b, 90, 40);
                 // 員工進修（一次性）
-                var tb = Ui.Button(row.transform, GameState.Trained(id) ? "已進修" : "進修 $" + GameState.TrainCost[id], () => { if (GameState.Train(id)) Build(); }, 14);
+                var tb = Ui.Button(row.transform, GameState.Trained(id) ? "已進修" : "進修 $" + GameState.TrainCost[id], () => { if (GameState.Train(id)) { Build(); Toast("進修完成！" + st.Name); } }, 14);
                 Ui.SetInteractable(tb, hired && !GameState.Trained(id) && GameState.Money >= GameState.TrainCost[id]);
                 Ui.Size(tb, 110, 40);
             }
@@ -193,7 +221,7 @@ namespace MarsDiner
                 Ui.Size(l, -1, -1, 1);
                 Button b;
                 if (own) { b = Ui.Button(row.transform, "已擁有", null, 18); Ui.SetInteractable(b, false); }
-                else { b = Ui.Button(row.transform, "購買", () => { if (GameState.BuyDecor(id)) Build(); }, 18); Ui.SetInteractable(b, GameState.CanBuyDecor(id)); }
+                else { b = Ui.Button(row.transform, "購買", () => { if (GameState.BuyDecor(id)) { Build(); Toast("買好了！" + d.Name + "（今晚就看得到）"); } }, 18); Ui.SetInteractable(b, GameState.CanBuyDecor(id)); }
                 Ui.Size(b, 110, 40);
             }
         }
@@ -228,7 +256,7 @@ namespace MarsDiner
                 else
                 {
                     int c = GameState.ResearchCost(r);
-                    b = Ui.Button(row.transform, "研發 $" + c, () => { if (GameState.Research(id)) Build(); }, 16);
+                    b = Ui.Button(row.transform, "研發 $" + c, () => { if (GameState.Research(id)) { Build(); Toast("研發成功！" + r.Name + " Lv" + (GameState.DishLevel(id) + 1)); } }, 16);
                     Ui.SetInteractable(b, GameState.Money >= c);
                 }
                 Ui.Size(b, 130, 30);
@@ -259,7 +287,11 @@ namespace MarsDiner
 
         void BuyUpgrade(string id)
         {
-            if (GameState.DoUpgrade(id)) Build();
+            if (GameState.DoUpgrade(id))
+            {
+                Build();
+                Toast("升級完成！" + GameState.Upgrade(id).Name + " Lv" + (GameState.Lv(id) + 1));
+            }
         }
 
         void Sell(string id, int n)
@@ -269,6 +301,7 @@ namespace MarsDiner
             GameState.Minerals[id] -= n;
             GameState.Money += n * GameState.SellPrice(id);
             Build();
+            Toast("賣出 " + GameState.ItemName(id) + " ×" + n + "　+$" + n * GameState.SellPrice(id));
         }
 
         void BuildIt(string id)
@@ -277,6 +310,7 @@ namespace MarsDiner
             {
                 Build();
                 Story.Tick(); // 蓋好建築可能完成任務（明天早上去找委託人回報）
+                Toast("建造完成！" + GameState.Buildings.First(b => b.Id == id).Name);
             }
         }
     }

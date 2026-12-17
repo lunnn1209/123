@@ -231,6 +231,9 @@ namespace MarsDiner
         /// <summary>晚上營業時縮到左下角，避免擋住客人的點餐泡泡。</summary>
         public static bool Compact;
         bool compactNow;
+        /// <summary>Tab 鍵：把任務框縮成一行（白天不擋農場）。</summary>
+        public static bool Collapsed;
+        CanvasGroup group;
         RectTransform panelRt;
         Canvas canvas;
         GameObject panel, toast;
@@ -245,6 +248,8 @@ namespace MarsDiner
             Ui.Place((RectTransform)v.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -70), new Vector2(340, 100));
             panel = v.gameObject;
             panelRt = (RectTransform)v.transform;
+            group = panel.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
             head = Ui.Label(v.transform, "", 18, Ui.Cyan, false);
             body = Ui.Label(v.transform, "", 18);
 
@@ -274,6 +279,8 @@ namespace MarsDiner
             }
             toastT -= Time.unscaledDeltaTime;
             toast.SetActive(vis && toastT > 0);
+            if (vis && Keys.TabPressed && !Compact) { Collapsed = !Collapsed; refreshT = 0; }
+            group.alpha = Compact ? 1f : 0.82f;
             refreshT -= Time.unscaledDeltaTime;
             if (!vis || refreshT > 0) return;
             refreshT = 0.25f;
@@ -285,7 +292,8 @@ namespace MarsDiner
                 body.text = "最後的抉擇\n去找" + Ui.Y("莉亞指揮官") + "談談";
                 return;
             }
-            head.text = StoryData.ChapterNames[q.Chapter];
+            head.text = StoryData.ChapterNames[q.Chapter] + (Compact ? "" : "<size=12>　[Tab] " + (Collapsed ? "展開" : "收起") + "</size>");
+            body.gameObject.SetActive(!Collapsed || Compact);
             if (Story.State == 2) body.text = Ui.Y(q.Title) + "\n<color=#7dff95>已完成！</color>去找" + Ui.Y(Story.NameOf(Story.GiverOf(q, true))) + "回報";
             else if (Story.State == 0) body.text = "新任務\n去找" + Ui.Y(Story.NameOf(Story.GiverOf(q, false))) + "（頭上有「!」）";
             else body.text = Ui.Y(q.Title) + "\n" + q.Desc + "\n" + Ui.C(Story.ProgressText(q));
