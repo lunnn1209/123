@@ -1,9 +1,90 @@
 namespace MarsDiner
 {
-    /// <summary>任務指引（v0.27 會補完）：目前任務的「下一步」說明和地圖上的目標物件。</summary>
+    /// <summary>
+    /// 任務指引（v0.27）：告訴玩家主線任務的「下一步」要去哪、做什麼，
+    /// 並給全圖（M）一個要標星號的目標物件。
+    /// </summary>
     public static class QuestGuide
     {
+        /// <summary>NPC 在哪棟建築裡（室內的 NPC 在全圖上標建築本身）。</summary>
+        static string WhereIs(string npc)
+        {
+            switch (npc)
+            {
+                case "lia": return "House_command";
+                case "kettle": return "House_diner";
+                case "ade": return "House_workshop";
+                case "mira": return "House_lab";
+                case "gray": return "NPC_gray";
+                default: return null;
+            }
+        }
+
+        static string PlaceName(string npc)
+        {
+            switch (npc)
+            {
+                case "lia": return "指揮中心";
+                case "kettle": return "火星餐館";
+                case "ade": return "工作坊";
+                case "mira": return "生物實驗室";
+                default: return "殖民地";
+            }
+        }
+
         /// <summary>地圖上要標星號的物件名稱（沒有就回傳 null）。</summary>
-        public static string TargetObject() { return null; }
+        public static string TargetObject()
+        {
+            var talker = Story.NextTalker();
+            if (talker != null) return WhereIs(talker);
+            var q = Story.Current;
+            if (q == null) return null;
+            switch (Kind(q))
+            {
+                case "farm": return "FarmSign";
+                case "dive": return "RoverShuttle";
+                case "diner": return "House_diner";
+                default: return null;
+            }
+        }
+
+        static string Kind(QuestDef q)
+        {
+            if (q.Goal == Goal.Build) return "build";
+            switch (q.Key)
+            {
+                case "harvested": return "farm";
+                case "maxdepth":
+                case "got_iron": case "got_copper": case "got_titanium": case "got_gold":
+                case "got_rare": case "got_microbe": case "got_fungus": case "got_meat": return "dive";
+                default: return "diner";
+            }
+        }
+
+        /// <summary>任務框裡「下一步」那一行。</summary>
+        public static string NextStep()
+        {
+            var talker = Story.NextTalker();
+            if (talker != null) return "到" + PlaceName(talker) + "找" + Story.NameOf(talker) + "（" + Ui.Key("M") + " 地圖有標）";
+            var q = Story.Current;
+            if (q == null || Story.State != 1) return "";
+            switch (q.Key)
+            {
+                case "harvested": return "去東邊農場：鋤頭翻土 → 種子 → 澆水，等幾天就能收成";
+                case "maxdepth":
+                    if (q.Target >= 140) return "需要太空衣 Lv4 抵抗高壓，帶好返回信標再往下挖";
+                    if (q.Target >= 110) return "熔岩層很燙：先把太空衣升到 Lv3 再下去";
+                    return "出南門搭接駁探測車，按住 " + Ui.Key("S") + " 一路往下挖";
+                case "got_iron": return "紅土層（0～30 公尺）鐵礦最多";
+                case "got_microbe": return "菌洞層（70 公尺以下）找發綠光的微生物";
+                case "got_rare": return "熔岩層偶爾有、深淵層（140 公尺以下）最多；雷射要 Lv3";
+                case "served": return "探勘完就會開店，點一下客人就會自動煮好送上";
+                case "best_night": return "上貴的菜、蓋擴建多放菜、雇服務生，一晚多賺一點";
+            }
+            if (q.Key.StartsWith("dish_")) return "備菜時把這道菜排進今晚菜單";
+            if (q.Goal == Goal.Build) return "晚上打烊後，在補給站「殖民地建設」頁蓋（缺的材料去地底挖）";
+            if (q.Goal == Goal.Rep) return "多出餐、別讓客人等到生氣，聲望就會上升";
+            return "";
+        }
     }
 }

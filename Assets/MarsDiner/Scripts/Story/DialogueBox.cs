@@ -297,6 +297,9 @@ namespace MarsDiner
             if (Story.State == 2) body.text = Ui.Y(q.Title) + "\n<color=#7dff95>已完成！</color>去找" + Ui.Y(Story.NameOf(Story.GiverOf(q, true))) + "回報";
             else if (Story.State == 0) body.text = "新任務\n去找" + Ui.Y(Story.NameOf(Story.GiverOf(q, false))) + "（頭上有「!」）";
             else body.text = Ui.Y(q.Title) + "\n" + q.Desc + "\n" + Ui.C(Story.ProgressText(q));
+            // 任務指引（v0.27）：下一步要去哪、做什麼（晚上縮小時不顯示）
+            string step = Compact ? "" : QuestGuide.NextStep();
+            if (step != "") body.text += "\n<size=14><color=#ffd24a>下一步：</color>" + step + "</size>";
         }
     }
 }
