@@ -1,0 +1,2857 @@
+[
+ {
+  "sheet": "sheet_01_dive_characters.png",
+  "cols": 4,
+  "rows": 3,
+  "cell": 256,
+  "label_h": 30,
+  "width": 1024,
+  "height": 858,
+  "cells": [
+   {
+    "index": 1,
+    "asset": "Art/astro_idle",
+    "size": [
+     16,
+     20
+    ],
+    "cell": [
+     0,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 2,
+    "asset": "Art/astro_walk1",
+    "size": [
+     16,
+     20
+    ],
+    "cell": [
+     256,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 3,
+    "asset": "Art/astro_walk2",
+    "size": [
+     16,
+     20
+    ],
+    "cell": [
+     512,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 4,
+    "asset": "Art/astro_jet",
+    "size": [
+     16,
+     20
+    ],
+    "cell": [
+     768,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 5,
+    "asset": "Art/chef",
+    "size": [
+     20,
+     30
+    ],
+    "cell": [
+     0,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 6,
+    "asset": "Art/cust_astro",
+    "size": [
+     20,
+     30
+    ],
+    "cell": [
+     256,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 7,
+    "asset": "Art/cust_green",
+    "size": [
+     20,
+     30
+    ],
+    "cell": [
+     512,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 8,
+    "asset": "Art/cust_purple",
+    "size": [
+     20,
+     30
+    ],
+    "cell": [
+     768,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 9,
+    "asset": "Art/cust_robot",
+    "size": [
+     20,
+     30
+    ],
+    "cell": [
+     0,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 10,
+    "asset": "Art/crawler_a",
+    "size": [
+     14,
+     9
+    ],
+    "cell": [
+     256,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 11,
+    "asset": "Art/crawler_b",
+    "size": [
+     14,
+     9
+    ],
+    "cell": [
+     512,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 12,
+    "asset": "Art/heart_core",
+    "size": [
+     64,
+     48
+    ],
+    "cell": [
+     768,
+     572,
+     256,
+     256
+    ]
+   }
+  ]
+ },
+ {
+  "sheet": "sheet_02_dishes.png",
+  "cols": 4,
+  "rows": 4,
+  "cell": 256,
+  "label_h": 30,
+  "width": 1024,
+  "height": 1144,
+  "cells": [
+   {
+    "index": 1,
+    "asset": "Art/dish_mash",
+    "size": [
+     16,
+     11
+    ],
+    "cell": [
+     0,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 2,
+    "asset": "Art/dish_bread",
+    "size": [
+     16,
+     11
+    ],
+    "cell": [
+     256,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 3,
+    "asset": "Art/dish_fries",
+    "size": [
+     16,
+     11
+    ],
+    "cell": [
+     512,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 4,
+    "asset": "Art/dish_ramen",
+    "size": [
+     16,
+     11
+    ],
+    "cell": [
+     768,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 5,
+    "asset": "Art/dish_grill",
+    "size": [
+     16,
+     11
+    ],
+    "cell": [
+     0,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 6,
+    "asset": "Art/dish_risotto",
+    "size": [
+     16,
+     11
+    ],
+    "cell": [
+     256,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 7,
+    "asset": "Art/dish_stew",
+    "size": [
+     16,
+     11
+    ],
+    "cell": [
+     512,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 8,
+    "asset": "Art/dish_soup",
+    "size": [
+     16,
+     11
+    ],
+    "cell": [
+     768,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 9,
+    "asset": "Art/dish_parfait",
+    "size": [
+     16,
+     11
+    ],
+    "cell": [
+     0,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 10,
+    "asset": "Art/dish_salad",
+    "size": [
+     16,
+     11
+    ],
+    "cell": [
+     256,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 11,
+    "asset": "Art/dish_flatbread",
+    "size": [
+     16,
+     11
+    ],
+    "cell": [
+     512,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 12,
+    "asset": "Art/dish_duo",
+    "size": [
+     16,
+     11
+    ],
+    "cell": [
+     768,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 13,
+    "asset": "Art/dish_hotpot",
+    "size": [
+     16,
+     11
+    ],
+    "cell": [
+     0,
+     858,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 14,
+    "asset": "Art/dish_feast",
+    "size": [
+     16,
+     11
+    ],
+    "cell": [
+     256,
+     858,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 15,
+    "asset": "Art/pepper",
+    "size": [
+     12,
+     10
+    ],
+    "cell": [
+     512,
+     858,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 16,
+    "asset": "Art/pearl",
+    "size": [
+     12,
+     9
+    ],
+    "cell": [
+     768,
+     858,
+     256,
+     256
+    ]
+   }
+  ]
+ },
+ {
+  "sheet": "sheet_03_items_icons.png",
+  "cols": 4,
+  "rows": 4,
+  "cell": 256,
+  "label_h": 30,
+  "width": 1024,
+  "height": 1144,
+  "cells": [
+   {
+    "index": 1,
+    "asset": "Art/fungus",
+    "size": [
+     14,
+     12
+    ],
+    "cell": [
+     0,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 2,
+    "asset": "Art/microbe",
+    "size": [
+     14,
+     13
+    ],
+    "cell": [
+     256,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 3,
+    "asset": "Art/ice",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     512,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 4,
+    "asset": "Art/crystal",
+    "size": [
+     16,
+     13
+    ],
+    "cell": [
+     768,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 5,
+    "asset": "Art/icon_iron",
+    "size": [
+     12,
+     10
+    ],
+    "cell": [
+     0,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 6,
+    "asset": "Art/icon_copper",
+    "size": [
+     12,
+     10
+    ],
+    "cell": [
+     256,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 7,
+    "asset": "Art/icon_titanium",
+    "size": [
+     12,
+     10
+    ],
+    "cell": [
+     512,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 8,
+    "asset": "Art/icon_gold",
+    "size": [
+     12,
+     10
+    ],
+    "cell": [
+     768,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 9,
+    "asset": "Art/icon_rare",
+    "size": [
+     12,
+     10
+    ],
+    "cell": [
+     0,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 10,
+    "asset": "Art/seed_wheat",
+    "size": [
+     12,
+     12
+    ],
+    "cell": [
+     256,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 11,
+    "asset": "Art/seed_potato",
+    "size": [
+     12,
+     12
+    ],
+    "cell": [
+     512,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 12,
+    "asset": "Art/seed_tomato",
+    "size": [
+     12,
+     12
+    ],
+    "cell": [
+     768,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 13,
+    "asset": "Art/seed_strawberry",
+    "size": [
+     12,
+     12
+    ],
+    "cell": [
+     0,
+     858,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 14,
+    "asset": "Art/tool_hoe",
+    "size": [
+     12,
+     12
+    ],
+    "cell": [
+     256,
+     858,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 15,
+    "asset": "Art/tool_can",
+    "size": [
+     12,
+     12
+    ],
+    "cell": [
+     512,
+     858,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 16,
+    "asset": "Art/tool_sprinkler",
+    "size": [
+     12,
+     12
+    ],
+    "cell": [
+     768,
+     858,
+     256,
+     256
+    ]
+   }
+  ]
+ },
+ {
+  "sheet": "sheet_04_ore_blocks.png",
+  "cols": 4,
+  "rows": 2,
+  "cell": 256,
+  "label_h": 30,
+  "width": 1024,
+  "height": 572,
+  "cells": [
+   {
+    "index": 1,
+    "asset": "Art/ore",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     0,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 2,
+    "asset": "Art/ore_copper",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     256,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 3,
+    "asset": "Art/ore_titanium",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     512,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 4,
+    "asset": "Art/ore_gold",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     768,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 5,
+    "asset": "Art/ore_rare",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     0,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 6,
+    "asset": "Art/bedrock",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     256,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 7,
+    "asset": "Art/metal",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     512,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 8,
+    "asset": "Art/floor_checker",
+    "size": [
+     24,
+     24
+    ],
+    "cell": [
+     768,
+     286,
+     256,
+     256
+    ]
+   }
+  ]
+ },
+ {
+  "sheet": "sheet_05_crops.png",
+  "cols": 4,
+  "rows": 5,
+  "cell": 256,
+  "label_h": 30,
+  "width": 1024,
+  "height": 1430,
+  "cells": [
+   {
+    "index": 1,
+    "asset": "Art/crop_wheat_0",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     0,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 2,
+    "asset": "Art/crop_wheat_1",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     256,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 3,
+    "asset": "Art/crop_wheat_2",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     512,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 4,
+    "asset": "Art/crop_wheat_3",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     768,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 5,
+    "asset": "Art/crop_potato_0",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     0,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 6,
+    "asset": "Art/crop_potato_1",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     256,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 7,
+    "asset": "Art/crop_potato_2",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     512,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 8,
+    "asset": "Art/crop_potato_3",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     768,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 9,
+    "asset": "Art/crop_tomato_0",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     0,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 10,
+    "asset": "Art/crop_tomato_1",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     256,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 11,
+    "asset": "Art/crop_tomato_2",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     512,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 12,
+    "asset": "Art/crop_tomato_3",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     768,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 13,
+    "asset": "Art/crop_strawberry_0",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     0,
+     858,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 14,
+    "asset": "Art/crop_strawberry_1",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     256,
+     858,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 15,
+    "asset": "Art/crop_strawberry_2",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     512,
+     858,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 16,
+    "asset": "Art/crop_strawberry_3",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     768,
+     858,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 17,
+    "asset": "Art/farm_ground",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     0,
+     1144,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 18,
+    "asset": "Art/farm_tilled",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     256,
+     1144,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 19,
+    "asset": "Art/farm_wet",
+    "size": [
+     16,
+     16
+    ],
+    "cell": [
+     512,
+     1144,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 20,
+    "asset": "Art/porthole",
+    "size": [
+     89,
+     87
+    ],
+    "cell": [
+     768,
+     1144,
+     256,
+     256
+    ]
+   }
+  ]
+ },
+ {
+  "sheet": "sheet_06_story_portraits.png",
+  "cols": 3,
+  "rows": 2,
+  "cell": 256,
+  "label_h": 30,
+  "width": 768,
+  "height": 572,
+  "cells": [
+   {
+    "index": 1,
+    "asset": "Art/portrait_you",
+    "size": [
+     32,
+     32
+    ],
+    "cell": [
+     0,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 2,
+    "asset": "Art/portrait_lia",
+    "size": [
+     32,
+     32
+    ],
+    "cell": [
+     256,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 3,
+    "asset": "Art/portrait_kettle",
+    "size": [
+     32,
+     32
+    ],
+    "cell": [
+     512,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 4,
+    "asset": "Art/portrait_ade",
+    "size": [
+     32,
+     32
+    ],
+    "cell": [
+     0,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 5,
+    "asset": "Art/portrait_mira",
+    "size": [
+     32,
+     32
+    ],
+    "cell": [
+     256,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 6,
+    "asset": "Art/portrait_gray",
+    "size": [
+     32,
+     32
+    ],
+    "cell": [
+     512,
+     286,
+     256,
+     256
+    ]
+   }
+  ]
+ },
+ {
+  "sheet": "sheet_07_dive_diner_props.png",
+  "cols": 4,
+  "rows": 4,
+  "cell": 256,
+  "label_h": 30,
+  "width": 1024,
+  "height": 1144,
+  "cells": [
+   {
+    "index": 1,
+    "asset": "Art/pot",
+    "size": [
+     24,
+     16
+    ],
+    "cell": [
+     0,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 2,
+    "asset": "Art/table",
+    "size": [
+     64,
+     34
+    ],
+    "cell": [
+     256,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 3,
+    "asset": "Art/shelves",
+    "size": [
+     128,
+     58
+    ],
+    "cell": [
+     512,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 4,
+    "asset": "Art/solar",
+    "size": [
+     30,
+     22
+    ],
+    "cell": [
+     768,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 5,
+    "asset": "Art/habitat",
+    "size": [
+     120,
+     56
+    ],
+    "cell": [
+     0,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 6,
+    "asset": "Art/mesa_0",
+    "size": [
+     400,
+     200
+    ],
+    "cell": [
+     256,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 7,
+    "asset": "Art/mesa_1",
+    "size": [
+     400,
+     200
+    ],
+    "cell": [
+     512,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 8,
+    "asset": "Art/mesa_2",
+    "size": [
+     400,
+     200
+    ],
+    "cell": [
+     768,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 9,
+    "asset": "Art/sign_frame",
+    "size": [
+     180,
+     60
+    ],
+    "cell": [
+     0,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 10,
+    "asset": "Art/wall_panel",
+    "size": [
+     32,
+     32
+    ],
+    "cell": [
+     256,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 11,
+    "asset": "Art/upg_tank",
+    "size": [
+     60,
+     64
+    ],
+    "cell": [
+     512,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 12,
+    "asset": "Art/upg_drill",
+    "size": [
+     64,
+     63
+    ],
+    "cell": [
+     768,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 13,
+    "asset": "Art/upg_suit",
+    "size": [
+     64,
+     59
+    ],
+    "cell": [
+     0,
+     858,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 14,
+    "asset": "Art/upg_bag",
+    "size": [
+     61,
+     64
+    ],
+    "cell": [
+     256,
+     858,
+     256,
+     256
+    ]
+   }
+  ]
+ },
+ {
+  "sheet": "sheet_08_world_characters.png",
+  "cols": 6,
+  "rows": 5,
+  "cell": 256,
+  "label_h": 30,
+  "width": 1536,
+  "height": 1430,
+  "cells": [
+   {
+    "index": 1,
+    "asset": "World/Chars/npc_ade_0",
+    "size": [
+     44,
+     74
+    ],
+    "cell": [
+     0,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 2,
+    "asset": "World/Chars/npc_ade_1",
+    "size": [
+     44,
+     74
+    ],
+    "cell": [
+     256,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 3,
+    "asset": "World/Chars/npc_gray_0",
+    "size": [
+     43,
+     74
+    ],
+    "cell": [
+     512,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 4,
+    "asset": "World/Chars/npc_gray_1",
+    "size": [
+     45,
+     74
+    ],
+    "cell": [
+     768,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 5,
+    "asset": "World/Chars/npc_kettle_0",
+    "size": [
+     53,
+     76
+    ],
+    "cell": [
+     1024,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 6,
+    "asset": "World/Chars/npc_kettle_1",
+    "size": [
+     48,
+     73
+    ],
+    "cell": [
+     1280,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 7,
+    "asset": "World/Chars/npc_lia_0",
+    "size": [
+     43,
+     58
+    ],
+    "cell": [
+     0,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 8,
+    "asset": "World/Chars/npc_lia_1",
+    "size": [
+     43,
+     60
+    ],
+    "cell": [
+     256,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 9,
+    "asset": "World/Chars/npc_mira_0",
+    "size": [
+     42,
+     74
+    ],
+    "cell": [
+     512,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 10,
+    "asset": "World/Chars/npc_mira_1",
+    "size": [
+     42,
+     74
+    ],
+    "cell": [
+     768,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 11,
+    "asset": "World/Chars/player_down_0",
+    "size": [
+     43,
+     73
+    ],
+    "cell": [
+     1024,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 12,
+    "asset": "World/Chars/player_down_1",
+    "size": [
+     48,
+     75
+    ],
+    "cell": [
+     1280,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 13,
+    "asset": "World/Chars/player_down_2",
+    "size": [
+     43,
+     73
+    ],
+    "cell": [
+     0,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 14,
+    "asset": "World/Chars/player_side_0",
+    "size": [
+     43,
+     73
+    ],
+    "cell": [
+     256,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 15,
+    "asset": "World/Chars/player_side_1",
+    "size": [
+     42,
+     73
+    ],
+    "cell": [
+     512,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 16,
+    "asset": "World/Chars/player_side_2",
+    "size": [
+     43,
+     73
+    ],
+    "cell": [
+     768,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 17,
+    "asset": "World/Chars/player_up_0",
+    "size": [
+     41,
+     71
+    ],
+    "cell": [
+     1024,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 18,
+    "asset": "World/Chars/player_up_1",
+    "size": [
+     38,
+     70
+    ],
+    "cell": [
+     1280,
+     572,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 19,
+    "asset": "World/Chars/player_up_2",
+    "size": [
+     42,
+     71
+    ],
+    "cell": [
+     0,
+     858,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 20,
+    "asset": "World/Chars/town_alien",
+    "size": [
+     46,
+     74
+    ],
+    "cell": [
+     256,
+     858,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 21,
+    "asset": "World/Chars/town_bot",
+    "size": [
+     56,
+     59
+    ],
+    "cell": [
+     512,
+     858,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 22,
+    "asset": "World/Chars/town_chef",
+    "size": [
+     52,
+     71
+    ],
+    "cell": [
+     768,
+     858,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 23,
+    "asset": "World/Chars/town_farmer",
+    "size": [
+     52,
+     73
+    ],
+    "cell": [
+     1024,
+     858,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 24,
+    "asset": "World/Chars/town_kid",
+    "size": [
+     54,
+     67
+    ],
+    "cell": [
+     1280,
+     858,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 25,
+    "asset": "World/Chars/town_mechanic",
+    "size": [
+     57,
+     77
+    ],
+    "cell": [
+     0,
+     1144,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 26,
+    "asset": "World/Chars/town_miner",
+    "size": [
+     66,
+     67
+    ],
+    "cell": [
+     256,
+     1144,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 27,
+    "asset": "World/Chars/town_officer",
+    "size": [
+     50,
+     79
+    ],
+    "cell": [
+     512,
+     1144,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 28,
+    "asset": "World/Chars/town_scientist",
+    "size": [
+     55,
+     77
+    ],
+    "cell": [
+     768,
+     1144,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 29,
+    "asset": "World/Chars/town_traveler",
+    "size": [
+     53,
+     80
+    ],
+    "cell": [
+     1024,
+     1144,
+     256,
+     256
+    ]
+   }
+  ]
+ },
+ {
+  "sheet": "sheet_09_world_portraits.png",
+  "cols": 5,
+  "rows": 2,
+  "cell": 256,
+  "label_h": 30,
+  "width": 1280,
+  "height": 572,
+  "cells": [
+   {
+    "index": 1,
+    "asset": "World/Portraits/town_alien",
+    "size": [
+     96,
+     96
+    ],
+    "cell": [
+     0,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 2,
+    "asset": "World/Portraits/town_bot",
+    "size": [
+     96,
+     96
+    ],
+    "cell": [
+     256,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 3,
+    "asset": "World/Portraits/town_chef",
+    "size": [
+     96,
+     96
+    ],
+    "cell": [
+     512,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 4,
+    "asset": "World/Portraits/town_farmer",
+    "size": [
+     96,
+     96
+    ],
+    "cell": [
+     768,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 5,
+    "asset": "World/Portraits/town_kid",
+    "size": [
+     96,
+     96
+    ],
+    "cell": [
+     1024,
+     0,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 6,
+    "asset": "World/Portraits/town_mechanic",
+    "size": [
+     96,
+     96
+    ],
+    "cell": [
+     0,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 7,
+    "asset": "World/Portraits/town_miner",
+    "size": [
+     96,
+     96
+    ],
+    "cell": [
+     256,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 8,
+    "asset": "World/Portraits/town_officer",
+    "size": [
+     96,
+     96
+    ],
+    "cell": [
+     512,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 9,
+    "asset": "World/Portraits/town_scientist",
+    "size": [
+     96,
+     96
+    ],
+    "cell": [
+     768,
+     286,
+     256,
+     256
+    ]
+   },
+   {
+    "index": 10,
+    "asset": "World/Portraits/town_traveler",
+    "size": [
+     96,
+     96
+    ],
+    "cell": [
+     1024,
+     286,
+     256,
+     256
+    ]
+   }
+  ]
+ },
+ {
+  "sheet": "sheet_10_world_props.png",
+  "cols": 8,
+  "rows": 6,
+  "cell": 200,
+  "label_h": 30,
+  "width": 1600,
+  "height": 1380,
+  "cells": [
+   {
+    "index": 1,
+    "asset": "World/Objects/bed",
+    "size": [
+     54,
+     84
+    ],
+    "cell": [
+     0,
+     0,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 2,
+    "asset": "World/Objects/big_screen",
+    "size": [
+     144,
+     78
+    ],
+    "cell": [
+     200,
+     0,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 3,
+    "asset": "World/Objects/bins",
+    "size": [
+     75,
+     52
+    ],
+    "cell": [
+     400,
+     0,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 4,
+    "asset": "World/Objects/boulder",
+    "size": [
+     70,
+     53
+    ],
+    "cell": [
+     600,
+     0,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 5,
+    "asset": "World/Objects/capsule",
+    "size": [
+     44,
+     67
+    ],
+    "cell": [
+     800,
+     0,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 6,
+    "asset": "World/Objects/chair",
+    "size": [
+     30,
+     36
+    ],
+    "cell": [
+     1000,
+     0,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 7,
+    "asset": "World/Objects/chest",
+    "size": [
+     54,
+     42
+    ],
+    "cell": [
+     1200,
+     0,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 8,
+    "asset": "World/Objects/console",
+    "size": [
+     96,
+     54
+    ],
+    "cell": [
+     1400,
+     0,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 9,
+    "asset": "World/Objects/crate",
+    "size": [
+     48,
+     48
+    ],
+    "cell": [
+     0,
+     230,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 10,
+    "asset": "World/Objects/crate_a",
+    "size": [
+     93,
+     90
+    ],
+    "cell": [
+     200,
+     230,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 11,
+    "asset": "World/Objects/crate_b",
+    "size": [
+     96,
+     90
+    ],
+    "cell": [
+     400,
+     230,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 12,
+    "asset": "World/Objects/diner_table",
+    "size": [
+     60,
+     54
+    ],
+    "cell": [
+     600,
+     230,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 13,
+    "asset": "World/Objects/dish",
+    "size": [
+     50,
+     69
+    ],
+    "cell": [
+     800,
+     230,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 14,
+    "asset": "World/Objects/door_mat",
+    "size": [
+     48,
+     24
+    ],
+    "cell": [
+     1000,
+     230,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 15,
+    "asset": "World/Objects/drone",
+    "size": [
+     83,
+     48
+    ],
+    "cell": [
+     1200,
+     230,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 16,
+    "asset": "World/Objects/forage_empty",
+    "size": [
+     30,
+     18
+    ],
+    "cell": [
+     1400,
+     230,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 17,
+    "asset": "World/Objects/forage_fungus",
+    "size": [
+     48,
+     45
+    ],
+    "cell": [
+     0,
+     460,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 18,
+    "asset": "World/Objects/forage_ice",
+    "size": [
+     44,
+     50
+    ],
+    "cell": [
+     200,
+     460,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 19,
+    "asset": "World/Objects/forage_microbe",
+    "size": [
+     30,
+     29
+    ],
+    "cell": [
+     400,
+     460,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 20,
+    "asset": "World/Objects/forage_scrap",
+    "size": [
+     38,
+     25
+    ],
+    "cell": [
+     600,
+     460,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 21,
+    "asset": "World/Objects/generator",
+    "size": [
+     57,
+     49
+    ],
+    "cell": [
+     800,
+     460,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 22,
+    "asset": "World/Objects/jukebox",
+    "size": [
+     42,
+     66
+    ],
+    "cell": [
+     1000,
+     460,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 23,
+    "asset": "World/Objects/kitchen_counter",
+    "size": [
+     144,
+     66
+    ],
+    "cell": [
+     1200,
+     460,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 24,
+    "asset": "World/Objects/lab_bench",
+    "size": [
+     96,
+     54
+    ],
+    "cell": [
+     1400,
+     460,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 25,
+    "asset": "World/Objects/lab_device",
+    "size": [
+     52,
+     74
+    ],
+    "cell": [
+     0,
+     690,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 26,
+    "asset": "World/Objects/lamp",
+    "size": [
+     27,
+     119
+    ],
+    "cell": [
+     200,
+     690,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 27,
+    "asset": "World/Objects/lantern",
+    "size": [
+     21,
+     39
+    ],
+    "cell": [
+     400,
+     690,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 28,
+    "asset": "World/Objects/neon_sign",
+    "size": [
+     120,
+     42
+    ],
+    "cell": [
+     600,
+     690,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 29,
+    "asset": "World/Objects/plant",
+    "size": [
+     36,
+     54
+    ],
+    "cell": [
+     800,
+     690,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 30,
+    "asset": "World/Objects/plot_empty",
+    "size": [
+     100,
+     99
+    ],
+    "cell": [
+     1000,
+     690,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 31,
+    "asset": "World/Objects/robot_rover",
+    "size": [
+     97,
+     99
+    ],
+    "cell": [
+     1200,
+     690,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 32,
+    "asset": "World/Objects/rover",
+    "size": [
+     94,
+     78
+    ],
+    "cell": [
+     1400,
+     690,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 33,
+    "asset": "World/Objects/rug",
+    "size": [
+     96,
+     60
+    ],
+    "cell": [
+     0,
+     920,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 34,
+    "asset": "World/Objects/shelf",
+    "size": [
+     60,
+     60
+    ],
+    "cell": [
+     200,
+     920,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 35,
+    "asset": "World/Objects/sign",
+    "size": [
+     36,
+     55
+    ],
+    "cell": [
+     400,
+     920,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 36,
+    "asset": "World/Objects/solar",
+    "size": [
+     89,
+     58
+    ],
+    "cell": [
+     600,
+     920,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 37,
+    "asset": "World/Objects/specimen_tank",
+    "size": [
+     42,
+     78
+    ],
+    "cell": [
+     800,
+     920,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 38,
+    "asset": "World/Objects/sprinkler",
+    "size": [
+     28,
+     37
+    ],
+    "cell": [
+     1000,
+     920,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 39,
+    "asset": "World/Objects/stool",
+    "size": [
+     30,
+     30
+    ],
+    "cell": [
+     1200,
+     920,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 40,
+    "asset": "World/Objects/table_wood",
+    "size": [
+     72,
+     54
+    ],
+    "cell": [
+     1400,
+     920,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 41,
+    "asset": "World/Objects/talk_mark",
+    "size": [
+     24,
+     36
+    ],
+    "cell": [
+     0,
+     1150,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 42,
+    "asset": "World/Objects/tool_rack",
+    "size": [
+     72,
+     60
+    ],
+    "cell": [
+     200,
+     1150,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 43,
+    "asset": "World/Objects/water_tank",
+    "size": [
+     71,
+     88
+    ],
+    "cell": [
+     400,
+     1150,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 44,
+    "asset": "World/Objects/window",
+    "size": [
+     48,
+     42
+    ],
+    "cell": [
+     600,
+     1150,
+     200,
+     200
+    ]
+   },
+   {
+    "index": 45,
+    "asset": "World/Objects/workbench",
+    "size": [
+     96,
+     54
+    ],
+    "cell": [
+     800,
+     1150,
+     200,
+     200
+    ]
+   }
+  ]
+ },
+ {
+  "sheet": "sheet_11_world_buildings.png",
+  "cols": 4,
+  "rows": 5,
+  "cell": 360,
+  "label_h": 30,
+  "width": 1440,
+  "height": 1950,
+  "cells": [
+   {
+    "index": 1,
+    "asset": "World/Objects/airlock",
+    "size": [
+     205,
+     144
+    ],
+    "cell": [
+     0,
+     0,
+     360,
+     360
+    ]
+   },
+   {
+    "index": 2,
+    "asset": "World/Objects/bld_expand",
+    "size": [
+     154,
+     110
+    ],
+    "cell": [
+     360,
+     0,
+     360,
+     360
+    ]
+   },
+   {
+    "index": 3,
+    "asset": "World/Objects/bld_greenhouse",
+    "size": [
+     132,
+     110
+    ],
+    "cell": [
+     720,
+     0,
+     360,
+     360
+    ]
+   },
+   {
+    "index": 4,
+    "asset": "World/Objects/bld_icemaker",
+    "size": [
+     115,
+     109
+    ],
+    "cell": [
+     1080,
+     0,
+     360,
+     360
+    ]
+   },
+   {
+    "index": 5,
+    "asset": "World/Objects/bld_o2plant",
+    "size": [
+     121,
+     136
+    ],
+    "cell": [
+     0,
+     390,
+     360,
+     360
+    ]
+   },
+   {
+    "index": 6,
+    "asset": "World/Objects/bld_refinery",
+    "size": [
+     128,
+     126
+    ],
+    "cell": [
+     360,
+     390,
+     360,
+     360
+    ]
+   },
+   {
+    "index": 7,
+    "asset": "World/Objects/bld_tower",
+    "size": [
+     120,
+     209
+    ],
+    "cell": [
+     720,
+     390,
+     360,
+     360
+    ]
+   },
+   {
+    "index": 8,
+    "asset": "World/Objects/command",
+    "size": [
+     181,
+     156
+    ],
+    "cell": [
+     1080,
+     390,
+     360,
+     360
+    ]
+   },
+   {
+    "index": 9,
+    "asset": "World/Objects/diner",
+    "size": [
+     261,
+     179
+    ],
+    "cell": [
+     0,
+     780,
+     360,
+     360
+    ]
+   },
+   {
+    "index": 10,
+    "asset": "World/Objects/dome",
+    "size": [
+     126,
+     92
+    ],
+    "cell": [
+     360,
+     780,
+     360,
+     360
+    ]
+   },
+   {
+    "index": 11,
+    "asset": "World/Objects/greenhouse_a",
+    "size": [
+     429,
+     148
+    ],
+    "cell": [
+     720,
+     780,
+     360,
+     360
+    ]
+   },
+   {
+    "index": 12,
+    "asset": "World/Objects/greenhouse_b",
+    "size": [
+     448,
+     203
+    ],
+    "cell": [
+     1080,
+     780,
+     360,
+     360
+    ]
+   },
+   {
+    "index": 13,
+    "asset": "World/Objects/hab_domes",
+    "size": [
+     423,
+     117
+    ],
+    "cell": [
+     0,
+     1170,
+     360,
+     360
+    ]
+   },
+   {
+    "index": 14,
+    "asset": "World/Objects/home",
+    "size": [
+     576,
+     371
+    ],
+    "cell": [
+     360,
+     1170,
+     360,
+     360
+    ]
+   },
+   {
+    "index": 15,
+    "asset": "World/Objects/lab",
+    "size": [
+     165,
+     162
+    ],
+    "cell": [
+     720,
+     1170,
+     360,
+     360
+    ]
+   },
+   {
+    "index": 16,
+    "asset": "World/Objects/seed_stall",
+    "size": [
+     115,
+     99
+    ],
+    "cell": [
+     1080,
+     1170,
+     360,
+     360
+    ]
+   },
+   {
+    "index": 17,
+    "asset": "World/Objects/workshop",
+    "size": [
+     179,
+     133
+    ],
+    "cell": [
+     0,
+     1560,
+     360,
+     360
+    ]
+   }
+  ]
+ },
+ {
+  "single": "single_diner_bg.png",
+  "asset": "Art/diner_bg",
+  "size": [
+   640,
+   360
+  ]
+ },
+ {
+  "single": "single_sky_bg.png",
+  "asset": "Art/sky_bg",
+  "size": [
+   400,
+   200
+  ]
+ },
+ {
+  "single": "single_boss_a.png",
+  "asset": "Art/boss_a",
+  "size": [
+   192,
+   115
+  ]
+ },
+ {
+  "single": "single_boss_b.png",
+  "asset": "Art/boss_b",
+  "size": [
+   192,
+   108
+  ]
+ }
+]
