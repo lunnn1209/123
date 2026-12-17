@@ -117,28 +117,28 @@ namespace MarsDiner
         public static readonly RecipeDef[] Recipes =
         {
             new RecipeDef { Id = "mash", Name = "溫室馬鈴薯泥", Icon = "dish_mash", Needs = new Dictionary<string, int>(), Price = 10, Color = Hex("#f2e08c") },
-            new RecipeDef { Id = "bread", Name = "星麥麵包", Icon = "dish_bread", Needs = Need("wheat", 2), Price = 30, Color = Hex("#f2c97a") },
-            new RecipeDef { Id = "fries", Name = "火星薯條", Icon = "dish_fries", Needs = Need("potato", 2), Price = 35, Color = Hex("#ffd24a") },
-            new RecipeDef { Id = "ramen", Name = "冰晶拉麵", Icon = "dish_ramen", Needs = Need("ice", 2, "fungus", 1), Price = 45, Color = Hex("#99d9ff") },
-            new RecipeDef { Id = "grill", Name = "甲殼燒", Icon = "dish_grill", Needs = Need("meat", 1, "ice", 1), Price = 55, Color = Hex("#f28c4d"),
+            new RecipeDef { Id = "bread", Name = "星麥麵包", Icon = "dish_bread", Needs = Need("wheat", 2), Price = 15, Color = Hex("#f2c97a") },
+            new RecipeDef { Id = "fries", Name = "火星薯條", Icon = "dish_fries", Needs = Need("potato", 2), Price = 20, Color = Hex("#ffd24a") },
+            new RecipeDef { Id = "ramen", Name = "冰晶拉麵", Icon = "dish_ramen", Needs = Need("ice", 2, "fungus", 1), Price = 25, Color = Hex("#99d9ff") },
+            new RecipeDef { Id = "grill", Name = "甲殼燒", Icon = "dish_grill", Needs = Need("meat", 1, "ice", 1), Price = 30, Color = Hex("#f28c4d"),
                 Unlock = () => St("got_meat") >= 1, Hint = "取得甲殼肉" },
-            new RecipeDef { Id = "risotto", Name = "菇菇燉飯", Icon = "dish_risotto", Needs = Need("fungus", 2, "wheat", 1), Price = 65, Color = Hex("#e8c890"),
+            new RecipeDef { Id = "risotto", Name = "菇菇燉飯", Icon = "dish_risotto", Needs = Need("fungus", 2, "wheat", 1), Price = 35, Color = Hex("#e8c890"),
                 Unlock = () => Heart("chef") >= 2, Hint = "鍋巴好感 2" },
-            new RecipeDef { Id = "stew", Name = "番茄甲殼燉", Icon = "dish_stew", Needs = Need("tomato", 1, "meat", 1), Price = 75, Color = Hex("#ff6a4a"),
+            new RecipeDef { Id = "stew", Name = "番茄甲殼燉", Icon = "dish_stew", Needs = Need("tomato", 1, "meat", 1), Price = 40, Color = Hex("#ff6a4a"),
                 Unlock = () => Heart("farmer") >= 2, Hint = "小禾好感 2" },
-            new RecipeDef { Id = "soup", Name = "星光濃湯", Icon = "dish_soup", Needs = Need("microbe", 1, "fungus", 1, "meat", 1), Price = 110, Color = Hex("#73ffa6"),
+            new RecipeDef { Id = "soup", Name = "星光濃湯", Icon = "dish_soup", Needs = Need("microbe", 1, "fungus", 1, "meat", 1), Price = 55, Color = Hex("#73ffa6"),
                 Unlock = () => Has("greenhouse"), Hint = "蓋好溫室" },
-            new RecipeDef { Id = "parfait", Name = "霜晶草莓聖代", Icon = "dish_parfait", Needs = Need("strawberry", 1, "ice", 1), Price = 120, Color = Hex("#ff9ac0"),
+            new RecipeDef { Id = "parfait", Name = "霜晶草莓聖代", Icon = "dish_parfait", Needs = Need("strawberry", 1, "ice", 1), Price = 60, Color = Hex("#ff9ac0"),
                 Unlock = () => Has("icemaker"), Hint = "蓋好製冰廠" },
-            new RecipeDef { Id = "salad", Name = "微光沙拉", Icon = "dish_salad", Needs = Need("microbe", 1, "tomato", 1, "potato", 1), Price = 130, Color = Hex("#9dff7a"),
+            new RecipeDef { Id = "salad", Name = "微光沙拉", Icon = "dish_salad", Needs = Need("microbe", 1, "tomato", 1, "potato", 1), Price = 65, Color = Hex("#9dff7a"),
                 Unlock = () => Heart("scientist") >= 3, Hint = "艾克斯博士好感 3" },
-            new RecipeDef { Id = "flatbread", Name = "熔岩烤餅", Icon = "dish_flatbread", Needs = Need("pepper", 1, "wheat", 2), Price = 160, Color = Hex("#ff8a3a"),
+            new RecipeDef { Id = "flatbread", Name = "熔岩烤餅", Icon = "dish_flatbread", Needs = Need("pepper", 1, "wheat", 2), Price = 80, Color = Hex("#ff8a3a"),
                 Unlock = () => St("got_pepper") >= 1, Hint = "在熔岩層採到熔岩辣椒" },
-            new RecipeDef { Id = "duo", Name = "冰火雙拼", Icon = "dish_duo", Needs = Need("pepper", 1, "ice", 2, "meat", 1), Price = 210, Color = Hex("#8ad8ff"),
+            new RecipeDef { Id = "duo", Name = "冰火雙拼", Icon = "dish_duo", Needs = Need("pepper", 1, "ice", 2, "meat", 1), Price = 105, Color = Hex("#8ad8ff"),
                 Unlock = () => Has("refinery") && St("got_pepper") >= 1, Hint = "蓋好精煉廠＋採過熔岩辣椒" },
-            new RecipeDef { Id = "hotpot", Name = "極光火鍋", Icon = "dish_hotpot", Needs = Need("pearl", 1, "pepper", 1, "meat", 1, "fungus", 1), Price = 380, Color = Hex("#ff5a6a"),
+            new RecipeDef { Id = "hotpot", Name = "極光火鍋", Icon = "dish_hotpot", Needs = Need("pearl", 1, "pepper", 1, "meat", 1, "fungus", 1), Price = 190, Color = Hex("#ff5a6a"),
                 Unlock = () => St("got_pearl") >= 1, Hint = "在深淵層採到深淵珍珠" },
-            new RecipeDef { Id = "feast", Name = "深淵宴席", Icon = "dish_feast", Needs = Need("pearl", 2, "meat", 2, "strawberry", 1, "tomato", 1), Price = 550, Color = Hex("#c896ff"),
+            new RecipeDef { Id = "feast", Name = "深淵宴席", Icon = "dish_feast", Needs = Need("pearl", 2, "meat", 2, "strawberry", 1, "tomato", 1), Price = 275, Color = Hex("#c896ff"),
                 Unlock = () => Flag("boss_kills") >= 1, Hint = "打倒深淵的守護巨獸" },
         };
 
@@ -406,7 +406,7 @@ namespace MarsDiner
         }
 
         /// <summary>餐館星等 1~5：用聲望換算（門檻偏輕鬆）。</summary>
-        public static readonly int[] StarAt = { 0, 30, 80, 160, 300 };
+        public static readonly int[] StarAt = { 0, 60, 200, 450, 900 };
         public static int Stars { get { int n = 0; foreach (var t in StarAt) if (Reputation >= t) n++; return Mathf.Max(1, n); } }
         public static string StarText { get { return new string('★', Stars) + new string('☆', 5 - Stars); } }
         public static int NextStarAt { get { return Stars >= 5 ? -1 : StarAt[Stars]; } }

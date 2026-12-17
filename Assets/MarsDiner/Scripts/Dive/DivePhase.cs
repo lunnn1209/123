@@ -53,7 +53,7 @@ namespace MarsDiner
             new LayerDef { Name = "紅土層", Top = 0, Hazard = "", Warn = "鐵、銅礦很多，小心甲殼蟲。", Dark = GameState.Hex("#1c1418") },
             new LayerDef { Name = "冰窟層", Top = 30, Hazard = "寒氣・地滑", Warn = "地面很滑，寒氣會多耗氧氣（氧氣罐 Lv2 可抵抗）。", Dark = GameState.Hex("#122036") },
             new LayerDef { Name = "菌洞層", Top = 70, Hazard = "孢子", Warn = "孢子會讓動作變慢（太空衣 Lv2 可抵抗），甲殼蟲很多。", Dark = GameState.Hex("#10261a") },
-            new LayerDef { Name = "熔岩層", Top = 110, Hazard = "高溫", Warn = "高溫會快速消耗氧氣（太空衣 Lv3 可抵抗）。", Dark = GameState.Hex("#34140a") },
+            new LayerDef { Name = "熔岩層", Top = 110, Hazard = "高溫", Warn = "高溫會快速消耗氧氣（太空衣 Lv3 可抵抗）。偶爾有稀土。", Dark = GameState.Hex("#34140a") },
             new LayerDef { Name = "深淵層", Top = 140, Hazard = "高壓・巨獸", Warn = "高壓會快速消耗氧氣（太空衣 Lv4 可抵抗），守護巨獸在這裡。", Dark = GameState.Hex("#170f2a") },
         };
         public static int LayerAt(int meters)
@@ -248,7 +248,7 @@ namespace MarsDiner
                                     case 0: if (r < 0.045f) t = COPPER; else if (r < 0.14f) t = ORE; break;
                                     case 1: if (r < 0.03f) t = TITANIUM; else if (r < 0.08f) t = COPPER; else if (r < 0.12f) t = ORE; else if (r < 0.2f) t = ICE; break;
                                     case 2: if (r < 0.02f) t = GOLD; else if (r < 0.065f) t = TITANIUM; else if (r < 0.095f) t = ORE; break;
-                                    case 3: if (r < 0.045f) t = GOLD; else if (r < 0.07f) t = TITANIUM; break;
+                                    case 3: if (r < 0.012f) t = RARE; else if (r < 0.057f) t = GOLD; else if (r < 0.082f) t = TITANIUM; break;
                                     default: if (r < 0.03f) t = RARE; else if (r < 0.065f) t = GOLD; break;
                                 }
                             }
