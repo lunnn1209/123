@@ -620,6 +620,7 @@ namespace MarsDiner
             int depthCells = Mathf.FloorToInt(pPos.y + P_SIZE.y) - SURF;
             int depthM = Mathf.Max(0, depthCells) * METERS_PER_TILE;
             maxDepth = Mathf.Max(maxDepth, depthM);
+            UpdateTutorial(depthM);
             if (center.x > AIRLOCK_RIGHT + 2 || depthCells > 0) leftBase = true;
 
             float drain = 1f;
@@ -917,6 +918,7 @@ namespace MarsDiner
         void End(bool blackout)
         {
             ended = true;
+            if (tutPanel != null && GameState.Flag("tut_dive") >= 4) GameState.Flags["tut_dive"] = TUT_DONE; // 回到基地就算學會了
             laser.enabled = laserLight.enabled = false;
             var b = new Dictionary<string, int>(bag);
             if (blackout && !GameState.Grace)
@@ -1050,6 +1052,43 @@ namespace MarsDiner
             var h = Ui.Panel(canvas.transform, 0, "ui_panel", 12, 0);
             Ui.Place((RectTransform)h.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 12), new Vector2(100, 50));
             hintLabel = Ui.Label(h.transform, "", 24, null, false);
+
+            // 第一次探勘教學（v0.25）：畫面上方一步一步提示，做完就不再出現
+            if (!Demo && GameState.Flag("tut_dive") < TUT_DONE && GameState.Day <= 5)
+            {
+                var tp = Ui.Panel(canvas.transform, 0, "ui_header", 16, 0);
+                Ui.Place((RectTransform)tp.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -96), new Vector2(100, 56));
+                tutLabel = Ui.Label(tp.transform, "", 22, Ui.Yellow, false);
+                tutPanel = tp.gameObject;
+            }
+        }
+
+        // ---------------------------------------------------------------- 第一次探勘教學
+        const int TUT_DONE = 9;
+        Text tutLabel;
+        GameObject tutPanel;
+        float tutT;
+
+        void UpdateTutorial(int depthM)
+        {
+            if (tutPanel == null) return;
+            int st = GameState.Flag("tut_dive");
+            // 每一步完成的條件
+            if (st == 0 && leftBase) st = 1;
+            else if (st == 1 && depthM >= 6) st = 2;
+            else if (st == 2 && BagCount() > 0) { st = 3; tutT = 6f; }
+            else if (st == 3) { tutT -= Time.deltaTime; if (tutT <= 0) st = 4; }
+            GameState.Flags["tut_dive"] = st;
+            string[] text =
+            {
+                "教學 1/5｜往右走出氣閘　" + Ui.Key("D"),
+                "教學 2/5｜按住 " + Ui.Key("S") + " 往下挖，也可以用滑鼠左鍵瞄準",
+                "教學 3/5｜挖到礦石或撿到素材，會自動收進背包",
+                "教學 4/5｜注意左上角的氧氣！用完會被拖回去，東西掉一半",
+                "教學 5/5｜回到氣閘按 " + Ui.Key("E") + " 收工，或在任何地方按 " + Ui.Key("R") + " 用返回信標",
+            };
+            tutLabel.text = st < text.Length ? text[st] : "";
+            tutPanel.SetActive(st < text.Length);
         }
 
         void ShowMsg(string t, float dur)
