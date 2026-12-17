@@ -101,6 +101,35 @@ namespace MarsDiner
 
         byte[] grid;
         readonly Dictionary<int, float> mineProgress = new Dictionary<int, float>();
+
+        // ---- 挖礦進度條（v0.21）：雷射打著的方塊前面顯示一條進度
+        GameObject mineBar, mineBarFill;
+        float mineBarRatio = -1f; // 這一幀有在挖才 >= 0
+        Vector2Int mineBarCell;
+        const float BAR_W = 0.84f, BAR_H = 0.13f;
+
+        void BuildMineBar()
+        {
+            mineBar = Art.Box(world, Vector3.zero, new Vector3(BAR_W + 0.06f, BAR_H + 0.06f, 0.02f), Art.Solid(new Color(0.05f, 0.05f, 0.08f), 0f), "mine_bar");
+            mineBarFill = Art.Box(mineBar.transform, Vector3.zero, Vector3.one, Art.Glow(null, GameState.Hex("#8cff7a"), 2.2f, false), "mine_bar_fill");
+            mineBar.SetActive(false);
+        }
+
+        void UpdateMineBar()
+        {
+            if (mineBar == null) return;
+            bool show = mineBarRatio >= 0f;
+            if (mineBar.activeSelf != show) mineBar.SetActive(show);
+            if (!show) return;
+            // 方塊前面、靠下方的位置
+            mineBar.transform.localPosition = new Vector3(mineBarCell.x + 0.5f, -mineBarCell.y - 0.82f, TerrainChunk.FRONT - 0.06f);
+            float r = Mathf.Clamp01(mineBarRatio);
+            // 子物件的縮放是相對於底框（底框本身有縮放），換算回單位
+            var ps = new Vector3(BAR_W + 0.06f, BAR_H + 0.06f, 0.02f);
+            mineBarFill.transform.localScale = new Vector3(BAR_W * r / ps.x, BAR_H / ps.y, 1.2f);
+            mineBarFill.transform.localPosition = new Vector3((-BAR_W / 2 + BAR_W * r / 2) / ps.x, 0, -0.6f);
+            mineBarRatio = -1f; // 下一幀沒在挖就藏起來
+        }
         readonly List<Pickup> pickups = new List<Pickup>();
         readonly List<Crawler> crawlers = new List<Crawler>();
         readonly List<FloatText> floats = new List<FloatText>();
@@ -156,6 +185,7 @@ namespace MarsDiner
             flame.transform.localPosition = new Vector3(0, -0.35f, 0.01f);
             jetFlame.SetActive(false);
 
+            BuildMineBar();
             var lgo = new GameObject("laser");
             lgo.transform.SetParent(world, false);
             laser = lgo.AddComponent<LineRenderer>();
@@ -580,6 +610,7 @@ namespace MarsDiner
             time += dt;
             UpdatePlayer(dt);
             UpdateLaser(dt);
+            UpdateMineBar();
             UpdateCrawlers(dt);
             CollectPickups();
             foreach (var c in dirty) c.Rebuild();
@@ -740,7 +771,10 @@ namespace MarsDiner
                 prog += power * dt;
                 // 越深的地層越硬（v0.20）：升級雷射後也不會一路秒穿到底
                 int L = LayerAt((hitCell.y - SURF) * METERS_PER_TILE);
-                if (prog >= HARDNESS[t] * LAYER_HARD[L])
+                float hardNeed = HARDNESS[t] * LAYER_HARD[L];
+                mineBarCell = hitCell;
+                mineBarRatio = prog / hardNeed;
+                if (prog >= hardNeed)
                 {
                     grid[i] = EMPTY;
                     mineProgress.Remove(i);
