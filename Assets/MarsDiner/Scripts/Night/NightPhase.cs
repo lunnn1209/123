@@ -47,6 +47,8 @@ namespace MarsDiner
         };
 
         enum State { Walking, Waiting, Eating, Leaving }
+        int spawnCount;
+        bool criticBooked;
 
         class Customer
         {
@@ -504,6 +506,9 @@ namespace MarsDiner
             var tp = TYPES[UnityEngine.Random.Range(0, TYPES.Length)];
             bool special = GameState.Stars >= 3 && UnityEngine.Random.value < 0.15f && !customers.Any(x => x.Type.Special != null && x.State != State.Leaving);
             if (special) tp = SPECIALS[UnityEngine.Random.Range(0, SPECIALS.Length)];
+            // 「評論家訂位」事件：第 3 位客人一定是美食評論家（不管幾星）
+            spawnCount++;
+            if (DailyEvents.CriticTonight && !criticBooked && spawnCount >= 3) { tp = SPECIALS[0]; criticBooked = true; }
             seatTaken[seat] = true;
             var c = new Customer
             {

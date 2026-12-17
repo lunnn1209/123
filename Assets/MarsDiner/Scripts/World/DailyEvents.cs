@@ -40,6 +40,19 @@ namespace MarsDiner
                 Desc = "太陽閃焰干擾了電網，整個殖民地暗暗的。\n種子攤今天停電休息。" },
             new EventDef { Id = "fertilizer", Name = "小禾的肥料實驗", Weight = 9,
                 Desc = "溫室農夫小禾調了一批新肥料，偷偷灑在你的田裡。\n今晚有澆水的作物會多長一天！" },
+            // ---- v0.31 新增：影響地底探勘與晚上餐館的事件
+            new EventDef { Id = "ore_tremor", Name = "地底震動", Weight = 9,
+                Desc = "半夜一陣小地震，地底的岩層裂開了。\n今天地底的礦脈特別多（約 1.6 倍）。" },
+            new EventDef { Id = "bug_migration", Name = "甲殼蟲大遷徙", Weight = 7,
+                Desc = "地底的火星甲殼蟲正在搬家，數量多了一倍！\n小心被咬，不過打倒牠們會掉 2 塊甲殼肉。" },
+            new EventDef { Id = "oxygen_boost", Name = "氧氣工廠滿載", Weight = 8,
+                Desc = "氧氣工廠昨晚超額生產，多的氧氣全灌進你的氧氣罐。\n今天下潛的氧氣上限 +25%。" },
+            new EventDef { Id = "critic_booking", Name = "評論家訂位", Weight = 6,
+                Desc = "有位美食評論家打電話來訂位，今晚一定會來餐館！\n好好招待他，聲望會大漲。" },
+            new EventDef { Id = "aurora_night", Name = "火星極光", Weight = 7,
+                Desc = "氣象站預報今晚會有罕見的藍色極光，大家都想邊看極光邊吃飯。\n今晚菜價 ×1.2。" },
+            new EventDef { Id = "neighbor_gift", Name = "鄰居送菜", Weight = 8,
+                Desc = "早上開門，門口放著一籃食材和一張紙條：「謝謝你的餐館！」\n籃子裡的食材已經放進冷藏庫了。" },
         };
 
         /// <summary>某一天的事件 id（沒有事件回傳 null）。</summary>
@@ -91,6 +104,21 @@ namespace MarsDiner
             GameState.Flags["event_rolled"] = GameState.Day;
             GameState.Flags["event_day"] = index >= 0 ? GameState.Day : 0;
             GameState.Flags["event_id"] = index + 1;
+            GiveNeighborGift();
+        }
+
+        /// <summary>鄰居送菜：當天第一次觸發時，把 3 種食材各 2 份放進冷藏庫。</summary>
+        static void GiveNeighborGift()
+        {
+            if (!Is("neighbor_gift") || GameState.Flag("evt_basket_day") == GameState.Day) return;
+            GameState.Flags["evt_basket_day"] = GameState.Day;
+            string[] pool = { "potato", "wheat", "tomato", "strawberry", "fungus", "ice" };
+            var rng = new System.Random(GameState.Day * 977 + 3);
+            for (int k = 0; k < 3; k++)
+            {
+                var id = pool[rng.Next(pool.Length)];
+                GameState.Storage[id] = (GameState.Storage.ContainsKey(id) ? GameState.Storage[id] : 0) + 2;
+            }
         }
 
         // ---- 事件效果（其他系統查詢用）
@@ -101,6 +129,12 @@ namespace MarsDiner
         public static int ForageBonus { get { return Is("dust_storm") ? 1 : 0; } }
         public static float WalkMult { get { return Is("dust_storm") ? 0.6f : 1f; } }
         public static bool ShopClosed { get { return Is("power_outage"); } }
+        public static float OreMult { get { return Is("ore_tremor") ? 1.6f : 1f; } }
+        public static float CrawlerMult { get { return Is("bug_migration") ? 2f : 1f; } }
+        public static int MeatBonus { get { return Is("bug_migration") ? 1 : 0; } }
+        public static float OxygenMult { get { return Is("oxygen_boost") ? 1.25f : 1f; } }
+        public static float NightPriceMult { get { return Is("aurora_night") ? 1.2f : 1f; } }
+        public static bool CriticTonight { get { return Is("critic_booking"); } }
 
         /// <summary>過夜時呼叫：肥料實驗讓有澆水的作物多長一天。</summary>
         public static bool FertilizerLastNight { get { return IdOn(GameState.Day - 1) == "fertilizer"; } }

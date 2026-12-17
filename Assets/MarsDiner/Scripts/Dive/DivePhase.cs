@@ -161,6 +161,8 @@ namespace MarsDiner
 
         /// <summary>目前的下潛場景（除錯用）。</summary>
         public static DivePhase Current;
+        /// <summary>今天的氧氣上限（含隨機事件加成）。</summary>
+        static float MaxOxy { get { return GameState.MaxOxygen * DailyEvents.OxygenMult; } }
         void OnDestroy() { if (Current == this) Current = null; }
 
         /// <summary>除錯：瞬移到守護巨獸左邊，清出一塊空地並補滿氧氣。</summary>
@@ -181,7 +183,7 @@ namespace MarsDiner
                 }
             pPos = new Vector2(bx - 3.6f, by - P_SIZE.y - 0.01f);
             pVel = Vector2.zero;
-            oxygen = GameState.MaxOxygen;
+            oxygen = MaxOxy;
             invuln = 2f;
             leftBase = true;
             SnapCamera();
@@ -202,7 +204,7 @@ namespace MarsDiner
             BuildHabitat();
             BuildColony();
 
-            oxygen = GameState.MaxOxygen;
+            oxygen = MaxOxy;
             pPos = new Vector2(4f, SURF - P_SIZE.y - 0.01f);
             player = Art.SpriteQuad("astro_idle", world);
             headlamp = Art.PointLight(player.transform, new Vector3(0, 0.9f, -0.6f), GameState.Hex("#ffe9c8"), 7f, 0f, false);
@@ -300,7 +302,7 @@ namespace MarsDiner
                         else
                         {
                             t = Rand() < 0.1f + d * 0.75f ? ROCK : SOIL;
-                            float r = Rand();
+                            float r = Rand() / DailyEvents.OreMult; // 「地底震動」事件：礦脈變多
                             int L = LayerAt((y - SURF) * METERS_PER_TILE);
                             // 地層交界：一層很硬的岩盤帶（2 格厚），要多花點時間才挖得過去
                             int m = (y - SURF) * METERS_PER_TILE;
@@ -339,7 +341,7 @@ namespace MarsDiner
                     else if (L >= 1 && r < (L == 2 ? 0.16f : 0.08f)) AddPickup(x, y, "fungus");
                 }
 
-            int count = Mathf.Min(5 + GameState.Day, 18), tries = 0;
+            int count = Mathf.RoundToInt(Mathf.Min(5 + GameState.Day, 18) * DailyEvents.CrawlerMult), tries = 0;
             while (crawlers.Count < count && tries++ < 5000)
             {
                 // 冰窟層以下才有，菌洞層最多（擲兩次取較靠近菌洞的）
@@ -789,6 +791,7 @@ namespace MarsDiner
                     Destroy(hitCr.Sq.gameObject);
                     Float(hitCr.Pos, hitCr.Boss ? "擊倒守護巨獸！" : "擊倒甲殼蟲", GameState.Hex("#ffcc80"));
                     Give("meat", hitCr.Pos);
+                    for (int b = 0; b < DailyEvents.MeatBonus; b++) Give("meat", hitCr.Pos);
                     if (hitCr.Boss)
                     {
                         Give("meat", hitCr.Pos); Give("meat", hitCr.Pos);
@@ -1143,7 +1146,7 @@ namespace MarsDiner
 
         void UpdateHud(int depthM, float depthRatio)
         {
-            float mx = GameState.MaxOxygen;
+            float mx = MaxOxy;
             oxyFill.fillAmount = oxygen / mx;
             oxyLabel.text = "氧氣 " + Ui.Y(Mathf.CeilToInt(oxygen) + "") + " / " + (int)mx + " 秒";
             bool low = oxygen < mx * 0.25f;

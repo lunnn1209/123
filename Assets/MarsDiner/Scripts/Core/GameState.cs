@@ -493,7 +493,7 @@ namespace MarsDiner
         public static int Tables { get { return 3 + (Has("expand") ? 1 : 0) + (OwnsDecor("tables") ? 1 : 0); } }
         public static int Seats { get { return Tables * 2; } }
         public static float TipMult { get { return (Has("expand") ? 1.25f : 1f) * (1f + 0.1f * (Stars - 1)) * (1f + 0.06f * DecorCount) * DailyEvents.TipMult; } }
-        public static float PriceMult { get { return 1f + 0.05f * (Stars - 1); } }
+        public static float PriceMult { get { return (1f + 0.05f * (Stars - 1)) * DailyEvents.NightPriceMult; } }
         public static float PatienceMult { get { return 1f + 0.08f * DecorCount; } }
         public static float SpawnMult { get { return (Has("tower") ? 0.75f : 1f) * (1f - 0.07f * (Stars - 1)) * DailyEvents.SpawnMult; } }
 
