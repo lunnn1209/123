@@ -127,6 +127,28 @@ namespace MarsDiner
                 }
             }
 
+            // 火把（消耗品，v0.33）
+            {
+                var row = Ui.Row(left.transform, 8);
+                var l = Ui.Label(row.transform, "火把 10 支　" + Ui.Y("$" + GameState.TorchPrice) + "　持有 " + Ui.Y(GameState.Torches + "") +
+                                 "\n<size=12>地底很暗：滑鼠右鍵插火把照亮周圍，再按一次收回</size>", 18);
+                Ui.Size(l, -1, -1, 1);
+                foreach (var n in new[] { 1, 5 })
+                {
+                    int k = n;
+                    var b = Ui.Button(row.transform, k == 1 ? "買 10" : "買 50", () =>
+                    {
+                        if (GameState.Money < GameState.TorchPrice * k) return;
+                        GameState.Money -= GameState.TorchPrice * k;
+                        GameState.Torches += 10 * k;
+                        Build();
+                        Toast("買了火把 ×" + (10 * k));
+                    }, 16);
+                    Ui.SetInteractable(b, GameState.Money >= GameState.TorchPrice * k);
+                    Ui.Size(b, 70, 36);
+                }
+            }
+
             Ui.Label(left.transform, Ui.C("■ 礦物倉庫") + "<size=12>　蓋建築要用，用不到的可以賣" + (GameState.Has("refinery") ? "（精煉廠：售價 ×1.5）" : "") + "</size>", 18);
             foreach (var mid in GameState.MineralIds)
             {

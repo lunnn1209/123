@@ -17,7 +17,7 @@ namespace MarsDiner
 #endif
     public class DivePhase : MonoBehaviour
     {
-        public const int COLS = 64;
+        public const int COLS = 120; // v0.33 加寬（原本 64）
         public const int ROWS = 90;
         public const int SURF = 6;
         public const int METERS_PER_TILE = 2;
@@ -90,6 +90,7 @@ namespace MarsDiner
             public string Type;
             public SpriteQuad Sq;
             public Light Light;
+            public GameObject Obj; // 補給箱用 3D 方塊
         }
 
         class FloatText
@@ -161,6 +162,7 @@ namespace MarsDiner
 
         /// <summary>目前的下潛場景（除錯用）。</summary>
         public static DivePhase Current;
+        Vector2 laserEnd = new Vector2(-999, -999);
         /// <summary>今天的氧氣上限（含隨機事件加成）。</summary>
         static float MaxOxy { get { return GameState.MaxOxygen * DailyEvents.OxygenMult; } }
         void OnDestroy()
@@ -196,6 +198,8 @@ namespace MarsDiner
         void Start()
         {
             Current = this;
+            // 舊存檔沒有火把：第一次下潛送 20 支
+            if (GameState.Flag("torch_init") == 0) { GameState.Flags["torch_init"] = 1; GameState.Torches += 20; }
             cam = GameManager.I.Cam;
             rng = new System.Random(GameState.Day * 7919 + 17);
             world = new GameObject("World").transform;
@@ -288,6 +292,9 @@ namespace MarsDiner
 
         float Rand() { return (float)rng.NextDouble(); }
 
+        /// <summary>地圖比原本寬幾倍（生成數量跟著放大）。</summary>
+        const float WIDTH_K = COLS / 64f;
+
         // 每層洞穴雜訊的頻率（x, y）與門檻（越低洞越多）
         static readonly Vector2[] CAVE_FREQ = { new Vector2(0.12f, 0.15f), new Vector2(0.06f, 0.19f), new Vector2(0.09f, 0.09f), new Vector2(0.17f, 0.055f), new Vector2(0.065f, 0.07f) };
         static readonly float[] CAVE_THRESH = { 0.36f, 0.32f, 0.28f, 0.33f, 0.22f };
@@ -314,7 +321,7 @@ namespace MarsDiner
                 int top = RowOfMeters(LAYERS[L].Top) + 2;
                 int bot = L + 1 < LAYERS.Length ? RowOfMeters(LAYERS[L + 1].Top) - 1 : ROWS - 3;
                 if (bot <= top) continue;
-                int worms = 1 + rng.Next(3);
+                int worms = 2 + rng.Next(3);
                 for (int w = 0; w < worms; w++)
                 {
                     float x = rng.Next(4, COLS - 4), y = rng.Next(top, bot);
@@ -338,7 +345,7 @@ namespace MarsDiner
             }
 
             // 2) 大洞室：菌洞層、深淵層比較多
-            int rooms = 4 + rng.Next(4);
+            int rooms = 8 + rng.Next(6);
             for (int k = 0; k < rooms; k++)
             {
                 int cy = rng.Next(SURF + 10, ROWS - 4), cx = rng.Next(6, COLS - 6);
@@ -363,7 +370,7 @@ namespace MarsDiner
             }
 
             // 3) 豎井：熔岩層的直立裂谷，紅土層偶爾一條往下的捷徑
-            int shafts = 1 + rng.Next(3);
+            int shafts = 2 + rng.Next(4);
             for (int k = 0; k < shafts; k++)
             {
                 int L = rng.Next(2) == 0 ? 3 : 0;
@@ -392,7 +399,7 @@ namespace MarsDiner
         /// <summary>成串礦脈（v0.32）：從一格往外長 3～8 格同種礦，看到一塊礦常常旁邊還有。</summary>
         void AddVeins()
         {
-            int veins = Mathf.RoundToInt((14 + rng.Next(6)) * DailyEvents.OreMult);
+            int veins = Mathf.RoundToInt((14 + rng.Next(6)) * WIDTH_K * DailyEvents.OreMult);
             for (int v = 0; v < veins; v++)
             {
                 int x = rng.Next(2, COLS - 2), y = rng.Next(SURF + 5, ROWS - 2);
@@ -474,7 +481,7 @@ namespace MarsDiner
                     else if (L >= 1 && r < (L == 2 ? 0.16f : 0.08f)) AddPickup(x, y, "fungus");
                 }
 
-            int count = Mathf.RoundToInt(Mathf.Min(5 + GameState.Day, 18) * DailyEvents.CrawlerMult), tries = 0;
+            int count = Mathf.RoundToInt(Mathf.Min(5 + GameState.Day, 18) * WIDTH_K * DailyEvents.CrawlerMult), tries = 0;
             while (crawlers.Count < count && tries++ < 5000)
             {
                 // 冰窟層以下才有，菌洞層最多（擲兩次取較靠近菌洞的）
@@ -501,6 +508,19 @@ namespace MarsDiner
                     break;
                 }
             }
+
+            // 遺落的補給箱（v0.33）：藏在洞穴地上，碰到就打開
+            int crates = 5 + rng.Next(4), ctries = 0;
+            while (crates > 0 && ctries++ < 4000)
+            {
+                int x = rng.Next(3, COLS - 3), y = rng.Next(SURF + 10, ROWS - 2);
+                if (Cell(x, y) != EMPTY || !Solid(x, y + 1) || Cell(x, y - 1) != EMPTY) continue;
+                bool taken = false;
+                foreach (var p in pickups) if (p.Cell.x == x && p.Cell.y == y) { taken = true; break; }
+                if (taken) continue;
+                AddCrate(x, y);
+                crates--;
+            }
         }
 
         /// <summary>地層氣氛裝飾（冰柱、孢子、熔岩池、晶簇）；依附的方塊被挖掉時一起消失。</summary>
@@ -522,7 +542,11 @@ namespace MarsDiner
             if (!decor.TryGetValue(key, out list)) decor[key] = list = new List<GameObject>();
             list.Add(sq.gameObject);
             if (tex == "deco_spore") spores.Add(sq.transform);
+            if (glow) glowSources.Add(new GlowSource { Cell = new Vector2Int(x, y), Obj = sq.gameObject, Power = tex == "deco_lava" ? 0.8f : tex == "deco_crystal" ? 0.6f : 0.4f });
         }
+
+        class GlowSource { public Vector2Int Cell; public GameObject Obj; public float Power; }
+        readonly List<GlowSource> glowSources = new List<GlowSource>();
 
         void RemoveDecor(int x, int y)
         {
@@ -560,6 +584,49 @@ namespace MarsDiner
             pickups.Add(p);
         }
 
+        void AddCrate(int x, int y)
+        {
+            var p = new Pickup { Cell = new Vector2Int(x, y), Type = "crate" };
+            var root = new GameObject("crate");
+            root.transform.SetParent(world, false);
+            root.transform.localPosition = new Vector3(x + 0.5f, -(y + 1), ZC + 0.3f);
+            Art.Box(root.transform, new Vector3(0, 0.3f, 0), new Vector3(0.8f, 0.6f, 0.6f), Art.Solid(GameState.Hex("#6b7b8c"), 0.4f, 0.5f), "crate_body");
+            Art.Box(root.transform, new Vector3(0, 0.3f, -0.31f), new Vector3(0.82f, 0.12f, 0.02f), Art.Glow(null, GameState.Hex("#ffcc4a"), 2.2f, false), "crate_stripe");
+            p.Obj = root;
+            pickups.Add(p);
+        }
+
+        /// <summary>打開補給箱：隨機給錢、火把、返回信標或礦物。</summary>
+        void OpenCrate(Vector2 at)
+        {
+            int roll = rng.Next(100);
+            if (roll < 35)
+            {
+                int m = 20 + rng.Next(5) * 10;
+                GameState.Money += m;
+                Float(at, "補給箱：+$" + m, Ui.Yellow);
+            }
+            else if (roll < 65)
+            {
+                int t = 5 + rng.Next(6);
+                GameState.Torches += t;
+                Float(at, "補給箱：火把 +" + t, GameState.Hex("#ffb35a"));
+            }
+            else if (roll < 80)
+            {
+                GameState.Beacons += 1;
+                Float(at, "補給箱：返回信標 +1", Ui.Cyan);
+            }
+            else
+            {
+                string[] ores = { "iron", "copper", "titanium", "gold" };
+                var id = ores[rng.Next(ores.Length)];
+                GameState.Minerals[id] += 2;
+                Float(at, "補給箱：" + GameState.ItemName(id) + " ×2（已送回倉庫）", GameState.Item(id).Color);
+            }
+            shake = Mathf.Max(shake, 0.15f);
+        }
+
         void BuildChunks()
         {
             int nx = Mathf.CeilToInt(COLS / (float)TerrainChunk.SIZE), ny = Mathf.CeilToInt(ROWS / (float)TerrainChunk.SIZE);
@@ -592,10 +659,10 @@ namespace MarsDiner
         {
             var bg = new GameObject("backdrop").transform;
             bg.SetParent(world, false);
-            Layer(bg, "sky_bg", 60f, 220f, 110f, -SURF - 30f, false);
-            Layer(bg, "mesa_0", 45f, 180f, 90f, -SURF - 24f, true);
-            Layer(bg, "mesa_1", 30f, 140f, 70f, -SURF - 16f, true);
-            Layer(bg, "mesa_2", 16f, 110f, 55f, -SURF - 9f, true);
+            Layer(bg, "sky_bg", 60f + (COLS - 64), 220f, 110f, -SURF - 30f, false);
+            Layer(bg, "mesa_0", 45f + (COLS - 64), 180f, 90f, -SURF - 24f, true);
+            Layer(bg, "mesa_1", 30f + (COLS - 64), 140f, 70f, -SURF - 16f, true);
+            Layer(bg, "mesa_2", 16f + (COLS - 64), 110f, 55f, -SURF - 9f, true);
         }
 
         void Layer(Transform parent, string tex, float z, float w, float h, float bottom, bool cutout)
@@ -814,10 +881,18 @@ namespace MarsDiner
                 ShowMsg("沒有返回信標了。到補給站買（$" + GameState.BeaconPrice + "／個）。", 2f);
             }
 
+            UpdateTorchInput();
+            if (!torchTip && depthCells >= 4 && torches.Count == 0)
+            {
+                torchTip = true;
+                ShowMsg("好暗！用" + Ui.Key("滑鼠右鍵") + "（或 " + Ui.Key("F") + "）插火把照亮洞穴。火把可以在補給站買。", 4.5f);
+            }
+
             // 越深越暗、頭燈越亮
             float dk = Mathf.Clamp01(depthCells / 18f);
-            GameManager.I.SetAmbient(Color.Lerp(GameState.Hex("#8a6a5e"), LAYERS[Mathf.Max(layer, 0)].Dark, dk));
-            headlamp.intensity = Mathf.Lerp(0.3f, 3.2f, dk);
+            // 黑暗改由光照圖處理；環境光只稍微偏向該層色調，火把照到的地方才看得清楚
+            GameManager.I.SetAmbient(Color.Lerp(GameState.Hex("#8a6a5e"), Color.Lerp(LAYERS[Mathf.Max(layer, 0)].Dark, GameState.Hex("#a89aa0"), 0.55f), dk));
+            headlamp.intensity = 0f; // v0.33：主角沒有光源，要靠火把
             invuln -= dt;
 
             UpdateVisuals();
@@ -885,6 +960,7 @@ namespace MarsDiner
             bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
             lasering = Keys.MouseHeld && !overUi;
             laser.enabled = laserLight.enabled = lasering;
+            laserEnd = new Vector2(-999, -999);
             if (!lasering) return;
             var target = MouseGrid();
             facing = target.x >= pPos.x + P_SIZE.x / 2 ? 1 : -1;
@@ -910,6 +986,7 @@ namespace MarsDiner
                 d += 0.125f;
             }
             var end = origin + dv * d;
+            laserEnd = end;
             laser.SetPosition(0, new Vector3(origin.x, -origin.y, ZC - 0.05f));
             laser.SetPosition(1, new Vector3(end.x, -end.y, ZC - 0.05f));
             laserLight.transform.localPosition = new Vector3(end.x, -end.y, ZC - 0.4f);
@@ -1012,6 +1089,14 @@ namespace MarsDiner
             {
                 var pk = pickups[i];
                 var r = new Rect(pk.Cell.x + 0.2f, pk.Cell.y + 0.25f, 0.6f, 0.75f);
+                if (pk.Type == "crate")
+                {
+                    if (!pr.Overlaps(r)) continue;
+                    OpenCrate(r.position);
+                    Destroy(pk.Obj);
+                    pickups.RemoveAt(i);
+                    continue;
+                }
                 if (pr.Overlaps(r) && Give(pk.Type, r.position))
                 {
                     Destroy(pk.Sq.gameObject);
@@ -1179,93 +1264,187 @@ namespace MarsDiner
 
         // ================================================================ HUD
 
-        // ================================================================ 黑暗（v0.32）
-        // 地底只有主角的頭燈照得到：畫面蓋一層黑幕，主角周圍挖一個柔邊的圓洞。
-        // 太空衣每升一級，頭燈範圍大一點。
-
-        const float LIGHT_INNER = 2.4f, LIGHT_OUTER = 5.0f;
-        float LightRadius { get { return LIGHT_OUTER + 0.2f * GameState.Lv("suit"); } }
+        // ================================================================ 黑暗與火把（v0.33，像泰拉瑞亞）
+        // 地底本身全黑，主角沒有光源。光來自：地表的日光（從洞口往下照）、自己插的火把、
+        // 熔岩池／晶簇／孢子／發光微生物、雷射打到的地方。用格子光照圖算亮度，
+        // 再用一張貼在地形前面的半透明黑圖蓋住暗的地方（雙線性過濾，邊緣柔和）。
 
         /// <summary>除錯：關掉黑幕看整個地形（只在這次下潛有效）。</summary>
         public static bool DebugNoDark;
-        CanvasGroup darkGroup;
-        RectTransform darkHole;
-        readonly RectTransform[] darkEdges = new RectTransform[4];
+
+        const int DARK_PAD = 4;              // 地圖左右多蓋幾格
+        const float DECAY_AIR = 0.075f;      // 光經過空氣每格衰減（火把約照 12 格）
+        const float DECAY_SOLID = 0.22f;     // 光照進方塊每格衰減（看得到洞壁 2～3 格）
+        const float TORCH_REACH = 5.5f;      // 插火把的最遠距離（格）
+
+        float[] light;
+        Color32[] darkPx;
         Texture2D darkTex;
+        GameObject darkRoot;
+        readonly Dictionary<int, GameObject> torches = new Dictionary<int, GameObject>();
+        bool torchTip;
 
         void BuildDarkness()
         {
-            DebugNoDark = false; // 除錯開關只在這次下潛有效
-            var go = new GameObject("Darkness", typeof(RectTransform));
-            go.transform.SetParent(transform, false);
-            var cv = go.AddComponent<Canvas>();
-            cv.renderMode = RenderMode.ScreenSpaceOverlay;
-            cv.sortingOrder = 5; // 在 HUD（10）底下
-            darkGroup = go.AddComponent<CanvasGroup>();
-            darkGroup.blocksRaycasts = false;
-            darkGroup.interactable = false;
-            darkGroup.alpha = 0f;
-
-            const int N = 128;
-            darkTex = new Texture2D(N, N, TextureFormat.RGBA32, false);
+            DebugNoDark = false;
+            light = new float[COLS * ROWS];
+            int W = COLS + DARK_PAD * 2;
+            darkPx = new Color32[W * ROWS];
+            darkTex = new Texture2D(W, ROWS, TextureFormat.RGBA32, false);
             darkTex.wrapMode = TextureWrapMode.Clamp;
-            var px = new Color32[N * N];
-            float inner = LIGHT_INNER / LIGHT_OUTER;
-            for (int y = 0; y < N; y++)
-                for (int x = 0; x < N; x++)
-                {
-                    float dx = (x + 0.5f) / N * 2f - 1f, dy = (y + 0.5f) / N * 2f - 1f;
-                    float a = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(inner, 1f, Mathf.Sqrt(dx * dx + dy * dy)));
-                    px[y * N + x] = new Color32(2, 1, 4, (byte)Mathf.RoundToInt(a * 255f));
-                }
-            darkTex.SetPixels32(px);
-            darkTex.Apply();
+            darkTex.filterMode = FilterMode.Bilinear;
 
-            var hole = new GameObject("hole", typeof(RectTransform));
-            hole.transform.SetParent(go.transform, false);
-            var ri = hole.AddComponent<RawImage>();
+            darkRoot = new GameObject("Darkness", typeof(RectTransform));
+            darkRoot.transform.SetParent(world, false);
+            var cv = darkRoot.AddComponent<Canvas>();
+            cv.renderMode = RenderMode.WorldSpace;
+            cv.worldCamera = cam;
+            var rt = (RectTransform)darkRoot.transform;
+            rt.pivot = Vector2.zero;
+            rt.sizeDelta = new Vector2(W, ROWS);
+            rt.localScale = Vector3.one;
+            rt.localPosition = new Vector3(-DARK_PAD, -ROWS, TerrainChunk.FRONT - 0.08f);
+            var img = new GameObject("dark", typeof(RectTransform));
+            img.transform.SetParent(darkRoot.transform, false);
+            var ri = img.AddComponent<RawImage>();
             ri.texture = darkTex;
             ri.raycastTarget = false;
-            darkHole = ri.rectTransform;
-            darkHole.anchorMin = darkHole.anchorMax = Vector2.zero;
-            darkHole.pivot = new Vector2(0.5f, 0.5f);
-            for (int i = 0; i < 4; i++)
-            {
-                var e = new GameObject("edge" + i, typeof(RectTransform));
-                e.transform.SetParent(go.transform, false);
-                var img = e.AddComponent<Image>();
-                img.color = new Color32(2, 1, 4, 255);
-                img.raycastTarget = false;
-                darkEdges[i] = img.rectTransform;
-                darkEdges[i].anchorMin = darkEdges[i].anchorMax = Vector2.zero;
-                darkEdges[i].pivot = Vector2.zero;
-            }
+            Ui.Stretch(ri.rectTransform);
         }
 
-        static void SetPx(RectTransform rt, float x0, float y0, float x1, float y1)
+        int Idx(int x, int y) { return y * COLS + x; }
+
+        void AddLight(int x, int y, float v)
         {
-            rt.anchoredPosition = new Vector2(x0, y0);
-            rt.sizeDelta = new Vector2(Mathf.Max(0f, x1 - x0), Mathf.Max(0f, y1 - y0));
+            if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return;
+            int i = Idx(x, y);
+            if (v > light[i]) light[i] = v;
+        }
+
+        void Relax(int i, int j, float mult)
+        {
+            float c = (grid[i] == EMPTY ? DECAY_AIR : DECAY_SOLID) * mult;
+            float v = light[j] - c;
+            if (v > light[i]) light[i] = v;
+        }
+
+        void ComputeLight()
+        {
+            System.Array.Clear(light, 0, light.Length);
+            // 日光：地表以上全亮，從洞口往下照，越深越弱（約 12 格後就照不到）
+            for (int x = 0; x < COLS; x++)
+                for (int y = 0; y < ROWS; y++)
+                {
+                    if (y < SURF) { light[Idx(x, y)] = 1f; continue; }
+                    if (grid[Idx(x, y)] != EMPTY) break;
+                    float sun = 1f - (y - SURF) * 0.08f;
+                    if (sun <= 0f) break;
+                    light[Idx(x, y)] = sun;
+                }
+            foreach (var kv in torches) AddLight(kv.Key % COLS, kv.Key / COLS, 1f);
+            for (int k = glowSources.Count - 1; k >= 0; k--)
+            {
+                var g = glowSources[k];
+                if (g.Obj == null) { glowSources.RemoveAt(k); continue; }
+                AddLight(g.Cell.x, g.Cell.y, g.Power);
+            }
+            foreach (var pk in pickups) if (pk.Type == "microbe") AddLight(pk.Cell.x, pk.Cell.y, 0.55f);
+            if (lasering && laserEnd.x > -900) AddLight(Mathf.FloorToInt(laserEnd.x), Mathf.FloorToInt(laserEnd.y), 0.5f);
+            // 主角身上只有一點點微光，剛好看得到自己的輪廓
+            AddLight(Mathf.FloorToInt(pPos.x + P_SIZE.x / 2), Mathf.FloorToInt(pPos.y + P_SIZE.y / 2), 0.22f);
+
+            // 兩輪「正掃＋反掃」把光往四周擴散（8 方向，斜角衰減 ×1.41）
+            for (int it = 0; it < 2; it++)
+            {
+                for (int y = 0; y < ROWS; y++)
+                    for (int x = 0; x < COLS; x++)
+                    {
+                        int i = Idx(x, y);
+                        if (x > 0) Relax(i, i - 1, 1f);
+                        if (y > 0)
+                        {
+                            Relax(i, i - COLS, 1f);
+                            if (x > 0) Relax(i, i - COLS - 1, 1.41f);
+                            if (x < COLS - 1) Relax(i, i - COLS + 1, 1.41f);
+                        }
+                    }
+                for (int y = ROWS - 1; y >= 0; y--)
+                    for (int x = COLS - 1; x >= 0; x--)
+                    {
+                        int i = Idx(x, y);
+                        if (x < COLS - 1) Relax(i, i + 1, 1f);
+                        if (y < ROWS - 1)
+                        {
+                            Relax(i, i + COLS, 1f);
+                            if (x < COLS - 1) Relax(i, i + COLS + 1, 1.41f);
+                            if (x > 0) Relax(i, i + COLS - 1, 1.41f);
+                        }
+                    }
+            }
         }
 
         void UpdateDarkness(int depthCells)
         {
-            if (darkGroup == null) return;
-            // 地表與氣閘附近不黑，往下 1～5 格慢慢暗下來
-            float a = DebugNoDark ? 0f : Mathf.Clamp01((depthCells - 1) / 4f);
-            darkGroup.alpha = a;
-            if (a <= 0f) return;
-            Vector3 c = player.transform.position + Vector3.up * (P_SIZE.y * 0.5f);
-            Vector3 sc = cam.WorldToScreenPoint(c);
-            float r = Mathf.Abs(cam.WorldToScreenPoint(c + Vector3.right * LightRadius).x - sc.x);
-            float W = Screen.width, H = Screen.height, pad = 20f;
-            float x0 = sc.x - r, x1 = sc.x + r, y0 = sc.y - r, y1 = sc.y + r;
-            darkHole.anchoredPosition = new Vector2(sc.x, sc.y);
-            darkHole.sizeDelta = new Vector2(2f * r, 2f * r);
-            SetPx(darkEdges[0], -pad, -pad, x0 + 1f, H + pad);       // 左
-            SetPx(darkEdges[1], x1 - 1f, -pad, W + pad, H + pad);    // 右
-            SetPx(darkEdges[2], x0, -pad, x1, y0 + 1f);              // 下
-            SetPx(darkEdges[3], x0, y1 - 1f, x1, H + pad);           // 上
+            if (darkRoot == null) return;
+            darkRoot.SetActive(!DebugNoDark);
+            if (DebugNoDark) return;
+            ComputeLight();
+            int W = COLS + DARK_PAD * 2;
+            for (int py = 0; py < ROWS; py++)
+            {
+                int y = ROWS - 1 - py; // 貼圖由下往上，格子由上往下
+                for (int px = 0; px < W; px++)
+                {
+                    int x = px - DARK_PAD;
+                    float l = x >= 0 && x < COLS ? light[Idx(x, y)] : (y < SURF ? 1f : 0f);
+                    float a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(l / 0.8f));
+                    darkPx[py * W + px] = new Color32(4, 2, 8, (byte)Mathf.RoundToInt(a * 255f));
+                }
+            }
+            darkTex.SetPixels32(darkPx);
+            darkTex.Apply();
+        }
+
+        // ---------------------------------------------------------------- 火把
+
+        void UpdateTorchInput()
+        {
+            if (!(Keys.RightMouseDown || Keys.TorchKeyPressed)) return;
+            Vector2Int cell;
+            if (Keys.RightMouseDown)
+            {
+                var m = MouseGrid();
+                cell = new Vector2Int(Mathf.FloorToInt(m.x), Mathf.FloorToInt(m.y));
+            }
+            else cell = new Vector2Int(Mathf.FloorToInt(pPos.x + P_SIZE.x / 2), Mathf.FloorToInt(pPos.y + P_SIZE.y / 2)); // F：插在腳邊
+            if (cell.x < 1 || cell.x >= COLS - 1 || cell.y <= SURF || cell.y >= ROWS - 1) return;
+            int key = Idx(cell.x, cell.y);
+            GameObject t;
+            if (torches.TryGetValue(key, out t))
+            {
+                Destroy(t);
+                torches.Remove(key);
+                GameState.Torches += 1;
+                Float(new Vector2(cell.x, cell.y), "收回火把", GameState.Hex("#ffb35a"));
+                return;
+            }
+            var c = pPos + P_SIZE / 2;
+            if (Vector2.Distance(c, new Vector2(cell.x + 0.5f, cell.y + 0.5f)) > TORCH_REACH) { ShowMsg("太遠了，靠近一點再插火把。", 1.5f); return; }
+            if (grid[key] != EMPTY) { ShowMsg("火把要插在空的地方（洞壁旁邊）。", 1.5f); return; }
+            if (GameState.Torches <= 0) { ShowMsg("沒有火把了！到補給站買（10 支 $" + GameState.TorchPrice + "）。", 2f); return; }
+            GameState.Torches -= 1;
+            torches[key] = MakeTorch(cell);
+        }
+
+        GameObject MakeTorch(Vector2Int cell)
+        {
+            var root = new GameObject("torch");
+            root.transform.SetParent(world, false);
+            root.transform.localPosition = new Vector3(cell.x + 0.5f, -(cell.y + 1), ZC + 0.25f);
+            Art.Box(root.transform, new Vector3(0, 0.28f, 0), new Vector3(0.08f, 0.5f, 0.08f), Art.Solid(GameState.Hex("#6a4a32"), 0.1f), "stick");
+            var flame = Art.Box(root.transform, new Vector3(0, 0.6f, 0), new Vector3(0.18f, 0.22f, 0.18f), Art.Glow(null, GameState.Hex("#ffb347"), 4f, false), "flame");
+            flame.AddComponent<TorchFlicker>();
+            return root;
         }
 
         void BuildHud()
@@ -1392,8 +1571,19 @@ namespace MarsDiner
                 hintLabel.text = "噴射背包啟動中（耗氧 ×4）";
             else
                 hintLabel.text = Ui.Key("滑鼠左鍵") + " 採集素材｜" + Ui.Key("A/D") + " 移動｜" + Ui.Key("W/空白鍵") + " 跳躍/噴射｜" +
-                                 Ui.Key("R") + " 返回信標（剩 " + GameState.Beacons + "）";
+                                 Ui.Key("R") + " 返回信標（剩 " + GameState.Beacons + "）｜" + Ui.Key("右鍵/F") + " 插火把（剩 " + GameState.Torches + "）";
         }
     }
 
+    /// <summary>火把火焰輕輕跳動。</summary>
+    public class TorchFlicker : MonoBehaviour
+    {
+        float seed;
+        void Awake() { seed = UnityEngine.Random.value * 10f; }
+        void Update()
+        {
+            float k = 1f + Mathf.Sin(Time.time * 11f + seed) * 0.08f + Mathf.Sin(Time.time * 17f + seed * 2f) * 0.06f;
+            transform.localScale = new Vector3(0.18f, 0.22f * k, 0.18f);
+        }
+    }
 }

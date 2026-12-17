@@ -50,6 +50,8 @@ namespace MarsDiner
         }
         public static bool MouseHeld => Mouse.current != null && Mouse.current.leftButton.isPressed;
         public static bool MouseDown => Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
+        public static bool RightMouseDown => Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame;
+        public static bool TorchKeyPressed => P(Key.F);
         public static Vector2 MousePos => Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
 #else
         public static bool Left => Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow);
@@ -77,6 +79,8 @@ namespace MarsDiner
         }
         public static bool MouseHeld => Input.GetMouseButton(0);
         public static bool MouseDown => Input.GetMouseButtonDown(0);
+        public static bool RightMouseDown => Input.GetMouseButtonDown(1);
+        public static bool TorchKeyPressed => Input.GetKeyDown(KeyCode.F);
         public static Vector2 MousePos => Input.mousePosition;
 #endif
     }
