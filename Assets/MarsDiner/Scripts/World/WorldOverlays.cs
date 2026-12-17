@@ -53,7 +53,7 @@ namespace MarsDiner
 
         void Update()
         {
-            if (panel != null)
+            if (panel != null && Time.frameCount != openedFrame)
             {
                 if (Keys.EscPressed || (mode == "map" && Keys.MapPressed) || (mode == "inv" && Keys.InvPressed)) { Close(); return; }
                 if (mode == "map" && Keys.InvPressed) { Close(); Show("inv"); return; }
@@ -77,8 +77,11 @@ namespace MarsDiner
             folkDots.Clear();
         }
 
+        int openedFrame = -1;
+
         void Show(string m)
         {
+            openedFrame = Time.frameCount; // 同一幀按下的鍵不要馬上又把它關掉
             mode = m;
             var bg = Ui.Image(canvas, "ui_white", new Color(0, 0, 0, 0.6f), false);
             Ui.Stretch(bg.rectTransform);
