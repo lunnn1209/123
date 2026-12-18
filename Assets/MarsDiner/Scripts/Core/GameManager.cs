@@ -166,6 +166,7 @@ namespace MarsDiner
             Goals.Morning(); // v0.38：週評鑑結算＋今天的 3 個目標
             if (GameState.Flag("growth_v40") == 0) { GameState.Flags["growth_v40"] = 1; GameState.Flags["stage_seen"] = Goals.Stage; } // 舊存檔不補播升階演出
             if (GameState.Flag("tip_v38") == 0 && GameState.Flag("opening") > 0) { GameState.Flags["tip_v38"] = 1; Goals.PendingTip = true; }
+            if (GameState.Flag("tip_v41") == 0 && GameState.Flag("opening") > 0) { GameState.Flags["tip_v41"] = 1; Bestiary.PendingTip = true; }
             if ((GameState.Has("diner") || Colony.Legacy) && GameState.Flag("tip_v37") == 0 && GameState.Flag("opening") > 0)
             {
                 GameState.Flags["tip_v37"] = 1;

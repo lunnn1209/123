@@ -201,6 +201,18 @@ namespace MarsDiner
                 }, null);
             }
 
+            // v0.41：火星生物圖鑑介紹
+            if (Bestiary.PendingTip && !DialogueBox.Active)
+            {
+                Bestiary.PendingTip = false;
+                DialogueBox.Play(new[]
+                {
+                    new Line { Speaker = "kettle", Text = "主廚！地球的生物學家傳訊息來：火星地底好像不只有甲殼蟲，每一層都住著不一樣的生物！" },
+                    new Line { Speaker = "kettle", Text = "有的會躲起來偽裝成石頭、有的會飛、有的一看到人就逃。那種怕雷射的要用" + Ui.Y("電擊網") + " " + Ui.Key("Q") + " 才抓得到。" },
+                    new Line { Speaker = "kettle", Text = "第一次抓到或打倒就會記進" + Ui.Y("火星生物圖鑑") + "，按 " + Ui.Key("G") + " 隨時可以看。收集越多種，地球給的獎勵越多！" },
+                }, null);
+            }
+
             // 今天有隨機事件：第一次進來時播一段說明
             var ev = DailyEvents.Today;
             if (ev != null && GameState.Flag("event_seen") != GameState.Day && !DialogueBox.Active)
@@ -385,6 +397,13 @@ namespace MarsDiner
                 if (overlays.Open) { moveInput = Vector2.zero; UpdateUi(); return; }
                 if (!shopPanel.activeSelf && Keys.MapPressed) { overlays.Toggle("map"); return; }
                 if (!shopPanel.activeSelf && Keys.InvPressed) { overlays.Toggle("inv"); return; }
+            }
+            // v0.41 火星生物圖鑑（G）
+            if (Keys.BookPressed && !shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !BestiaryPanel.IsOpen)
+            {
+                BestiaryPanel.OpenStandalone(transform);
+                moveInput = Vector2.zero;
+                return;
             }
 
             if (supply != null || wallScreen != null || cinematic) { moveInput = Vector2.zero; UpdateUi(); return; }

@@ -119,7 +119,7 @@ namespace MarsDiner
 #endif
     public static class Menus
     {
-        public const string Version = "v0.40";
+        public const string Version = "v0.41";
         /// <summary>子視窗用 ESC 關閉的那一幀，避免同一個 ESC 又把暫停選單關掉。</summary>
         public static int ClosedFrame = -1;
     }
@@ -217,6 +217,7 @@ namespace MarsDiner
             var sum = Story.Summary();
             if (sum != "") Ui.Label(v.transform, sum, 18, Ui.Cyan, true, TextAnchor.MiddleCenter);
             Ui.Button(v.transform, "繼續遊戲", Close, 28);
+            Ui.Button(v.transform, "火星生物圖鑑（" + Bestiary.KnownCount + "/" + Bestiary.All.Length + "）", () => BestiaryPanel.OpenStandalone(root.transform, false), 28);
             Ui.Button(v.transform, "設定", () => SettingsPanel.Open(root.transform, () => Menus.ClosedFrame = Time.frameCount), 28);
             Ui.Button(v.transform, "回到主選單", () => Dialog.Confirm(root.transform,
                 "回到主選單？\n遊戲會在每天早上自動存檔，今天早上之後的進度不會保留。", "回到主選單", () => { Close(); GameManager.I.ShowTitle(); }), 28);

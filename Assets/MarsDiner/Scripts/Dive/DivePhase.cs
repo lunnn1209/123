@@ -83,6 +83,48 @@ namespace MarsDiner
             public Vector2 Size = CR_SIZE;
             public bool Boss;
             public SpriteQuad Sq;
+            // v0.41 圖鑑：種類與行動狀態
+            public Species Sp;
+            public bool Hidden;
+            public float T, Scared, Phase;
+            public Vector2 Home;
+        }
+
+        /// <summary>v0.41：依種類做一隻生物，放在格子 (x, y)（地面型站在下一格上，飛行型浮在格子中間）。</summary>
+        Crawler MakeCreature(Species sp, int x, int y)
+        {
+            Vector2 size = CR_SIZE;
+            if (sp.Id != "crawler")
+            {
+                var tex = Art.Tex(sp.Sprite + "_a");
+                size = new Vector2(tex.width / Art.PPU * 0.85f, tex.height / Art.PPU * 0.85f);
+            }
+            var c = new Crawler { Sp = sp, Size = size, Hp = sp.Hp, Damage = sp.Damage, Dir = Rand() < 0.5f ? 1 : -1, Phase = Rand() * 6.28f, T = Rand() * 1.5f };
+            if (sp.Move == Move.Fly) c.Pos = new Vector2(x + 0.5f - size.x / 2, y + 0.5f - size.y / 2);
+            else c.Pos = new Vector2(x + 0.5f - size.x / 2, y + 1 - size.y - 0.01f);
+            c.Home = c.Pos + size / 2;
+            c.Hidden = sp.Move == Move.Hide;
+            c.Sq = Art.SpriteQuad(c.Hidden ? sp.Sprite + "_h" : sp.Sprite + "_a", world);
+            return c;
+        }
+
+        /// <summary>依地層抽一種生物（權重）。</summary>
+        Species PickSpecies(int layer)
+        {
+            var list = new List<Species>();
+            float total = 0;
+            foreach (var sp in Bestiary.All)
+                if (!sp.Boss && layer >= sp.LayerMin && layer <= sp.LayerMax) { list.Add(sp); total += sp.Weight; }
+            float r = Rand() * total;
+            foreach (var sp in list) { r -= sp.Weight; if (r <= 0) return sp; }
+            return list.Count > 0 ? list[list.Count - 1] : Bestiary.Get("crawler");
+        }
+
+        bool CanPlace(Species sp, int x, int y)
+        {
+            if (Cell(x, y) != EMPTY) return false;
+            if (sp.Move == Move.Fly) return Cell(x, y - 1) == EMPTY && Cell(x, y + 1) == EMPTY;
+            return Solid(x, y + 1);
         }
 
         class Pickup
@@ -186,9 +228,15 @@ namespace MarsDiner
                     {
                         int x = px + r * s, y = py + dy;
                         if (x < 1 || x >= COLS - 1 || y < 1 || y >= ROWS - 1) continue;
-                        if (Cell(x, y) != EMPTY || !Solid(x, y + 1)) continue;
-                        var c = new Crawler { Pos = new Vector2(x + 0.12f, y + 1 - CR_SIZE.y - 0.01f), Dir = -s };
-                        c.Sq = Art.SpriteQuad("crawler_a", world);
+                        // v0.41：放一隻這一層還沒發現的生物（都發現了就隨機）
+                        int L = LayerAt(Mathf.Max(0, py - SURF) * METERS_PER_TILE);
+                        Species sp = null;
+                        foreach (var q in Bestiary.All)
+                            if (!q.Boss && L >= q.LayerMin && L <= q.LayerMax && !Bestiary.Known(q.Id)) { sp = q; break; }
+                        if (sp == null) sp = PickSpecies(L);
+                        if (!CanPlace(sp, x, y)) continue;
+                        var c = MakeCreature(sp, x, y);
+                        c.Dir = -s;
                         crawlers.Add(c);
                         return;
                     }
@@ -503,18 +551,15 @@ namespace MarsDiner
                     else if (L >= 1 && r < (L == 2 ? 0.16f : 0.08f)) AddPickup(x, y, "fungus");
                 }
 
-            int count = Mathf.RoundToInt(Mathf.Min(5 + GameState.Day, 18) * WIDTH_K * DailyEvents.CrawlerMult), tries = 0;
-            while (crawlers.Count < count && tries++ < 5000)
+            // v0.41 圖鑑：每一層有自己的生物（紅土層也有，但比較少）
+            int count = Mathf.RoundToInt(Mathf.Min(7 + GameState.Day, 24) * WIDTH_K * DailyEvents.CrawlerMult), tries = 0;
+            while (crawlers.Count < count && tries++ < 8000)
             {
-                // 冰窟層以下才有，菌洞層最多（擲兩次取較靠近菌洞的）
-                int x = rng.Next(2, COLS - 2), y = rng.Next(SURF + 15, ROWS - 2);
-                if (LayerAt((y - SURF) * METERS_PER_TILE) != 2 && rng.Next(2) == 0) y = rng.Next(SURF + 35, SURF + 55);
-                if (Cell(x, y) == EMPTY && Solid(x, y + 1))
-                {
-                    var c = new Crawler { Pos = new Vector2(x + 0.12f, y + 1 - CR_SIZE.y - 0.01f), Dir = Rand() < 0.5f ? 1 : -1 };
-                    c.Sq = Art.SpriteQuad("crawler_a", world);
-                    crawlers.Add(c);
-                }
+                int x = rng.Next(2, COLS - 2), y = rng.Next(SURF + 5, ROWS - 2);
+                int L = LayerAt((y - SURF) * METERS_PER_TILE);
+                if (L == 0 && rng.Next(3) > 0) continue; // 紅土層少一點，剛下去比較安全
+                var sp = PickSpecies(L);
+                if (CanPlace(sp, x, y)) crawlers.Add(MakeCreature(sp, x, y));
             }
 
             // 深淵層的守護巨獸
@@ -524,7 +569,7 @@ namespace MarsDiner
                 if (Cell(x, y) == EMPTY && Cell(x + 1, y) == EMPTY && Cell(x, y - 1) == EMPTY && Cell(x + 1, y - 1) == EMPTY && Solid(x, y + 1))
                 {
                     var size = new Vector2(1.6f, 1.05f);
-                    var g = new Crawler { Pos = new Vector2(x + 0.1f, y + 1 - size.y - 0.01f), Dir = 1, Size = size, Boss = true, Hp = BOSS_HP, Damage = 15f };
+                    var g = new Crawler { Pos = new Vector2(x + 0.1f, y + 1 - size.y - 0.01f), Dir = 1, Size = size, Boss = true, Hp = BOSS_HP, Damage = 15f, Sp = Bestiary.Get("guardian") };
                     g.Sq = Art.SpriteQuad("boss_a", world);
                     crawlers.Add(g);
                     break;
@@ -859,7 +904,8 @@ namespace MarsDiner
                 FollowCamera(new Vector3(9f, -SURF + 2.2f, 0), true);
                 return;
             }
-            if (ended || GameManager.Blocked) return;
+            if (ended || GameManager.Blocked || DiscoveryCard.Open || BestiaryPanel.IsOpen) return;
+            if (Keys.BookPressed) { BestiaryPanel.OpenStandalone(transform); return; }
             float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
             time += dt;
             UpdatePlayer(dt);
@@ -1032,8 +1078,34 @@ namespace MarsDiner
             {
                 hitCr.Hp -= power * 2.2f * dt;
                 hitCr.Hurt = 0.1f;
+                hitCr.Hidden = false;
+                if (hitCr.Sp != null && hitCr.Sp.NetOnly) hitCr.Scared = 2.5f;
                 Sfx.Play("hit", 0.5f, hitCr.Boss ? 0.7f : 1f, 0.12f);
-                if (hitCr.Hp <= 0)
+                if (hitCr.Hp <= 0 && hitCr.Sp != null && hitCr.Sp.NetOnly)
+                {
+                    // v0.41：怕雷射的生物不會被打倒，而是逃進岩縫
+                    crawlers.Remove(hitCr);
+                    Destroy(hitCr.Sq.gameObject);
+                    Juice.Debris(world, new Vector3(hitCr.Pos.x + hitCr.Size.x / 2, -(hitCr.Pos.y + hitCr.Size.y / 2), ZC - 0.2f), new Color(0.8f, 0.7f, 0.6f), 6, 0.1f, 2.5f);
+                    Sfx.Play("jump", 0.6f, 1.4f);
+                    Float(hitCr.Pos, (Bestiary.Known(hitCr.Sp.Id) ? hitCr.Sp.Name : "牠") + "逃進岩縫了…", new Color(1, 1, 1, 0.8f));
+                    ShowMsg("雷射會把牠嚇跑！要用電擊網 " + Ui.Key("Q") + " 才抓得到。", 3f);
+                }
+                else if (hitCr.Hp <= 0 && !hitCr.Boss && hitCr.Sp != null)
+                {
+                    crawlers.Remove(hitCr);
+                    Destroy(hitCr.Sq.gameObject);
+                    Sfx.Play("kill");
+                    Juice.HitStop(0.06f);
+                    Juice.Debris(world, new Vector3(hitCr.Pos.x + hitCr.Size.x / 2, -(hitCr.Pos.y + hitCr.Size.y / 2), ZC - 0.2f), GameState.Hex("#8fd06a"), 8, 0.12f, 3.5f);
+                    shake = Mathf.Max(shake, 0.15f);
+                    Float(hitCr.Pos, "擊倒" + hitCr.Sp.Name, GameState.Hex("#ffcc80"));
+                    foreach (var dropId in hitCr.Sp.Drops) Give(dropId, hitCr.Pos);
+                    if (System.Array.IndexOf(hitCr.Sp.Drops, "meat") >= 0)
+                        for (int b = 0; b < DailyEvents.MeatBonus; b++) Give("meat", hitCr.Pos);
+                    if (Bestiary.Record(hitCr.Sp, false)) DiscoveryCard.Show(transform, hitCr.Sp, false);
+                }
+                else if (hitCr.Hp <= 0)
                 {
                     crawlers.Remove(hitCr);
                     Destroy(hitCr.Sq.gameObject);
@@ -1050,6 +1122,7 @@ namespace MarsDiner
                         Give("meat", hitCr.Pos); Give("meat", hitCr.Pos);
                         Give("rare", hitCr.Pos); Give("rare", hitCr.Pos);
                         GameState.Flags["boss_kills"] = GameState.Flag("boss_kills") + 1;
+                        if (Bestiary.Record(Bestiary.Get("guardian"), false)) DiscoveryCard.Show(transform, Bestiary.Get("guardian"), false);
                         Story.AddStat("boss");
                         ShowMsg("守護巨獸倒下了……結晶的光暗了一瞬，又亮了回來。", 4f);
                         shake = 0.6f;
@@ -1101,25 +1174,101 @@ namespace MarsDiner
             var pc = pPos + P_SIZE / 2;
             foreach (var c in crawlers)
             {
+                var sp = c.Sp ?? Bestiary.Get("crawler");
                 var cc = c.Pos + c.Size / 2;
-                float speed = c.Boss ? 1.0f : 1.4f;
-                if (Mathf.Abs(cc.x - pc.x) < 5 && Mathf.Abs(cc.y - pc.y) < 1.5f)
-                {
-                    c.Dir = pc.x > cc.x ? 1 : -1;
-                    speed = c.Boss ? 2.0f : 2.5f;
-                }
-                c.Vel.x = c.Dir * speed;
-                c.Vel.y = Mathf.Min(c.Vel.y + GRAVITY * dt, MAX_FALL);
+                float dx = pc.x - cc.x, dy = pc.y - cc.y;
+                float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                int toward = dx > 0 ? 1 : -1;
+                c.Scared -= dt;
+                c.T -= dt;
                 bool floor, wall;
-                MoveBox(ref c.Pos, c.Size, ref c.Vel, dt, out floor, out wall);
-                if (wall) c.Dir = -c.Dir;
-                else if (floor)
+                switch (sp.Move)
                 {
-                    float ax = c.Pos.x + (c.Dir > 0 ? c.Size.x + 0.06f : -0.06f);
-                    if (!Solid(Mathf.FloorToInt(ax), Mathf.FloorToInt(c.Pos.y + c.Size.y + 0.06f))) c.Dir = -c.Dir;
+                    case Move.Fly:
+                    {
+                        // 飛行型：不受重力，在家附近繞圈；會咬人的看到人就飛過來，不咬人的會躲開
+                        Vector2 target;
+                        if (c.Scared > 0 || (sp.Damage <= 0 && dist < 4f)) target = cc - new Vector2(dx, dy).normalized * 3f;
+                        else if (sp.Damage > 0 && dist < 5.5f) target = pc;
+                        else target = c.Home + new Vector2(Mathf.Sin(time * 0.7f + c.Phase) * 2.2f, Mathf.Cos(time * 1.1f + c.Phase) * 0.9f);
+                        var to = target - cc;
+                        float sp2 = sp.Speed * (c.Scared > 0 ? 2f : (sp.Damage > 0 && dist < 5.5f ? 1.5f : 1f));
+                        c.Vel = to.magnitude > 0.1f ? to.normalized * Mathf.Min(sp2, to.magnitude * 3f) : Vector2.zero;
+                        MoveBox(ref c.Pos, c.Size, ref c.Vel, dt, out floor, out wall);
+                        if (Mathf.Abs(c.Vel.x) > 0.05f) c.Dir = c.Vel.x > 0 ? 1 : -1;
+                        break;
+                    }
+                    case Move.Hop:
+                    {
+                        c.Vel.y = Mathf.Min(c.Vel.y + GRAVITY * dt, MAX_FALL);
+                        MoveBox(ref c.Pos, c.Size, ref c.Vel, dt, out floor, out wall);
+                        if (wall) { c.Dir = -c.Dir; c.Vel.x = -c.Vel.x * 0.5f; }
+                        if (floor)
+                        {
+                            c.Vel.x = 0;
+                            if (c.T <= 0)
+                            {
+                                bool scared = c.Scared > 0 || (sp.Damage <= 0 && dist < 5f);
+                                if (scared) c.Dir = -toward;
+                                else if (sp.Damage > 0 && dist < 6f && Mathf.Abs(dy) < 3f) c.Dir = toward;
+                                else if (Rand() < 0.4f) c.Dir = -c.Dir;
+                                c.T = scared ? 0.35f : 0.9f + Rand() * 0.9f;
+                                c.Vel = new Vector2(c.Dir * sp.Speed * (scared ? 2.4f : 1.6f), scared ? -8.5f : -7f);
+                            }
+                        }
+                        break;
+                    }
+                    default:
+                    {
+                        float speed = sp.Speed;
+                        if (sp.Move == Move.Hide)
+                        {
+                            // 偽裝型：不動，人靠近才跳出來追，追累了又縮回去
+                            if (c.Hidden)
+                            {
+                                speed = 0;
+                                if (dist < 2.6f)
+                                {
+                                    c.Hidden = false;
+                                    c.T = 5f;
+                                    c.Vel.y = -5f;
+                                    Sfx.Play("angry", 0.8f, 1.3f);
+                                    Float(c.Pos + Vector2.up * 0.3f, "！", Ui.Yellow);
+                                }
+                            }
+                            else
+                            {
+                                c.Dir = toward;
+                                speed = sp.Speed * 1.6f;
+                                if (dist < 4f) c.T = Mathf.Max(c.T, 1.5f);
+                                if (c.T <= 0 && dist > 5f) c.Hidden = true;
+                            }
+                        }
+                        else if (sp.Move == Move.Flee)
+                        {
+                            // 逃跑型：人靠近就往反方向跑，被雷射照過跑更快
+                            if (c.Scared > 0 || dist < 6f) { c.Dir = -toward; speed = sp.Speed * (c.Scared > 0 ? 2.2f : 1.6f); }
+                            else speed = sp.Speed * 0.5f;
+                        }
+                        else if (Mathf.Abs(dx) < 5 && Mathf.Abs(dy) < 1.5f)
+                        {
+                            c.Dir = toward;
+                            speed = sp.Speed * 1.8f;
+                        }
+                        c.Vel.x = c.Dir * speed;
+                        c.Vel.y = Mathf.Min(c.Vel.y + GRAVITY * dt, MAX_FALL);
+                        MoveBox(ref c.Pos, c.Size, ref c.Vel, dt, out floor, out wall);
+                        if (wall) c.Dir = -c.Dir;
+                        else if (floor && sp.Move != Move.Flee && speed > 0)
+                        {
+                            float ax = c.Pos.x + (c.Dir > 0 ? c.Size.x + 0.06f : -0.06f);
+                            if (!Solid(Mathf.FloorToInt(ax), Mathf.FloorToInt(c.Pos.y + c.Size.y + 0.06f))) c.Dir = -c.Dir;
+                        }
+                        break;
+                    }
                 }
                 c.Hurt -= dt;
-                if (invuln <= 0 && new Rect(c.Pos, c.Size).Overlaps(new Rect(pPos, P_SIZE)))
+                if (c.Damage > 0 && !c.Hidden && invuln <= 0 && new Rect(c.Pos, c.Size).Overlaps(new Rect(pPos, P_SIZE)))
                 {
                     // 太空衣 Lv5 以上（耐性 >100）會減少受到的傷害
                     float dmg = c.Damage * (1f - Mathf.Clamp01((GameState.SuitRating - 100) / 300f));
@@ -1129,7 +1278,7 @@ namespace MarsDiner
                     invuln = 1f;
                     pVel = new Vector2(Mathf.Sign(pc.x - cc.x) * 8f, -6f);
                     Float(pPos, "-" + Mathf.CeilToInt(dmg) + " 氧氣", GameState.Hex("#ff6a5a"));
-                    ShowMsg(c.Boss ? "守護巨獸撞過來了！拉開距離再用雷射。" : "太空衣被火星甲殼蟲咬破了！用雷射對付牠們。", 2f);
+                    ShowMsg(c.Boss ? "守護巨獸撞過來了！拉開距離再用雷射。" : "太空衣被" + (Bestiary.Known(sp.Id) ? sp.Name : "地底生物") + "咬破了！用雷射對付牠。", 2f);
                 }
             }
         }
@@ -1241,9 +1390,15 @@ namespace MarsDiner
                     c.Sq.SetMaterial(c.Hurt > 0 ? Art.Glow(bt, GameState.Hex("#ff9090"), 1.5f) : Art.Lit(bt));
                     continue;
                 }
-                c.Sq.Set(frameA ? "crawler_a" : "crawler_b", c.Dir < 0);
-                c.Sq.transform.localPosition = new Vector3(c.Pos.x + c.Size.x / 2, -(c.Pos.y + c.Size.y) - 0.06f, ZC + 0.1f);
-                c.Sq.SetMaterial(c.Hurt > 0 ? Art.Glow(c.Sq.Width > 0 ? (frameA ? "crawler_a" : "crawler_b") : null, GameState.Hex("#ff9090"), 1.5f) : Art.Lit(frameA ? "crawler_a" : "crawler_b"));
+                // v0.41：每種生物自己的圖；偽裝中用偽裝圖，飛行型拍翅比較快，跳躍型在空中用第二格
+                var csp = c.Sp ?? Bestiary.Get("crawler");
+                bool fa = csp.Move == Move.Fly ? ((time * 9f + c.Phase) % 2f) < 1f : frameA;
+                if (csp.Move == Move.Hop) fa = Mathf.Abs(c.Vel.y) < 0.5f;
+                string ck = c.Hidden ? csp.Sprite + "_h" : csp.Sprite + (fa ? "_a" : "_b");
+                c.Sq.Set(ck, c.Dir < 0);
+                float yOff = csp.Move == Move.Fly ? Mathf.Sin(time * 3f + c.Phase) * 0.05f : 0f;
+                c.Sq.transform.localPosition = new Vector3(c.Pos.x + c.Size.x / 2, -(c.Pos.y + c.Size.y) - 0.06f + yOff, ZC + 0.1f);
+                c.Sq.SetMaterial(c.Hurt > 0 ? Art.Glow(ck, GameState.Hex("#ff9090"), 1.5f) : Art.Lit(ck));
             }
 
             for (int i = 0; i < spores.Count; i++)
@@ -1482,18 +1637,28 @@ namespace MarsDiner
                              Art.Glow(null, GameState.Hex("#3aa8ff"), 1.1f, false), "netfx");
             fx.AddComponent<NetFlash>();
             int caught = 0;
+            Species firstNet = null, lastNet = null;
             foreach (var cr in crawlers.ToArray())
             {
                 if (cr.Boss) continue;
                 if (Vector2.Distance(cr.Pos + cr.Size / 2, m) > Kitchen.NetRadius + 0.3f) continue;
                 crawlers.Remove(cr);
                 Destroy(cr.Sq.gameObject);
-                for (int k = 0; k < 2; k++) if (Give("meat", cr.Pos)) primeCaught++;
+                // v0.41：活捉拿到這種生物的全部材料，肉是極品（兩份）
+                var sp = cr.Sp ?? Bestiary.Get("crawler");
+                foreach (var dropId in sp.Drops)
+                {
+                    if (dropId == "meat") { for (int k = 0; k < 2; k++) if (Give("meat", cr.Pos)) primeCaught++; }
+                    else Give(dropId, cr.Pos);
+                }
+                if (Bestiary.Record(sp, true) && firstNet == null) firstNet = sp;
+                lastNet = sp;
                 caught++;
             }
+            if (firstNet != null) DiscoveryCard.Show(transform, firstNet, true);
             if (caught > 0)
             {
-                Float(m + Vector2.up * 0.8f, "活捉成功！極品甲殼肉 ★", Ui.Yellow);
+                Float(m + Vector2.up * 0.8f, "活捉成功！" + (caught == 1 ? lastNet.Name : caught + " 隻") + " ★", Ui.Yellow);
                 Story.AddStat("netted", caught);
             }
             else Float(m, "沒抓到", new Color(1, 1, 1, 0.7f));
@@ -1685,7 +1850,7 @@ namespace MarsDiner
                 hintLabel.text = "噴射背包啟動中（耗氧 ×4）";
             else
                 hintLabel.text = Ui.Key("左鍵") + " 採集｜" + Ui.Key("A/D") + " 移動｜" + Ui.Key("W/空白") + " 跳躍/噴射｜" +
-                                 Ui.Key("R") + " 信標 " + GameState.Beacons + "｜" + Ui.Key("右鍵/F") + " 火把 " + GameState.Torches + "｜" + Ui.Key("Q") + " 電擊網 " + Kitchen.Nets;
+                                 Ui.Key("R") + " 信標 " + GameState.Beacons + "｜" + Ui.Key("右鍵/F") + " 火把 " + GameState.Torches + "｜" + Ui.Key("Q") + " 電擊網 " + Kitchen.Nets + "｜" + Ui.Key("G") + " 圖鑑";
         }
     }
 
