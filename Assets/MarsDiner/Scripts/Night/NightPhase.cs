@@ -324,6 +324,7 @@ namespace MarsDiner
                 {
                     counter.Add(cooking);
                     cooking = "";
+                    Sfx.Play("ding", 0.7f);
                     RefreshPlates();
                     // 有預約的客人：直接送過去
                     var w = customers.FirstOrDefault(x => x.AutoServe && x.State == State.Waiting && counter.Contains(x.Order));
@@ -391,6 +392,7 @@ namespace MarsDiner
                             lost++;
                             int pen = c.Type.Special == "critic" ? 4 : 1;
                             GameState.Reputation = Mathf.Max(0, GameState.Reputation - pen);
+                            Sfx.Play("angry");
                             Float(c.Pos + Vector3.up * 2.2f, (c.Type.Special == "critic" ? "評論家氣走了！" : "生氣離開！") + "聲望 -" + pen, GameState.Hex("#ff6a5a"));
                         }
                         break;
@@ -564,6 +566,7 @@ namespace MarsDiner
             if (ended || cooking != "" || stock[id] <= 0 || counter.Count >= COUNTER_MAX) return;
             stock[id] -= 1;
             cooking = id;
+            Sfx.Play("cook", 0.6f);
             cookingT = 0;
         }
 
@@ -601,6 +604,7 @@ namespace MarsDiner
             tips += tip;
             served++;
             Story.AddStat("served");
+            Sfx.Play("coin", 0.8f, prime ? 1.15f : 1f);
             Story.AddStat("dish_" + r.Id);
             GameState.Money += price + tip;
             int rep = GameState.RepPerServe + (prime ? 1 : 0);

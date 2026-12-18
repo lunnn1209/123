@@ -86,6 +86,7 @@ namespace MarsDiner
             for (int lv = before + 1; lv <= after; lv++)
             {
                 GiveLevelReward(lv);
+                Sfx.Play("levelup");
                 JustDone = "殖民地升到 Lv." + lv + "！獎勵：" + LevelRewardText[lv];
             }
         }
@@ -281,6 +282,7 @@ namespace MarsDiner
             {
                 if (F("dg_c" + g) > 0 || !DoneGoal(g)) continue;
                 Set("dg_c" + g, 1);
+                Sfx.Play("goal");
                 AddXp(5);
                 msg = "今日目標完成：" + string.Format(Dailies[F("dg_t" + g) - 1].Text, F("dg_n" + g));
             }

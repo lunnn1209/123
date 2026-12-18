@@ -114,6 +114,14 @@ namespace MarsDiner
         {
             if (current != null) Destroy(current);
             current = new GameObject(name);
+            // v0.39 背景音樂：每個畫面一首
+            switch (name)
+            {
+                case "Title": Sfx.Music("title"); break;
+                case "World": Sfx.Music("farm"); break;
+                case "Dive": Sfx.Music("dive"); break;
+                case "Prep": case "Night": Sfx.Music("night"); break;
+            }
             return current.AddComponent<T>();
         }
 

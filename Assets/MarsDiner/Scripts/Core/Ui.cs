@@ -231,6 +231,7 @@ namespace MarsDiner
         {
             var img = Image(parent, danger ? "ui_btn_danger" : "ui_btn");
             var b = img.gameObject.AddComponent<Button>();
+            b.onClick.AddListener(() => Sfx.Play("click", 0.7f)); // v0.39：所有按鈕都有點擊聲
             b.transition = Selectable.Transition.SpriteSwap;
             var st = new SpriteState();
             st.highlightedSprite = Art.UiSprite(danger ? "ui_btn_danger_hover" : "ui_btn_hover");

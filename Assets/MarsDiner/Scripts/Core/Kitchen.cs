@@ -218,6 +218,7 @@ namespace MarsDiner
                 AddPrime(m.Output, n);
                 Story.AddStat("got_" + m.Output, n);
                 Set("mc_n_" + id, 0);
+                Sfx.Play("harvest");
                 return "收下 " + GameState.ItemName(m.Output) + " ×" + n + "（極品★，已放進冷藏庫）";
             }
             if (MachineBusy(id)) return m.Name + "加工中：" + GameState.ItemName(m.Output) + " 還要 " + MachineDays(id) + " 天。";
@@ -227,6 +228,7 @@ namespace MarsDiner
             Clamp(m.Input);
             Set("mc_n_" + id, m.OutCount);
             Set("mc_d_" + id, m.Days);
+            Sfx.Play("machine");
             return "放進 " + GameState.ItemName(m.Input) + "×" + m.InCount + "，" + m.Days + " 天後可以拿 " + GameState.ItemName(m.Output) + "×" + m.OutCount + "。";
         }
 
@@ -304,6 +306,7 @@ namespace MarsDiner
                 else { GameState.Storage[kv.Key] -= kv.Value; Clamp(kv.Key); }
             }
             Set("bd_" + b.Id, 1);
+            Sfx.Play("quest");
             b.Reward();
             Goals.AddXp(40);
             Story.AddStat("bundles");

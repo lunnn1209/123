@@ -20,7 +20,7 @@ namespace MarsDiner
 
         public static readonly float[] UiScales = { 0.9f, 1f, 1.1f, 1.2f };
 
-        public static int Display, Resolution, Fps = 1, TextSpeed = 1, Volume = 8, UiScaleIdx = 1;
+        public static int Display, Resolution, Fps = 1, TextSpeed = 1, Volume = 8, UiScaleIdx = 1, SfxVolume = 8, MusicVolume = 6;
         public static bool VSync = true, Bloom = true, Shake = true, Tutorials = true;
 
         /// <summary>介面大小倍率（v0.30）。</summary>
@@ -44,6 +44,8 @@ namespace MarsDiner
             Fps = PlayerPrefs.GetInt("md_fps", 1);
             TextSpeed = PlayerPrefs.GetInt("md_textspeed", 1);
             Volume = PlayerPrefs.GetInt("md_volume", 8);
+            SfxVolume = Mathf.Clamp(PlayerPrefs.GetInt("md_sfx", 8), 0, 10);
+            MusicVolume = Mathf.Clamp(PlayerPrefs.GetInt("md_music", 6), 0, 10);
             VSync = PlayerPrefs.GetInt("md_vsync", 1) == 1;
             Bloom = PlayerPrefs.GetInt("md_bloom", 1) == 1;
             Shake = PlayerPrefs.GetInt("md_shake", 1) == 1;
@@ -65,7 +67,7 @@ namespace MarsDiner
         /// <summary>全部恢復預設值（不動解析度）。</summary>
         public static void ResetDefaults()
         {
-            Display = 0; Fps = 1; TextSpeed = 1; Volume = 8; UiScaleIdx = 1;
+            Display = 0; Fps = 1; TextSpeed = 1; Volume = 8; UiScaleIdx = 1; SfxVolume = 8; MusicVolume = 6;
             VSync = true; Bloom = true; Shake = true; Tutorials = true;
         }
 
@@ -77,6 +79,8 @@ namespace MarsDiner
             PlayerPrefs.SetInt("md_fps", Fps);
             PlayerPrefs.SetInt("md_textspeed", TextSpeed);
             PlayerPrefs.SetInt("md_volume", Volume);
+            PlayerPrefs.SetInt("md_sfx", SfxVolume);
+            PlayerPrefs.SetInt("md_music", MusicVolume);
             PlayerPrefs.SetInt("md_vsync", VSync ? 1 : 0);
             PlayerPrefs.SetInt("md_bloom", Bloom ? 1 : 0);
             PlayerPrefs.SetInt("md_shake", Shake ? 1 : 0);
@@ -145,6 +149,8 @@ namespace MarsDiner
             Row(v.transform, "新手教學提示", () => Settings.Tutorials ? "顯示" : "隱藏", d => { Settings.Tutorials = !Settings.Tutorials; });
             Row(v.transform, "對話文字速度", () => Settings.TextSpeedNames[Settings.TextSpeed], d => { Settings.TextSpeed = Wrap(Settings.TextSpeed + d, Settings.TextSpeedNames.Length); });
             Row(v.transform, "主音量", () => (Settings.Volume * 10) + "%", d => { Settings.Volume = Mathf.Clamp(Settings.Volume + d, 0, 10); Settings.Apply(false); });
+            Row(v.transform, "音效", () => (Settings.SfxVolume * 10) + "%", d => { Settings.SfxVolume = Mathf.Clamp(Settings.SfxVolume + d, 0, 10); Settings.Apply(false); Sfx.Play("click"); });
+            Row(v.transform, "音樂", () => (Settings.MusicVolume * 10) + "%", d => { Settings.MusicVolume = Mathf.Clamp(Settings.MusicVolume + d, 0, 10); Settings.Apply(false); });
             if (Application.isEditor)
                 Ui.Label(v.transform, "<color=#8a93a8>（在 Unity 編輯器裡解析度與顯示模式不會改變，打包後才生效）</color>", 16);
             var btns = Ui.Row(v.transform, 10, true);

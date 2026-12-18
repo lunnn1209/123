@@ -579,6 +579,9 @@ namespace MarsDiner
                 int prime = Kitchen.RollHarvestPrime(c.Yield); // v0.37：有機會收到極品
                 Kitchen.AddPrime(c.Id, prime);
                 Float(at, "+" + c.Yield + " " + c.Name + (prime > 0 ? "（★極品 ×" + prime + "）" : ""), prime > 0 ? Ui.Yellow : GameState.Item(c.Id).Color);
+                // v0.39 手感：收成會噴出作物顏色的碎片＋音效
+                Sfx.Play("harvest", 1f, prime > 0 ? 1.2f : 1f);
+                Juice.Debris(transform, map.CellCenter(target) + Vector3.up * 0.3f, GameState.Item(c.Id).Color, prime > 0 ? 12 : 7, 0.12f, 3f);
                 if (c.Regrow > 0) t.Growth = c.Days - c.Regrow;
                 else { t.Crop = null; t.Growth = 0; }
                 RefreshTile(target);
@@ -591,6 +594,8 @@ namespace MarsDiner
                 if (!Spend(GameState.TillCost)) return;
                 t = GameState.FarmAtOrNew(target);
                 t.Tilled = true;
+                Sfx.Play("till");
+                Juice.Debris(transform, map.CellCenter(target) + Vector3.up * 0.1f, GameState.Hex("#8a5a3a"), 4, 0.08f, 2f);
             }
             else if (tool == "can")
             {
@@ -599,6 +604,7 @@ namespace MarsDiner
                 if (!Spend(GameState.WaterCost)) return;
                 GameState.Water--;
                 t.Watered = true;
+                Sfx.Play("water");
             }
             else if (tool.StartsWith("seed:"))
             {
@@ -606,6 +612,7 @@ namespace MarsDiner
                 if (!t.Tilled || t.Crop != null || t.Sprinkler) return;
                 if (GameState.Seeds[id] <= 0) { ShowMsg("沒有" + GameState.Crop(id).SeedName + "了，到殖民地小鎮的種子攤買", 2.5f); return; }
                 GameState.Seeds[id]--;
+                Sfx.Play("plant");
                 t.Crop = id;
                 t.Growth = 0;
             }
@@ -689,6 +696,7 @@ namespace MarsDiner
         public void UseDoor(DoorLink door)
         {
             if (fading || door == null || door.target == null) return;
+            Sfx.Play("door");
             StartCoroutine(DoorRoutine(door));
         }
 

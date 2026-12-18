@@ -621,6 +621,7 @@ namespace MarsDiner
         /// <summary>打開補給箱：隨機給錢、火把、返回信標或礦物。</summary>
         void OpenCrate(Vector2 at)
         {
+            Sfx.Play("chest");
             int roll = rng.Next(100);
             if (roll < 35)
             {
@@ -906,6 +907,7 @@ namespace MarsDiner
                 if (GameState.Beacons > 0)
                 {
                     GameState.Beacons -= 1;
+                    Sfx.Play("beacon");
                     ShowMsg("返回信標啟動！傳送回氣閘。", 2f);
                     End(false);
                     return;
@@ -967,10 +969,11 @@ namespace MarsDiner
             bool jump = Keys.Jump;
             jumpHold = jump ? jumpHold + dt : 0f;
             jetting = false;
-            if (pFloor && jump && !jumpPrev) pVel.y = JUMP_V;
+            if (pFloor && jump && !jumpPrev) { pVel.y = JUMP_V; Sfx.Play("jump", 0.6f); }
             else if (!pFloor && jump && jumpHold > 0.18f)
             {
                 jetting = true;
+                Sfx.Play("jet", 0.35f, 1f, 0.09f);
                 pVel.y = Mathf.Max(pVel.y - JET_ACCEL * dt, JET_MAX_UP);
             }
             jumpPrev = jump;
@@ -1029,10 +1032,16 @@ namespace MarsDiner
             {
                 hitCr.Hp -= power * 2.2f * dt;
                 hitCr.Hurt = 0.1f;
+                Sfx.Play("hit", 0.5f, hitCr.Boss ? 0.7f : 1f, 0.12f);
                 if (hitCr.Hp <= 0)
                 {
                     crawlers.Remove(hitCr);
                     Destroy(hitCr.Sq.gameObject);
+                    // v0.39 手感：擊倒的停頓、碎片、音效
+                    Sfx.Play("kill", 1f, hitCr.Boss ? 0.6f : 1f);
+                    Juice.HitStop(hitCr.Boss ? 0.18f : 0.06f);
+                    Juice.Debris(world, new Vector3(hitCr.Pos.x + hitCr.Size.x / 2, -(hitCr.Pos.y + hitCr.Size.y / 2), ZC - 0.2f), GameState.Hex("#8fd06a"), hitCr.Boss ? 18 : 8, 0.12f, 3.5f);
+                    shake = Mathf.Max(shake, 0.15f);
                     Float(hitCr.Pos, hitCr.Boss ? "擊倒守護巨獸！" : "擊倒甲殼蟲", GameState.Hex("#ffcc80"));
                     Give("meat", hitCr.Pos);
                     for (int b = 0; b < DailyEvents.MeatBonus; b++) Give("meat", hitCr.Pos);
@@ -1061,6 +1070,7 @@ namespace MarsDiner
                 float prog;
                 mineProgress.TryGetValue(i, out prog);
                 prog += power * dt;
+                Sfx.Play("dig", 0.45f, 0.9f + mineBarRatio * 0.3f, 0.11f);
                 // 越深的地層越硬（v0.20）：升級雷射後也不會一路秒穿到底
                 int L = LayerAt((hitCell.y - SURF) * METERS_PER_TILE);
                 float hardNeed = HARDNESS[t] * LAYER_HARD[L];
@@ -1070,6 +1080,13 @@ namespace MarsDiner
                 {
                     grid[i] = EMPTY;
                     mineProgress.Remove(i);
+                    // v0.39 手感：方塊碎掉的碎片與音效
+                    string dropId;
+                    DROPS.TryGetValue(t, out dropId);
+                    Color chip = dropId != null ? GameState.Item(dropId).Color : GameState.Hex("#b0603a");
+                    Juice.Debris(world, new Vector3(hitCell.x + 0.5f, -(hitCell.y + 0.5f), ZC - 0.2f), chip, 7, 0.13f, 3f);
+                    Sfx.Play("break", 0.8f);
+                    shake = Mathf.Max(shake, 0.06f);
                     RemoveDecor(hitCell.x, hitCell.y);
                     MarkDirty(hitCell.x, hitCell.y);
                     string drop;
@@ -1107,6 +1124,8 @@ namespace MarsDiner
                     // 太空衣 Lv5 以上（耐性 >100）會減少受到的傷害
                     float dmg = c.Damage * (1f - Mathf.Clamp01((GameState.SuitRating - 100) / 300f));
                     oxygen -= dmg;
+                    Sfx.Play("hurt");
+                    Juice.HitStop(0.05f);
                     invuln = 1f;
                     pVel = new Vector2(Mathf.Sign(pc.x - cc.x) * 8f, -6f);
                     Float(pPos, "-" + Mathf.CeilToInt(dmg) + " 氧氣", GameState.Hex("#ff6a5a"));
@@ -1166,6 +1185,7 @@ namespace MarsDiner
             bag.TryGetValue(id, out n);
             bag[id] = n + 1;
             Float(at, "+1 " + GameState.ItemName(id), GameState.Item(id).Color);
+            Sfx.Play(GameState.IsMineral(id) ? "ore" : "pickup", 0.7f, 1f, 0.06f);
             return true;
         }
 
@@ -1457,6 +1477,7 @@ namespace MarsDiner
             var dir = m - c;
             if (dir.magnitude > Kitchen.NetRange) m = c + dir.normalized * Kitchen.NetRange;
             Kitchen.Nets -= 1;
+            Sfx.Play("net");
             var fx = Art.Box(world, new Vector3(m.x, -m.y, ZC - 0.3f), new Vector3(Kitchen.NetRadius * 2f, Kitchen.NetRadius * 2f, 0.04f),
                              Art.Glow(null, GameState.Hex("#3aa8ff"), 1.1f, false), "netfx");
             fx.AddComponent<NetFlash>();
@@ -1506,6 +1527,7 @@ namespace MarsDiner
             if (grid[key] != EMPTY) { ShowMsg("火把要插在空的地方（洞壁旁邊）。", 1.5f); return; }
             if (GameState.Torches <= 0) { ShowMsg("沒有火把了！到補給站買（10 支 $" + GameState.TorchPrice + "）。", 2f); return; }
             GameState.Torches -= 1;
+            Sfx.Play("torch", 0.7f);
             torches[key] = MakeTorch(cell);
         }
 
@@ -1655,7 +1677,7 @@ namespace MarsDiner
 
             msgT -= Time.deltaTime;
             msgPanel.SetActive(msgT > 0);
-            if (low && msgT <= 0 && !InAirlock()) ShowMsg("氧氣不足！快回氣閘！", 1.5f);
+            if (low && msgT <= 0 && !InAirlock()) { ShowMsg("氧氣不足！快回氣閘！", 1.5f); Sfx.Play("alarm", 0.6f, 1f, 3f); }
 
             if (InAirlock())
                 hintLabel.text = leftBase ? Ui.Key("E") + " 返回基地，結束今天的探勘" : "往右走出氣閘，開始探勘 →　" + Ui.Key("A/D") + " 移動";

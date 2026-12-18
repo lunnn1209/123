@@ -643,6 +643,7 @@ namespace MarsDiner
             Built.Add(id);
             if (Built.Count >= Buildings.Length) GoalReached = true;
             Goals.AddXp(30); // v0.38 殖民地經驗
+            Sfx.Play("build");
             return true;
         }
 
