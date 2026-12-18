@@ -175,6 +175,26 @@ namespace MarsDiner
         // v0.12 起農場搬進殖民地東邊，分成兩塊農田
         public static readonly Vector2Int FarmAOrigin = new Vector2Int(56, 32), FarmASize = new Vector2Int(8, 13);
         public static readonly Vector2Int FarmBOrigin = new Vector2Int(65, 52), FarmBSize = new Vector2Int(11, 9);
+
+        // v0.35 起農場搬到東門外的「溫室農場」（世界座標 x 681~734、y 1~36 的一大片草地）
+        public static readonly Vector2Int GreenhouseOrigin = new Vector2Int(681, 1);
+
+        /// <summary>舊存檔：把殖民地裡兩塊農田上的土、作物、灑水器原樣搬進溫室農場（只做一次）。</summary>
+        public static void MigrateFarmToGreenhouse()
+        {
+            if (Flag("farm_gh") == 1) return;
+            Flags["farm_gh"] = 1;
+            var moved = new Dictionary<Vector2Int, FarmTile>();
+            foreach (var kv in Farm)
+            {
+                var c = kv.Key;
+                var da = c - FarmAOrigin; var db = c - FarmBOrigin;
+                if (da.x >= 0 && da.y >= 0 && da.x < FarmASize.x && da.y < FarmASize.y) c = GreenhouseOrigin + new Vector2Int(3, 8) + da;
+                else if (db.x >= 0 && db.y >= 0 && db.x < FarmBSize.x && db.y < FarmBSize.y) c = GreenhouseOrigin + new Vector2Int(13, 8) + db;
+                moved[c] = kv.Value;
+            }
+            Farm = moved;
+        }
         // v0.8 ~ v0.11 的農場（18×11，原點 9,7）
         public static readonly Vector2Int OldFarmOrigin = new Vector2Int(9, 7), OldFarmSize = new Vector2Int(18, 11);
 
@@ -342,7 +362,7 @@ namespace MarsDiner
             Levels = new Dictionary<string, int> { { "tank", 0 }, { "drill", 0 }, { "suit", 0 }, { "bag", 0 } };
             Built = new HashSet<string>();
             PlayTime = 0;
-            Flags = new Dictionary<string, int> { { "beacons", 2 }, { "torches", 20 }, { "torch_init", 1 } }; // 開局送 2 個返回信標、20 支火把
+            Flags = new Dictionary<string, int> { { "beacons", 2 }, { "torches", 20 }, { "torch_init", 1 }, { "farm_gh", 1 } }; // 開局送 2 個返回信標、20 支火把
             Farm = new Dictionary<Vector2Int, FarmTile>();
             // 像星露谷一樣，開局送一些種子
             Seeds = new Dictionary<string, int> { { "wheat", 4 }, { "potato", 6 }, { "tomato", 0 }, { "strawberry", 0 } };

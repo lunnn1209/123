@@ -26,7 +26,7 @@ namespace MarsDiner.EditorTools
         public const string TileDir = "Assets/MarsDiner/World/Tiles";
         public const string PaletteDir = "Assets/MarsDiner/World/Palettes";
         public const string PrefabPath = "Assets/MarsDiner/Resources/World/WorldMap.prefab";
-        static readonly string[] WallPrefixes = { "cliff", "ice", "fence", "wall" };
+        static readonly string[] WallPrefixes = { "cliff", "ice", "fence", "wall", "water", "glass" };
 
         // ---------------------------------------------------------------- 匯入設定
 
@@ -286,6 +286,59 @@ namespace MarsDiner.EditorTools
             room.exit.target = outside;
         }
 
+        /// <summary>溫室農場（v0.35）：東門外圓頂入口 → 56×40 的大溫室，草地隨意耕種，有池塘、果樹、灌木。</summary>
+        static void BuildGreenhouseFarm(Transform interiors)
+        {
+            const int W2 = 56, H2 = 40;
+            var f = MakeRoom(interiors, "farm", "溫室農場", 680, 0, W2, H2, "grass_0", "glass_wall");
+            var rng = new System.Random(35);
+            // 草地換成幾種花樣
+            for (int x = 1; x < W2 - 1; x++)
+                for (int y = 1; y < H2 - 2; y++) Put(f.floor, x, y, "grass_" + rng.Next(4));
+            // 兩側也是玻璃牆
+            for (int y = 1; y < H2 - 2; y++) { Put(f.walls, 0, y, "glass_wall"); Put(f.walls, W2 - 1, y, "glass_wall"); }
+            int gap = W2 / 2;
+            // 入口的石板路與小廣場
+            for (int y = 0; y <= 3; y++) { Put(f.floor, gap - 1, y, "path"); Put(f.floor, gap, y, "path"); }
+            for (int x = gap - 3; x <= gap + 2; x++) Put(f.floor, x, 4, "path");
+            // 池塘（水擋路，旁邊可以裝水）
+            float pcx = 44f, pcy = 27f, prx = 6.5f, pry = 4.2f;
+            for (int x = 36; x <= 52; x++)
+                for (int y = 21; y <= 33; y++)
+                {
+                    float ex = (x + 0.5f - pcx) / prx, ey = (y + 0.5f - pcy) / pry;
+                    if (ex * ex + ey * ey <= 1f) Put(f.walls, x, y, "water_" + ((x + y) % 2));
+                }
+            var pond = new GameObject("PondWater");
+            pond.transform.SetParent(f.root, false);
+            pond.transform.position = new Vector3(680 + pcx, pcy - pry - 0.4f, 0);
+            var wt = pond.AddComponent<WaterTank>();
+            wt.range = 2.2f;
+            // 樹：上緣一排、池塘旁幾棵果樹（腳下有碰撞）
+            float[][] trees =
+            {
+                new[] { 3f, 35.2f, 0 }, new[] { 7.5f, 35.6f, 1 }, new[] { 12f, 35.2f, 0 }, new[] { 17f, 35.6f, 0 }, new[] { 22f, 35.2f, 1 },
+                new[] { 33f, 35.4f, 0 }, new[] { 38f, 35.6f, 1 }, new[] { 50.5f, 35.2f, 0 }, new[] { 53f, 31f, 1 },
+                new[] { 35f, 30.5f, 1 }, new[] { 52.5f, 22.5f, 0 }, new[] { 2.6f, 14f, 1 }, new[] { 53.2f, 9f, 0 },
+            };
+            foreach (var t in trees)
+                f.Add("Tree", t[2] > 0 ? "Objects/tree_b" : "Objects/tree_a", t[0], t[1], new Vector2(0.9f, 0.5f));
+            float[][] bushes = { new[] { 31.5f, 34.6f }, new[] { 45f, 34.8f }, new[] { 40f, 20.6f }, new[] { 48.6f, 20.4f }, new[] { 1.8f, 24f }, new[] { 54f, 16f } };
+            foreach (var b in bushes) f.Add("Bush", "Objects/bush", b[0], b[1], new Vector2(0.9f, 0.4f));
+            f.Add("Sprinkler", "Objects/sprinkler", gap + 3.2f, 2.4f, new Vector2(0.4f, 0.3f));
+            f.Add("ToolRack", "Objects/tool_rack", gap - 4.2f, 1.6f, new Vector2(1.2f, 0.4f));
+            RoomSign(f, "FarmSign", gap + 2.6f, 1.6f, "溫室農場",
+                "整片草地都能用鋤頭翻土耕種（石板路、樹、池塘除外）。\n池塘邊按 " + Ui.Key("E") + " 可以把水壺裝滿。\n作物當天有澆水、過夜才會長大；成熟後用任何工具都能收成。", 1.4f, -0.2f);
+            // 可耕種範圍：整個溫室（Tillable 會排除石板路、水、樹）
+            var area = new GameObject("FarmArea");
+            area.transform.SetParent(f.root, false);
+            area.transform.position = new Vector3(680 + 1, 1, 0);
+            area.AddComponent<FarmArea>().size = new Vector2Int(W2 - 2, H2 - 3);
+            // 入口：東門外的圓頂
+            House("farm", "溫室農場", "Objects/dome", 83.4f, 40.6f, new Vector2(3.6f, 1.0f), f, 1.6f);
+            Zone("溫室農場入口", 82f, 39f, 10f, 6f, 2);
+        }
+
         /// <summary>補給站裡的櫃台：家具＋按 E 打開補給站畫面的指定分頁。</summary>
         static void SupplyDesk(Room r, string name, string sprite, float fx, float fy, Vector2 footprint, int tab, string label)
         {
@@ -493,11 +546,11 @@ namespace MarsDiner.EditorTools
             Block(rng, 64, 51, 76, 62);   // 東北：第二塊農田
             Block(rng, 25, 24, 28, 30);   // 南：倉庫（左）
             Block(rng, 33, 24, 50, 30);   // 南：倉庫（右）、種子攤
-            // 農田：深色的土
-            for (int x = FarmA.x; x < FarmA.x + FarmASize.x; x++)
-                for (int y = FarmA.y; y < FarmA.y + FarmASize.y; y++) { Put(ground, x, y, "soil_" + (x % 4) + "_" + (y % 4)); Put(decor, x, y, null); }
-            for (int x = FarmB.x; x < FarmB.x + FarmBSize.x; x++)
-                for (int y = FarmB.y; y < FarmB.y + FarmBSize.y; y++) { Put(ground, x, y, "soil_" + (x % 4) + "_" + (y % 4)); Put(decor, x, y, null); }
+            // v0.35：農田搬到東門外的「溫室農場」（獨立區塊），殖民地裡不再有農田
+            // 東門到溫室農場入口的小路
+            for (int x = 77; x <= 86; x++)
+                for (int y = 37; y <= 40; y++) Put(ground, x, y, "road_" + rng.Next(10));
+            for (int x = 66; x <= 75; x += 3) Put(decor, x, 38, "guide_r");
             // 管線：你家 → 指揮中心 → 實驗室
             for (int x = 39; x <= 42; x++) Put(decor, x, 58, "pipe_h");
             for (int x = 51; x <= 52; x++) Put(decor, x, 58, "pipe_h");
@@ -525,12 +578,13 @@ namespace MarsDiner.EditorTools
             for (int x = 25; x <= 50; x++) if (x < 29 || x > 32) Put(walls, x, 23, "wall_c_h");
             for (int x = 52; x <= 76; x++) Put(walls, x, 30, "wall_c_h");
             for (int y = 24; y <= 62; y++) if (y < 45 || y > 48) Put(walls, 24, y, "wall_c_v");
-            for (int y = 31; y <= 62; y++) Put(walls, 77, y, "wall_c_v");
+            for (int y = 31; y <= 62; y++) if (y < 37 || y > 40) Put(walls, 77, y, "wall_c_v"); // 東門 y 37~40（往溫室農場）
             for (int y = 24; y <= 29; y++) Put(walls, 51, y, "wall_c_v");
             Put(walls, 24, 63, "wall_c_es"); Put(walls, 77, 63, "wall_c_ws");
             Put(walls, 24, 23, "wall_c_en"); Put(walls, 51, 23, "wall_c_wn");
             Put(walls, 51, 30, "wall_c_es"); Put(walls, 77, 30, "wall_c_wn");
             Put(walls, 24, 44, "wall_c_post_v"); Put(walls, 24, 49, "wall_c_post_v");
+            Put(walls, 77, 36, "wall_c_post_v"); Put(walls, 77, 41, "wall_c_post_v");
             Put(walls, 28, 23, "wall_c_post_h"); Put(walls, 33, 23, "wall_c_post_h");
             // 氣閘所在的岩脊
             Fill(walls, 54, 5, 68, 12, "cliff");
@@ -555,14 +609,6 @@ namespace MarsDiner.EditorTools
                 Put(decor, x, y, r < (wild ? 0.6 : 0.7) ? "rocks_" + rng.Next(3) : r < 0.88 ? "crater" : "moss");
             }
 
-            // ---- 農場：兩塊農田（殖民地東邊）
-            foreach (var fa in new[] { new[] { FarmA.x, FarmA.y, FarmASize.x, FarmASize.y }, new[] { FarmB.x, FarmB.y, FarmBSize.x, FarmBSize.y } })
-            {
-                var farm = new GameObject("FarmArea");
-                farm.transform.SetParent(root.transform, false);
-                farm.transform.position = new Vector3(fa[0], fa[1], 0);
-                farm.AddComponent<FarmArea>().size = new Vector2Int(fa[2], fa[3]);
-            }
 
             // ---- 室內房間（放在地圖右邊很遠的地方）
             var interiors = new GameObject("Interiors").transform;
@@ -591,8 +637,11 @@ namespace MarsDiner.EditorTools
             var wt = tank.AddComponent<WaterTank>();
             wt.range = 1.5f;
             wt.interactOffset = new Vector2(0, -0.2f);
-            Sign(objects, "FarmSign", 64.6f, 43.4f, "殖民地農場",
-                Ui.Key("1") + " 鋤頭翻土、" + Ui.Key("3~6") + " 播種、" + Ui.Key("2") + " 澆水。\n作物當天有澆水、過夜才會長大；成熟後用任何工具都能收成。\n水壺沒水了，到農田上方的水箱按 " + Ui.Key("E") + " 補水。東北邊還有第二塊農田。");
+            Sign(objects, "FarmSign", 74.6f, 41.8f, "往溫室農場 →",
+                "出東門就是溫室農場：一整片草地都可以耕種，裡面還有池塘可以裝水。\n" + Ui.Key("1") + " 鋤頭翻土、" + Ui.Key("3~6") + " 播種、" + Ui.Key("2") + " 澆水。作物當天有澆水、過夜才會長大。");
+
+            // ---- 溫室農場（v0.35）：像星露谷一樣跟村莊分開的一大塊區域，從東門走過去
+            BuildGreenhouseFarm(interiors);
 
             // ---- 殖民地小鎮
             // 火星餐館

@@ -137,6 +137,7 @@ namespace MarsDiner
             cursor.sprite = WorldArt.FromArt("tile_cursor", false);
             cursor.sortingOrder = -4700;
 
+            GameState.MigrateFarmToGreenhouse();
             foreach (var c in GameState.Farm.Keys.ToList()) RefreshTile(c);
             RefreshHotbar();
             SnapCamera(true);
@@ -407,8 +408,23 @@ namespace MarsDiner
         bool Tillable(Vector2Int c)
         {
             if (map.IsWall(c)) return false;
-            foreach (var a in farmAreas) if (a != null && a.isActiveAndEnabled && a.Contains(c)) return true;
-            return false;
+            bool inFarm = false;
+            foreach (var a in farmAreas) if (a != null && a.isActiveAndEnabled && a.Contains(c)) { inFarm = true; break; }
+            if (!inFarm) return false;
+            // 溫室農場（v0.35）：石板路、池塘、牆、樹和灌木的位置不能翻土
+            var w = map.CellCenter(c);
+            if (room != null)
+            {
+                if (room.walls != null && room.walls.HasTile(room.walls.WorldToCell(w))) return false;
+                if (room.floor != null)
+                {
+                    var ft = room.floor.GetTile(room.floor.WorldToCell(w));
+                    if (ft != null && ft.name.StartsWith("path")) return false;
+                }
+            }
+            foreach (var col in Physics2D.OverlapPointAll(w))
+                if (col != null && !col.isTrigger && col.attachedRigidbody == null) return false;
+            return true;
         }
 
         void UpdateTarget()
@@ -431,10 +447,25 @@ namespace MarsDiner
             if (targetValid) cursor.transform.position = map.CellCenter(target);
         }
 
+        GameObject slotTipPanel, tilePanel;
+        Text tileLabel;
+        float slotTipT;
+
         void SelectSlot(int i)
         {
             slot = i;
             RefreshHotbar();
+            hintLabel.text = Ui.Y((i + 1) + ". " + SlotName(SLOTS[i])) + "　" + SlotDesc(SLOTS[i]);
+            slotTipT = 2.2f;
+        }
+
+        string SlotDesc(string s)
+        {
+            if (s == "hoe") return "在溫室農場的草地上翻土（體力 -" + GameState.TillCost + "）";
+            if (s == "can") return "幫翻好的土澆水（剩 " + GameState.Water + "/" + GameState.MaxWater + "，池塘或水箱按 E 補水）";
+            if (s == "sprinkler") return "放在田裡，每天早上幫上下左右 4 格澆水（剩 " + GameState.Sprinklers + "）";
+            var c = GameState.Crop(s.Substring(5));
+            return "播在翻好的土上，" + c.Days + " 天成熟（剩 " + GameState.Seeds[c.Id] + " 包）" + (SideContent.InSeason(c.Id) ? "" : "<color=#ff8a7a>　非當季</color>");
         }
 
         void UseTool()
@@ -681,9 +712,20 @@ namespace MarsDiner
                 slotCount.Add(cnt);
             }
 
+            // v0.35：底部按鍵提示列拿掉了（按鍵說明在 設定 → 按鍵說明）。
+            // 這裡改成「選工具時顯示它是什麼」的小提示，顯示 2 秒。
             var h = Ui.Panel(canvas.transform, 0, "ui_panel", 10, 0);
             Ui.Place((RectTransform)h.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(100, 40));
             hintLabel = Ui.Label(h.transform, "", 18, null, false);
+            slotTipPanel = h.gameObject;
+            slotTipPanel.SetActive(false);
+
+            // 看著作物或灑水器時，在格子上方顯示狀態（幾天成熟、今天澆水了沒）
+            var tp = Ui.Panel(canvas.transform, 0, "ui_panel", 8, 0);
+            Ui.Place((RectTransform)tp.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(100, 34));
+            tileLabel = Ui.Label(tp.transform, "", 16, null, false);
+            tilePanel = tp.gameObject;
+            tilePanel.SetActive(false);
 
             BuildShop();
 
@@ -783,8 +825,17 @@ namespace MarsDiner
                 PlaceAtWorld((RectTransform)promptPanel.transform, (Vector3)focus.Point + new Vector3(0, 1.9f, 0));
             }
 
-            string action = focus != null ? "" : "　" + Ui.Key("空白鍵/左鍵") + " " + SlotName(SLOTS[slot]) + "：" + ActionHint();
-            hintLabel.text = Ui.Key("WASD") + " 移動　" + Ui.Key("1~7") + " 換工具　" + Ui.Key("E") + " 互動　" + Ui.Key("M") + " 地圖　" + Ui.Key("I") + " 背包" + action;
+            slotTipT -= Time.deltaTime;
+            slotTipPanel.SetActive(slotTipT > 0 && !GameManager.Blocked);
+
+            // 游標指著作物、灑水器或可以做的事：在格子上方顯示
+            string tileInfo = focus == null && targetValid ? ActionHint() : "";
+            tilePanel.SetActive(tileInfo != "" && !GameManager.Blocked && supply == null);
+            if (tilePanel.activeSelf)
+            {
+                tileLabel.text = tileInfo;
+                PlaceAtWorld((RectTransform)tilePanel.transform, map.CellCenter(target) + new Vector3(0, 1.1f, 0));
+            }
 
             for (int i = floats.Count - 1; i >= 0; i--)
             {

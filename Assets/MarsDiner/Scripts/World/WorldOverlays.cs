@@ -31,7 +31,7 @@ namespace MarsDiner
         {
             new[] { "House_home", "你家" }, new[] { "House_diner", "火星餐館" }, new[] { "House_command", "指揮中心" },
             new[] { "House_lab", "生物實驗室" }, new[] { "House_workshop", "工作坊" }, new[] { "House_greenhouse_a", "水耕溫室" },
-            new[] { "House_greenhouse_b", "生態圓頂" }, new[] { "FarmSign", "農場" }, new[] { "SeedStall", "種子攤" }, new[] { "House_supply", "補給站" },
+            new[] { "House_greenhouse_b", "生態圓頂" }, new[] { "House_farm", "溫室農場" }, new[] { "SeedStall", "種子攤" }, new[] { "House_supply", "補給站" },
             new[] { "WaterTank", "水塔" }, new[] { "RoverShuttle", "接駁探測車" }, new[] { "Airlock", "探勘氣閘" },
             new[] { "WildSign", "荒地入口" },
         };
@@ -44,8 +44,9 @@ namespace MarsDiner
             new object[] { 25, 49, 32, 53, "#7a7a86" },  // 工坊
             new object[] { 25, 34, 34, 44, "#6f6f7a" },  // 工業區
             new object[] { 38, 34, 51, 50, "#8a6a5a" },  // 餐館
-            new object[] { 55, 31, 76, 50, "#6a5236" },  // 農場
-            new object[] { 64, 51, 76, 62, "#6a5236" },  // 農場 B
+            new object[] { 55, 31, 76, 50, "#7a7a86" },  // 東區：水耕溫室、生態圓頂（農場搬到東門外）
+            new object[] { 64, 51, 76, 62, "#7a7a86" },
+            new object[] { 78, 37, 86, 40, "#5a5048" },  // 往溫室農場的小路
             new object[] { 25, 24, 28, 30, "#6f6f7a" },  // 倉庫
             new object[] { 33, 24, 50, 30, "#6f6f7a" },
             new object[] { 3, 25, 22, 58, "#8a4a30" },   // 荒地
@@ -86,7 +87,7 @@ namespace MarsDiner
             // 自己一個畫布、排在最上層，蓋過任務框和資訊欄
             var cv = Ui.MakeCanvas(transform, 40);
             panel = cv.gameObject;
-            var bg = Ui.Image(cv.transform, "ui_white", new Color(0, 0, 0, 0.6f), false);
+            var bg = Ui.Image(cv.transform, "ui_white", new Color(0, 0, 0, 0.6f));
             Ui.Stretch(bg.rectTransform);
             bg.transform.SetParent(cv.transform, false);
             if (m == "map") BuildMap(); else BuildInventory();
@@ -222,29 +223,162 @@ namespace MarsDiner
         }
 
         // ================================================================ 背包／倉庫
-        void BuildInventory()
+        // ================================================================ 背包（v0.35 改成格子＋分類＋說明）
+
+        static readonly string[] InvTabs = { "全部", "食材", "作物", "礦物", "種子", "道具" };
+        int invTab;
+        string invSel;
+        Transform invGrid;
+        Text invDetail;
+        readonly List<Image> invTabBg = new List<Image>();
+
+        struct InvItem { public string Id, Name, Icon, Cat; public int Count; public Color Color; }
+
+        static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl" };
+        static readonly string[] CropIds = { "potato", "wheat", "tomato", "strawberry" };
+        static readonly string[] OreIds = { "iron", "copper", "titanium", "gold", "rare" };
+
+        static readonly Dictionary<string, string> ItemInfo = new Dictionary<string, string>
         {
-            var v = Ui.Panel(panel.transform, 860, "ui_panel", 20, 8);
-            Ui.Place((RectTransform)v.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860, 100));
-            Ui.Header(v.transform, "背包與倉庫　<size=16>" + Ui.Key("I") + " 關閉｜" + Ui.Key("M") + " 地圖</size>", 26);
-            Ui.Label(v.transform, "資金 " + Ui.Y("$" + GameState.Money) + "　評價 " + Ui.Y(GameState.StarText) + "　返回信標 " + Ui.Y(GameState.Beacons + " 個") +
-                     "　體力 " + GameState.Energy + "／水壺 " + GameState.Water, 18);
+            { "ice", "冰晶：地底冰窟層、殖民地製冰廠都拿得到。做湯、甜點會用到。" },
+            { "fungus", "火星菇：菌洞層和荒地採得到。燉菜、燉飯的主角。" },
+            { "microbe", "發光微生物：地底會發光的小東西，靠近就撿起來。做沙拉、湯。" },
+            { "meat", "甲殼肉：打倒地底的甲殼蟲掉的。燒烤、火鍋必備。" },
+            { "pepper", "熔岩辣椒：只在熔岩層找得到，讓料理變辣。" },
+            { "pearl", "深淵珍珠：深淵層的稀有食材，做最高級的料理。" },
+            { "potato", "火星馬鈴薯：溫室農場種的，3 天成熟。薯泥、薯條。" },
+            { "wheat", "星麥：溫室農場種的，2 天成熟。麵包、拉麵。" },
+            { "tomato", "紅土番茄：溫室農場種的，4 天成熟，之後每 2 天能再收。" },
+            { "strawberry", "霜晶草莓：溫室農場種的，可以一直收成。做甜點。" },
+            { "iron", "鐵礦：紅土層最常見。蓋建築、升級裝備，也能在補給站賣錢。" },
+            { "copper", "銅礦：紅土層到冰窟層。蓋建築、升級裝備。" },
+            { "titanium", "鈦礦：冰窟層以下，鑽頭 Lv2 才挖得動。" },
+            { "gold", "金礦：菌洞層以下，鑽頭 Lv3 才挖得動，很值錢。" },
+            { "rare", "稀土結晶：熔岩層和深淵層，最高級的礦物。" },
+            { "beacon", "返回信標：在地底按 R 馬上回基地。補給站有賣。" },
+            { "torch", "火把：地底很暗，按滑鼠右鍵或 F 插火把照明，再按一次收回。補給站有賣。" },
+            { "sprinkler", "自動灑水器：放在田裡，每天早上幫上下左右 4 格澆水。種子攤可以做。" },
+        };
 
-            Section(v.transform, "冷藏庫（食材）", GameState.Storage);
-            Section(v.transform, "礦物倉庫", GameState.Minerals);
-            var seeds = GameState.Seeds.ToDictionary(kv => kv.Key, kv => kv.Value);
-            var line = string.Join("　", GameState.Crops.Select(c => c.SeedName + " " + Ui.Y(seeds[c.Id] + "") +
-                (SideContent.InSeason(c.Id) ? "" : "<color=#8a93a8>（非當季）</color>")).ToArray());
-            Ui.Label(v.transform, Ui.C("■ 種子") + "\n" + line, 18);
-
-            Ui.Label(v.transform, Ui.C("■ 進行中") + "\n居民委託：" + SideContent.ActiveRequestsText() +
-                     (SideContent.OrdersActive && !SideContent.OrderDone ? "\n本週訂單（剩 " + SideContent.DaysLeftInWeek + " 天）：" + SideContent.OrderText() : ""), 18);
+        static string IconOf(string id)
+        {
+            if (id.StartsWith("seed:")) return "seed_" + id.Substring(5);
+            switch (id)
+            {
+                case "meat": return "crawler_a";
+                case "beacon": return "upg_tank";
+                case "torch": return "sign_glow";
+                case "sprinkler": return "tool_sprinkler";
+            }
+            if (CropIds.Contains(id)) return "crop_" + id + "_3";
+            var it = GameState.Items.FirstOrDefault(x => x.Id == id);
+            if (it != null && !string.IsNullOrEmpty(it.Icon)) return it.Icon;
+            return id;
         }
 
-        static void Section(Transform p, string title, Dictionary<string, int> items)
+        List<InvItem> InvItems()
         {
-            var have = items.Where(kv => kv.Value > 0).Select(kv => GameState.ItemName(kv.Key) + " " + Ui.Y(kv.Value + "")).ToArray();
-            Ui.Label(p, Ui.C("■ " + title) + "\n" + (have.Length == 0 ? "<color=#8a93a8>（空的）</color>" : string.Join("　", have)), 18);
+            var list = new List<InvItem>();
+            foreach (var id in FoodIds) list.Add(Make(id, "食材", GameState.Storage.ContainsKey(id) ? GameState.Storage[id] : 0));
+            foreach (var id in CropIds) list.Add(Make(id, "作物", GameState.Storage.ContainsKey(id) ? GameState.Storage[id] : 0));
+            foreach (var id in OreIds) list.Add(Make(id, "礦物", GameState.Minerals.ContainsKey(id) ? GameState.Minerals[id] : 0));
+            foreach (var c in GameState.Crops)
+                list.Add(new InvItem { Id = "seed:" + c.Id, Name = c.SeedName, Icon = "seed_" + c.Id, Cat = "種子", Count = GameState.Seeds[c.Id], Color = GameState.Item(c.Id).Color });
+            list.Add(new InvItem { Id = "beacon", Name = "返回信標", Icon = IconOf("beacon"), Cat = "道具", Count = GameState.Beacons, Color = Ui.Cyan });
+            list.Add(new InvItem { Id = "torch", Name = "火把", Icon = IconOf("torch"), Cat = "道具", Count = GameState.Torches, Color = GameState.Hex("#ffb35a") });
+            list.Add(new InvItem { Id = "sprinkler", Name = "自動灑水器", Icon = IconOf("sprinkler"), Cat = "道具", Count = GameState.Sprinklers, Color = Ui.Cyan });
+            return list;
+        }
+
+        static InvItem Make(string id, string cat, int n)
+        {
+            var it = GameState.Item(id);
+            return new InvItem { Id = id, Name = it.Name, Icon = IconOf(id), Cat = cat, Count = n, Color = it.Color };
+        }
+
+        void BuildInventory()
+        {
+            var v = Ui.Panel(panel.transform, 900, "ui_panel", 20, 8);
+            Ui.Place((RectTransform)v.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 100));
+            Ui.Header(v.transform, "背包與倉庫　<size=16>" + Ui.Key("I") + " 關閉｜" + Ui.Key("M") + " 地圖</size>", 26);
+            Ui.Label(v.transform, "資金 " + Ui.Y("$" + GameState.Money) + "　評價 " + Ui.Y(GameState.StarText) +
+                     "　體力 " + GameState.Energy + "/" + GameState.MaxEnergy + "　水壺 " + GameState.Water + "/" + GameState.MaxWater, 18);
+
+            // 分類按鈕
+            var tabs = Ui.Row(v.transform, 6, true);
+            invTabBg.Clear();
+            for (int i = 0; i < InvTabs.Length; i++)
+            {
+                int k = i;
+                var b = Ui.Button(tabs.transform, InvTabs[i], () => { invTab = k; RefreshInventory(); }, 18);
+                Ui.Size(b, -1, 38);
+                invTabBg.Add(b.GetComponent<Image>());
+            }
+
+            // 格子
+            var gridGo = new GameObject("Grid", typeof(RectTransform));
+            gridGo.transform.SetParent(v.transform, false);
+            var g = gridGo.AddComponent<GridLayoutGroup>();
+            g.cellSize = new Vector2(92, 92);
+            g.spacing = new Vector2(8, 8);
+            g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            g.constraintCount = 9;
+            var fit = gridGo.AddComponent<ContentSizeFitter>();
+            fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            invGrid = gridGo.transform;
+
+            // 說明
+            var d = Ui.Panel(v.transform, 860, "ui_btn", 12, 4);
+            invDetail = Ui.Label(d.transform, "", 18);
+
+            Ui.Label(v.transform, Ui.C("■ 進行中") + "　居民委託：" + SideContent.ActiveRequestsText() +
+                     (SideContent.OrdersActive && !SideContent.OrderDone ? "\n本週訂單（剩 " + SideContent.DaysLeftInWeek + " 天）：" + SideContent.OrderText() : ""), 16);
+            RefreshInventory();
+        }
+
+        void RefreshInventory()
+        {
+            for (int i = 0; i < invTabBg.Count; i++) invTabBg[i].sprite = Art.UiSprite(i == invTab ? "ui_header" : "ui_btn");
+            foreach (Transform c in invGrid) Destroy(c.gameObject);
+            var items = InvItems().Where(x => invTab == 0 ? x.Count > 0 || x.Cat == "道具" : x.Cat == InvTabs[invTab]).ToList();
+            if (items.Count > 0 && (invSel == null || !items.Any(x => x.Id == invSel))) invSel = items[0].Id;
+            foreach (var it in items)
+            {
+                var item = it;
+                var cell = Ui.Image(invGrid, item.Id == invSel ? "ui_header" : "ui_btn");
+                var btn = cell.gameObject.AddComponent<Button>();
+                btn.transition = Selectable.Transition.None;
+                btn.onClick.AddListener(() => { invSel = item.Id; RefreshInventory(); });
+                var icon = Ui.Image(cell.transform, item.Icon, null, false);
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+                if (item.Count <= 0) icon.color = new Color(1, 1, 1, 0.3f);
+                Ui.Place(icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 8), new Vector2(54, 54));
+                var n = Ui.Label(cell.transform, item.Count.ToString(), 18, item.Count > 0 ? Color.white : new Color(0.55f, 0.58f, 0.66f), false, TextAnchor.LowerRight);
+                Ui.Outline(n, new Color(0.05f, 0.06f, 0.1f), 2);
+                Ui.Place(n.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-6, 2), new Vector2(70, 24));
+                n.raycastTarget = false;
+            }
+            var sel = items.FirstOrDefault(x => x.Id == invSel);
+            if (sel.Id == null) { invDetail.text = "<color=#8a93a8>這一類還沒有東西。</color>"; return; }
+            string info;
+            string key = sel.Id.StartsWith("seed:") ? sel.Id.Substring(5) : sel.Id;
+            if (sel.Id.StartsWith("seed:"))
+            {
+                var c = GameState.Crop(key);
+                info = sel.Name + "：種在溫室農場翻好的土上，" + c.Days + " 天成熟、一次收 " + c.Yield + " 個" + (c.Regrow > 0 ? "，之後每 " + c.Regrow + " 天能再收" : "") +
+                       "。" + (SideContent.InSeason(key) ? "" : "<color=#ff8a7a>（現在不是當季）</color>") + "種子攤有賣。";
+            }
+            else ItemInfo.TryGetValue(sel.Id, out info);
+            string uses = "";
+            var it2 = GameState.Items.FirstOrDefault(x => x.Id == key);
+            if (it2 != null)
+            {
+                var rs = GameState.Recipes.Where(r => r.Needs.ContainsKey(key)).Select(r => r.Name).Take(5).ToArray();
+                if (rs.Length > 0) uses = "\n<color=#8a93a8>會用到它的料理：</color>" + string.Join("、", rs);
+                if (it2.Price > 0) uses += "\n<color=#8a93a8>補給站收購價：</color>" + Ui.Y("$" + it2.Price) + " / 個";
+            }
+            invDetail.text = Ui.Y(sel.Name) + "　×" + sel.Count + "　<color=#8a93a8>" + sel.Cat + "</color>\n" + (info ?? "") + uses;
         }
     }
 }

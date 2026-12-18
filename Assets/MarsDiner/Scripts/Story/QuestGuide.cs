@@ -41,7 +41,7 @@ namespace MarsDiner
             if (q == null) return null;
             switch (Kind(q))
             {
-                case "farm": return "FarmSign";
+                case "farm": return "House_farm";
                 case "dive": return "RoverShuttle";
                 case "diner": return "House_diner";
                 case "build": return "House_supply";
@@ -71,7 +71,7 @@ namespace MarsDiner
             if (q == null || Story.State != 1) return "";
             switch (q.Key)
             {
-                case "harvested": return "去東邊農場：鋤頭翻土 → 種子 → 澆水，等幾天就能收成";
+                case "harvested": return "出東門到溫室農場：鋤頭翻土 → 種子 → 澆水，等幾天就能收成";
                 case "maxdepth":
                     if (q.Target >= 140) return "需要太空衣 Lv4 抵抗高壓，帶好返回信標再往下挖";
                     if (q.Target >= 110) return "熔岩層很燙：先把太空衣升到 Lv3 再下去";
