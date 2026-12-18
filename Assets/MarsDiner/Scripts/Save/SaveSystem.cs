@@ -126,6 +126,9 @@ namespace MarsDiner
             Fill(GameState.Minerals, s.minerals);
             Fill(GameState.Levels, s.levels);
             Fill(GameState.Seeds, s.seeds);
+            // 新遊戲才有的預設旗標先拿掉，舊存檔才會跑搬家（溫室農場 v0.35、開墾 v0.36）
+            GameState.Flags.Remove("farm_gh");
+            GameState.Flags.Remove("colony_v36");
             Fill(GameState.Flags, s.flags);
             if (s.built != null) foreach (var b in s.built) GameState.Built.Add(b);
             if (s.farm != null)
@@ -150,6 +153,7 @@ namespace MarsDiner
                     t.Growth = st.growth;
                 }
             }
+            Colony.MigrateLegacy(); // v0.35 以前的存檔：殖民地早就蓋好、大家都在
             return true;
         }
 

@@ -99,12 +99,18 @@ namespace MarsDiner
             // ---------------------------------------------------------- 左欄
             var left = Ui.ScrollPanel(rt, 560, 600, out leftScroll, 16, 8);
             Column((RectTransform)leftScroll.transform, true, 560, 12);
-            Ui.Header(left.transform, "殖民地補給站", 30);
+            // v0.36：補給站還沒蓋好前，只有著陸艙的臨時終端（賣礦、買火把）
+            bool depot = GameState.Has("supply") || Colony.Legacy;
+            bool diner = GameState.Has("diner") || Colony.Legacy;
+            if (!diner && tab != 0) tab = lastTab = 0;
+            Ui.Header(left.transform, depot ? "殖民地補給站" : "著陸艙終端（臨時）", 30);
             Ui.Label(left.transform, "資金 " + Ui.Y("$" + GameState.Money) + "　　評價 " + Ui.Y(GameState.StarText), 24);
             Ui.Label(left.transform, "冷藏庫：" + GameState.ItemsText(GameState.Storage), 18, Dim);
 
-            Ui.Label(left.transform, Ui.C("■ 裝備升級"), 18);
-            foreach (var u in GameState.Upgrades)
+            if (!depot)
+                Ui.Label(left.transform, "<size=12>蓋好「補給站」之後才能升級裝備、買返回信標。</size>", 18, GameState.Hex("#ffb070"));
+            else Ui.Label(left.transform, Ui.C("■ 裝備升級"), 18);
+            if (depot) foreach (var u in GameState.Upgrades)
             {
                 var id = u.Id;
                 int lv = GameState.Lv(id);
@@ -131,6 +137,7 @@ namespace MarsDiner
             }
 
             // 返回信標（消耗品）
+            if (depot)
             {
                 var row = Ui.Row(left.transform, 8);
                 var l = Ui.Label(row.transform, "返回信標　" + Ui.Y("$" + GameState.BeaconPrice) + "　持有 " + Ui.Y(GameState.Beacons + "") +
@@ -202,13 +209,17 @@ namespace MarsDiner
             var t1 = Ui.Button(tabs.transform, "餐館經營 " + GameState.StarText, () => { tab = 1; Build(); }, 18);
             var t2 = Ui.Button(tabs.transform, "料理研發", () => { tab = 2; Build(); }, 18);
             Ui.SetInteractable(tab == 0 ? t0 : tab == 1 ? t1 : t2, false);
+            if (!diner) { Ui.SetInteractable(t1, false); Ui.SetInteractable(t2, false); }
             if (tab == 1) { BuildDiner(right.transform); }
             else if (tab == 2) { BuildResearch(right.transform); }
             else
             {
+                int later = 0;
                 foreach (var bd in GameState.Buildings)
                 {
                     var id = bd.Id;
+                    // v0.36：之後章節才能蓋的先不列出來
+                    if (!GameState.Has(id) && bd.Chapter > Story.Chapter && !Colony.Legacy) { later++; continue; }
                     bool built = GameState.Has(id);
                     var card = Ui.Image(right.transform, built ? "ui_header" : "ui_btn");
                     var cv = card.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -225,7 +236,7 @@ namespace MarsDiner
                     iv.spacing = 2;
                     Ui.Size(info, -1, -1, 1);
                     Ui.Label(info, (built ? Ui.C("■ ") : "") + bd.Name + "<size=12>　" + bd.Desc + "</size>", 18);
-                    if (!built) Ui.Label(info, CostText(bd), 12);
+                    if (!built) Ui.Label(info, CostText(bd) + (!string.IsNullOrEmpty(bd.Requires) && !GameState.Has(bd.Requires) ? "　<color=#ff8a7a>要先蓋好" + GameState.Building(bd.Requires).Name + "</color>" : ""), 12);
                     Button b;
                     if (built)
                     {
@@ -240,13 +251,13 @@ namespace MarsDiner
                     Ui.Size(b, 110, 44);
                 }
                 if (GameState.GoalReached)
-                    Ui.Label(right.transform, "所有建築完成，殖民地擴建成功！（垂直切片目標達成，可以繼續玩）", 18, GameState.Hex("#8cff7a"));
+                    Ui.Label(right.transform, "所有建築完成，赤岩殖民地蓋好了！", 18, GameState.Hex("#8cff7a"));
                 else
-                    Ui.Label(right.transform, "<size=12>蓋好的建築會出現在地表的平原上。目標：蓋完全部 " + GameState.Buildings.Length + " 棟。</size>", 18, Dim);
+                    Ui.Label(right.transform, "<size=12>蓋好的建築會出現在殖民地的鷹架建地上。" + (later > 0 ? "還有 " + later + " 棟會在之後的章節解鎖。" : "") + "</size>", 18, Dim);
             }
 
             // ---------------------------------------------------------- 出發
-            var go = Ui.Button(rt, InWorld ? "離開補給站 [E]" : "出發：第 " + (GameState.Day + 1) + " 個火星日", Leave, 24);
+            var go = Ui.Button(rt, InWorld ? (depot ? "離開補給站 [E]" : "離開 [E]") : "出發：第 " + (GameState.Day + 1) + " 個火星日", Leave, 24);
             Ui.Place((RectTransform)go.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(420, 50));
 
             Canvas.ForceUpdateCanvases();

@@ -197,7 +197,7 @@ namespace MarsDiner
                 }
             }
             lines.Add("帶回食材：" + GameState.ItemsText(food));
-            lines.Add("帶回礦物：" + GameState.ItemsText(minerals) + "（存進礦物倉庫，可以蓋建築或到殖民地的補給站出售）");
+            lines.Add("帶回礦物：" + GameState.ItemsText(minerals) + "（存進礦物倉庫，可以蓋建築或" + (GameState.Has("supply") || Colony.Legacy ? "到殖民地的補給站出售）" : "在建地選單左邊賣掉）"));
             // 殖民地建築的每日產出
             if (GameState.Has("greenhouse"))
             {
@@ -209,10 +209,25 @@ namespace MarsDiner
                 GameState.Storage["ice"] += 3;
                 lines.Add(Ui.C("製冰廠今日產出：冰晶 ×3（已放進冷藏庫）"));
             }
+            if (GameState.Has("hydro"))
+            {
+                string[] crops = { "potato", "wheat", "tomato", "strawberry" };
+                var c = crops[(GameState.Day * 7 + 3) % crops.Length];
+                GameState.Storage[c] += 2;
+                lines.Add(Ui.C("水耕溫室今日收成：" + GameState.ItemName(c) + " ×2（已放進冷藏庫）"));
+            }
             lines.Add("");
             lines.Add("冷藏庫：" + GameState.ItemsText(GameState.Storage));
             lines.Add("礦物倉庫：" + GameState.ItemsText(GameState.Minerals));
             var s = Switch<InfoScreen>("DiveResult");
+            if (!GameState.Has("diner"))
+            {
+                // v0.36 開墾：餐館還沒蓋好，晚上沒地方營業，直接回著陸艙休息
+                lines.Add("");
+                lines.Add("<color=#ffd24a>殖民地還沒有餐館。到殖民地中間的鷹架建地按 E，用鐵礦把餐館蓋起來吧！</color>");
+                s.Setup("第 " + GameState.Day + " 個火星日｜探勘結束", string.Join("\n", lines.ToArray()), "回著陸艙休息", "sky_bg", NextDay);
+                return;
+            }
             s.Setup("第 " + GameState.Day + " 個火星日｜探勘結束", string.Join("\n", lines.ToArray()), "回餐館準備今晚的菜單", "sky_bg", ShowPrep);
         }
 

@@ -173,3 +173,73 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# ---- v0.36：開墾用的宿舍艙與建地鷹架 ------------------------------------
+def dorm():
+    """宿舍艙：48x34 → 144x102。"""
+    w, h = 48, 34
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = im.load()
+    out = hexc("#1d2230")
+    for y in range(8, 32):
+        for x in range(3, 45):
+            px[x, y] = hexc("#d8dde6" if y < 20 else "#b9c0cc")
+    for x in range(5, 43):  # 半圓屋頂
+        for y in range(2, 9):
+            if ((x - 24) / 19.5) ** 2 + ((y - 9) / 7) ** 2 <= 1:
+                px[x, y] = hexc("#e9edf3")
+    for x in range(3, 45):
+        px[x, 20] = hexc("#e8453c")  # 紅色腰帶
+    for wx in (9, 33):  # 圓窗
+        for y in range(11, 17):
+            for x in range(wx, wx + 6):
+                if ((x - wx - 2.5) ** 2 + (y - 13.5) ** 2) <= 7:
+                    px[x, y] = hexc("#4ab8e8")
+    for y in range(22, 32):  # 門
+        for x in range(21, 27):
+            px[x, y] = hexc("#5b6b80")
+    px[25, 27] = hexc("#ffd166")
+    pts = [(x, y) for y in range(h) for x in range(w) if px[x, y][3] > 0]
+    edge = set()
+    for x, y in pts:
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nx, ny = x + dx, y + dy
+            if 0 <= nx < w and 0 <= ny < h and px[nx, ny][3] == 0:
+                edge.add((x, y))
+    for x, y in edge:
+        px[x, y] = out
+    return up(im)
+
+
+def scaffold():
+    """建地：鷹架＋材料箱＋黃黑警示條，32x26 → 96x78。"""
+    w, h = 32, 26
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = im.load()
+    pole = hexc("#8a94a6")
+    for x in (2, 15, 29):
+        for y in range(2, 24):
+            px[x, y] = pole
+    for y in (2, 12):
+        for x in range(2, 30):
+            px[x, y] = pole
+    for i in range(10):  # 斜撐
+        px[3 + i, 3 + i] = pole
+        px[28 - i, 3 + i] = pole
+    for x in range(0, 32):  # 警示條
+        for y in range(22, 25):
+            px[x, y] = hexc("#ffcc33" if (x // 3) % 2 == 0 else "#2a2a2a")
+    for y in range(15, 22):  # 材料箱
+        for x in range(5, 13):
+            px[x, y] = hexc("#b5793e" if y != 15 else "#8a5a2e")
+    for y in range(17, 22):
+        for x in range(18, 26):
+            px[x, y] = hexc("#6b7b8c" if y != 17 else "#4a5666")
+    return up(im)
+
+
+if __name__ == "__main__":
+    dorm().save(OBJS / "dorm.png")
+    scaffold().save(OBJS / "scaffold.png")
+    print("dorm + scaffold done")

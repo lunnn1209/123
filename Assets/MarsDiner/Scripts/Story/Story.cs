@@ -30,7 +30,38 @@ namespace MarsDiner
         public static bool AllDone { get { return Index >= Quests.Length; } }
         public static QuestDef Current { get { return AllDone ? null : Quests[Index]; } }
         public static int Ending { get { return GameState.Flag("ending"); } }
-        public static int Chapter { get { return AllDone ? 5 : Current.Chapter; } }
+        public static int Chapter { get { return AllDone ? Quests[Quests.Length - 1].Chapter : Current.Chapter; } }
+
+        /// <summary>這個任務是不是已經回報完成了（v0.36，給移民進駐用）。</summary>
+        public static bool IsDone(string questId)
+        {
+            int i = Array.FindIndex(Quests, q => q.Id == questId);
+            return i >= 0 && Index > i;
+        }
+
+        // v0.35 以前的任務順序（舊存檔用來對照）
+        static readonly string[] LegacyIds =
+        {
+            "c1_harvest", "c1_serve", "c1_mine", "c1_greenhouse", "c2_depth", "c2_icemaker", "c2_rep", "c2_o2",
+            "c3_microbe", "c3_depth", "c3_rare", "c3_refinery", "c4_expand", "c4_parfait", "c4_soup", "c4_rep", "c4_tower",
+            "c5_bottom", "c5_guardian", "c5_rare", "c5_feast",
+        };
+
+        /// <summary>舊存檔：照任務 id 找到新任務表的位置；新表沒有的任務就跳到同一章第一個任務。</summary>
+        public static void RemapLegacyQuest()
+        {
+            int old = Index;
+            if (old >= LegacyIds.Length) { Set("quest", Quests.Length); return; }
+            string id = LegacyIds[old];
+            int i = Array.FindIndex(Quests, q => q.Id == id);
+            if (i < 0)
+            {
+                int ch = id[1] - '0';
+                i = Array.FindIndex(Quests, q => q.Chapter == ch);
+                Set("qstate", 0);
+            }
+            Set("quest", Mathf.Max(0, i));
+        }
 
         /// <summary>任務目前的進度數值（已經扣掉接任務時的基準）。</summary>
         public static int Progress(QuestDef q)

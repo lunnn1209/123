@@ -105,13 +105,15 @@ namespace MarsDiner
             map = Instantiate(prefab, transform).GetComponent<WorldMap>();
             map.name = "WorldMap";
             TownsfolkData.Register();
+            var arrivals = Colony.ProcessArrivals();
+            ApplyColony();
             DailyEvents.SetupWorld(map, map.transform);
             bounds = outdoorBounds = map.WorldBounds();
             farmAreas = map.GetComponentsInChildren<FarmArea>(true);
             interactables = map.GetComponentsInChildren<Interactable>(true);
             zones = map.GetComponentsInChildren<AreaZone>(true);
             rooms = map.GetComponentsInChildren<InteriorRoom>(true);
-            doors = map.GetComponentsInChildren<DoorLink>(true);
+            doors = map.GetComponentsInChildren<DoorLink>(false); // 還沒蓋好的建築，門也一起藏起來了
             foreach (var d in doors) if (d != null && d.name == "Door_diner") dinerDoor = d;
 
             // 地圖上的靜態圖片依 Y 排序（越下面越前面）；Tilemap 已經在編輯器設好 -5000 以下的順序
@@ -145,7 +147,19 @@ namespace MarsDiner
             if (SideContent.DayInSeason == 1 && GameState.Day > 1)
                 ShowMsg("季節更替：" + SideContent.SeasonNames[SideContent.Season] + "開始了！種子商店換上當季種子。", 5f);
             else
-            ShowMsg("第 " + GameState.Day + " 個火星日・早上｜出門照顧農場、逛逛殖民地，準備好就跟著地上的黃色箭頭出南門，搭接駁探測車出發探勘", 5f);
+            ShowMsg("第 " + GameState.Day + " 個火星日・早上｜" + (GameState.Has("farm") || Colony.Legacy ? "出門照顧農場、逛逛殖民地" : "到殖民地的鷹架建地蓋房子") + "，準備好就跟著地上的黃色箭頭出南門，搭接駁探測車出發探勘", 5f);
+
+            // 移民船抵達（v0.36）
+            if (arrivals.Count > 0)
+            {
+                var names = string.Join("、", arrivals.Select(a => a.Name).ToArray());
+                bool visitor = arrivals.All(a => a.Visitor);
+                DialogueBox.Play(new[]
+                {
+                    new Line { Speaker = null, Text = visitor ? "一艘小型穿梭機降落在殖民地南邊。\n" + names + "來訪了！" : "清晨，移民船降落在殖民地南邊的停機坪。\n" + names + "搬進了赤岩殖民地！" },
+                    new Line { Speaker = "kettle", Text = visitor ? "嗶！有貴客！主廚，今晚要拿出真本事了！" : "嗶嗶！殖民地變熱鬧了！新來的人晚上也會來餐館吃飯喔！" },
+                }, null);
+            }
 
             // 今天有隨機事件：第一次進來時播一段說明
             var ev = DailyEvents.Today;
@@ -154,6 +168,53 @@ namespace MarsDiner
                 GameState.Flags["event_seen"] = GameState.Day;
                 DialogueBox.Play(new[] { new Line { Speaker = null, Text = "【今日事件】" + ev.Name + "\n\n" + ev.Desc } }, null);
             }
+        }
+
+        // ================================================================ 開墾（v0.36）
+
+        /// <summary>
+        /// 還沒蓋的建築藏起來、換成鷹架建地；還沒搬來的人藏起來；
+        /// 已經搬來、但家還沒蓋好的主線角色，先待在著陸艙旁邊。
+        /// </summary>
+        void ApplyColony()
+        {
+            foreach (var g in map.GetComponentsInChildren<BuildGate>(true)) g.Refresh();
+            foreach (var c in map.GetComponentsInChildren<ConstructionSite>(true)) c.Refresh();
+            var home = map.transform.Find("Objects/House_home");
+            if (home == null) home = FindDeep(map.transform, "House_home");
+            Vector3 camp = home != null ? home.position + new Vector3(4.6f, -2.2f, 0) : Vector3.zero;
+            int k = 0;
+            foreach (var n in map.GetComponentsInChildren<NpcActor>(true))
+            {
+                if (!Colony.Arrived(n.npcId)) { n.gameObject.SetActive(false); continue; }
+                n.gameObject.SetActive(true);
+                string b;
+                if (Colony.Homes.TryGetValue(n.npcId, out b) && !GameState.Has(b))
+                    n.transform.position = camp + new Vector3(1.4f * k++, 0, 0);
+            }
+        }
+
+        /// <summary>v0.36：房子剛蓋好，還在著陸艙旁邊等的居民馬上搬進去（站到新房子門口）。</summary>
+        void MoveHomeIn()
+        {
+            var home = FindDeep(map.transform, "House_home");
+            if (home == null) return;
+            Vector3 camp = home.position + new Vector3(4.6f, -2.2f, 0);
+            foreach (var n in map.GetComponentsInChildren<NpcActor>(false))
+            {
+                string b;
+                if (!Colony.Homes.TryGetValue(n.npcId, out b) || !GameState.Has(b)) continue;
+                if (Vector2.Distance(n.transform.position, camp) > 6f) continue;
+                var h = FindDeep(map.transform, GameState.Building(b).House);
+                if (h != null) n.transform.position = h.position + new Vector3(1.6f, -1.4f, 0);
+            }
+        }
+
+        static Transform FindDeep(Transform t, string name)
+        {
+            if (t.name == name) return t;
+            foreach (Transform c in t) { var r = FindDeep(c, name); if (r != null) return r; }
+            return null;
         }
 
         // ================================================================ 給居民、事件用的查詢
@@ -932,6 +993,15 @@ namespace MarsDiner
             supply = null;
             // 剛蓋好的建築馬上出現在建地上
             if (map != null) foreach (var b in map.GetComponentsInChildren<BuildingSlot>()) b.Refresh();
+            // v0.36：剛蓋好的房子馬上從鷹架變成建築，門也能進去
+            if (map != null)
+            {
+                foreach (var g in map.GetComponentsInChildren<BuildGate>(true)) g.Refresh();
+                foreach (var c in map.GetComponentsInChildren<ConstructionSite>(true)) c.Refresh();
+                doors = map.GetComponentsInChildren<DoorLink>(false);
+                foreach (var d in doors) if (d != null && d.name == "Door_diner") dinerDoor = d;
+                MoveHomeIn();
+            }
             Story.Tick();
         }
 

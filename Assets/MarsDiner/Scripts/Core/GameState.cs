@@ -65,6 +65,12 @@ namespace MarsDiner
         public string Id, Name, Desc;
         public int Cost;
         public Dictionary<string, int> Needs; // 需要的礦物
+        /// <summary>v0.36 開墾：地圖上對應的建築物件名稱（House_diner、Dorm_1…）；null＝蓋在建地格子上的小建築。</summary>
+        public string House;
+        /// <summary>第幾章才能蓋。</summary>
+        public int Chapter = 1;
+        /// <summary>要先蓋好哪一棟。</summary>
+        public string Requires;
     }
 
     /// <summary>全域遊戲狀態：金錢、聲望、食材、礦物、裝備等級、殖民地建築，以及所有平衡數值。</summary>
@@ -314,17 +320,41 @@ namespace MarsDiner
         /// <summary>殖民地建築：花錢＋礦物蓋，蓋好永久生效，也會出現在地表上。</summary>
         public static readonly BuildingDef[] Buildings =
         {
-            new BuildingDef { Id = "greenhouse", Name = "溫室", Desc = "每天早上收成火星菇 ×2", Cost = 120,
-                Needs = new Dictionary<string, int> { { "iron", 4 }, { "copper", 2 } } },
-            new BuildingDef { Id = "icemaker", Name = "製冰廠", Desc = "每天早上產出冰晶 ×3", Cost = 150,
-                Needs = new Dictionary<string, int> { { "iron", 3 }, { "copper", 4 } } },
-            new BuildingDef { Id = "o2plant", Name = "氧氣工廠", Desc = "出艙氧氣上限 +20 秒", Cost = 200,
-                Needs = new Dictionary<string, int> { { "iron", 5 }, { "titanium", 2 } } },
-            new BuildingDef { Id = "refinery", Name = "礦石精煉廠", Desc = "礦物售價 ×1.5", Cost = 250,
+            // ---- v0.36 開墾：一開始只有著陸艙，下面這些都要自己蓋，蓋好才會出現在地圖上
+            new BuildingDef { Id = "diner", Name = "火星餐館", Desc = "晚上開店的地方。蓋好才能營業", Cost = 40, House = "House_diner",
+                Needs = new Dictionary<string, int> { { "iron", 3 } } },
+            new BuildingDef { Id = "farm", Name = "溫室農場", Desc = "東門外的大溫室，整片草地都能種", Cost = 60, House = "House_farm", Requires = "diner",
+                Needs = new Dictionary<string, int> { { "iron", 4 } } },
+            new BuildingDef { Id = "supply", Name = "補給站", Desc = "裝備升級、雇員工、研發料理的地方", Cost = 80, House = "House_supply", Requires = "diner",
+                Needs = new Dictionary<string, int> { { "iron", 5 }, { "copper", 1 } } },
+            new BuildingDef { Id = "dorm1", Name = "宿舍 A", Desc = "給移民住的宿舍艙", Cost = 100, House = "Dorm_1", Requires = "supply",
+                Needs = new Dictionary<string, int> { { "iron", 5 }, { "copper", 2 } } },
+            new BuildingDef { Id = "dorm2", Name = "宿舍 B", Desc = "兩間宿舍蓋好，移民船就能降落", Cost = 120, House = "Dorm_2", Requires = "dorm1",
+                Needs = new Dictionary<string, int> { { "iron", 6 }, { "copper", 3 } } },
+            new BuildingDef { Id = "command", Name = "指揮中心", Desc = "莉亞指揮官的辦公室", Cost = 160, House = "House_command", Chapter = 2,
+                Needs = new Dictionary<string, int> { { "iron", 6 }, { "copper", 4 } } },
+            new BuildingDef { Id = "dorm3", Name = "宿舍 C", Desc = "讓礦工和送餐機器人搬進來", Cost = 180, House = "Dorm_3", Chapter = 2, Requires = "dorm2",
+                Needs = new Dictionary<string, int> { { "iron", 6 }, { "copper", 4 }, { "titanium", 1 } } },
+            new BuildingDef { Id = "workshop", Name = "工作坊", Desc = "工程師的工作室", Cost = 220, House = "House_workshop", Chapter = 3,
+                Needs = new Dictionary<string, int> { { "iron", 6 }, { "copper", 4 }, { "titanium", 2 } } },
+            new BuildingDef { Id = "lab", Name = "生物實驗室", Desc = "科學家的研究室", Cost = 240, House = "House_lab", Chapter = 3,
                 Needs = new Dictionary<string, int> { { "copper", 4 }, { "titanium", 3 } } },
-            new BuildingDef { Id = "expand", Name = "餐館擴建", Desc = "多一張桌子（座位 6→8），小費 ×1.25", Cost = 320,
+            new BuildingDef { Id = "hydro", Name = "水耕溫室", Desc = "每天早上產出隨機作物 ×2", Cost = 260, House = "House_greenhouse_a", Chapter = 3,
+                Needs = new Dictionary<string, int> { { "iron", 5 }, { "copper", 4 }, { "titanium", 2 } } },
+            new BuildingDef { Id = "school", Name = "生態學校", Desc = "給殖民地孩子上課的圓頂", Cost = 420, House = "House_greenhouse_b", Chapter = 5,
+                Needs = new Dictionary<string, int> { { "titanium", 4 }, { "gold", 3 } } },
+            // ---- 建地格子上的小建築（原本就有）
+            new BuildingDef { Id = "greenhouse", Name = "菇菇溫室", Desc = "每天早上收成火星菇 ×2", Cost = 120, Chapter = 2,
+                Needs = new Dictionary<string, int> { { "iron", 4 }, { "copper", 2 } } },
+            new BuildingDef { Id = "icemaker", Name = "製冰廠", Desc = "每天早上產出冰晶 ×3", Cost = 150, Chapter = 2,
+                Needs = new Dictionary<string, int> { { "iron", 3 }, { "copper", 4 } } },
+            new BuildingDef { Id = "o2plant", Name = "氧氣工廠", Desc = "出艙氧氣上限 +20 秒", Cost = 200, Chapter = 2,
+                Needs = new Dictionary<string, int> { { "iron", 5 }, { "titanium", 2 } } },
+            new BuildingDef { Id = "refinery", Name = "礦石精煉廠", Desc = "礦物售價 ×1.5", Cost = 250, Chapter = 3,
+                Needs = new Dictionary<string, int> { { "copper", 4 }, { "titanium", 3 } } },
+            new BuildingDef { Id = "expand", Name = "餐館擴建", Desc = "多一張桌子（座位 6→8），小費 ×1.25", Cost = 320, Chapter = 4,
                 Needs = new Dictionary<string, int> { { "iron", 6 }, { "titanium", 2 }, { "gold", 2 } } },
-            new BuildingDef { Id = "tower", Name = "星際通訊塔", Desc = "客人來得更快，出餐聲望 +2", Cost = 400,
+            new BuildingDef { Id = "tower", Name = "星際通訊塔", Desc = "客人來得更快，出餐聲望 +2", Cost = 400, Chapter = 4,
                 Needs = new Dictionary<string, int> { { "titanium", 3 }, { "gold", 2 }, { "rare", 2 } } },
         };
 
@@ -362,7 +392,7 @@ namespace MarsDiner
             Levels = new Dictionary<string, int> { { "tank", 0 }, { "drill", 0 }, { "suit", 0 }, { "bag", 0 } };
             Built = new HashSet<string>();
             PlayTime = 0;
-            Flags = new Dictionary<string, int> { { "beacons", 2 }, { "torches", 20 }, { "torch_init", 1 }, { "farm_gh", 1 } }; // 開局送 2 個返回信標、20 支火把
+            Flags = new Dictionary<string, int> { { "beacons", 2 }, { "torches", 20 }, { "torch_init", 1 }, { "farm_gh", 1 }, { "colony_v36", 1 } }; // 開局送 2 個返回信標、20 支火把
             Farm = new Dictionary<Vector2Int, FarmTile>();
             // 像星露谷一樣，開局送一些種子
             Seeds = new Dictionary<string, int> { { "wheat", 4 }, { "potato", 6 }, { "tomato", 0 }, { "strawberry", 0 } };
@@ -575,10 +605,18 @@ namespace MarsDiner
 
         public static BuildingDef Building(string id) { return Buildings.First(x => x.Id == id); }
 
+        /// <summary>這章能不能蓋（章節到了、前置建築蓋好了）。</summary>
+        public static bool BuildUnlocked(string id)
+        {
+            var b = Building(id);
+            if (b.Chapter > Story.Chapter && Flag("colony_legacy") == 0) return false;
+            return string.IsNullOrEmpty(b.Requires) || Has(b.Requires);
+        }
+
         public static bool CanBuild(string id)
         {
             var b = Building(id);
-            if (Has(id) || Money < b.Cost) return false;
+            if (Has(id) || Money < b.Cost || !BuildUnlocked(id)) return false;
             return b.Needs.All(kv => Minerals[kv.Key] >= kv.Value);
         }
 

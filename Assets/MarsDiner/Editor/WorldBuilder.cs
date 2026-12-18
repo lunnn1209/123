@@ -284,6 +284,38 @@ namespace MarsDiner.EditorTools
             door.autoRadius = 1.0f;
             door.target = room.entry;
             room.exit.target = outside;
+            go.transform.SetParent(b.transform, true); // 門跟著建築：還沒蓋好（藏起來）就進不去
+        }
+
+        /// <summary>
+        /// v0.36 開墾：宿舍艙，以及每棟「要自己蓋」的建築都掛 BuildGate（沒蓋就藏起來），
+        /// 旁邊放一個鷹架建地（ConstructionSite，按 E 打開建造選單）。
+        /// </summary>
+        static void GateColony(Transform root)
+        {
+            float[][] dorms = { new[] { 66.8f, 57.6f }, new[] { 72.6f, 57.6f }, new[] { 66.8f, 52.4f } };
+            for (int i = 0; i < dorms.Length; i++)
+                Obj(objects, "Dorm_" + (i + 1), "Objects/dorm", dorms[i][0], dorms[i][1], new Vector2(2.8f, 0.9f));
+            foreach (var b in GameState.Buildings)
+            {
+                if (b.House == null) continue;
+                var h = FindDeep(root, b.House);
+                if (h == null) { Debug.LogWarning("[MarsDiner] 找不到建築 " + b.House); continue; }
+                h.gameObject.AddComponent<BuildGate>().buildingId = b.Id;
+                var site = Obj(objects, "Site_" + b.Id, "Objects/scaffold", h.position.x, h.position.y, new Vector2(1.8f, 0.5f));
+                site.transform.localScale = Vector3.one * 1.8f; // 鷹架放大，遠遠就看得到
+                var cs = site.AddComponent<ConstructionSite>();
+                cs.buildingId = b.Id;
+                cs.range = 3f;
+                cs.interactOffset = new Vector2(0, -0.3f);
+            }
+        }
+
+        static Transform FindDeep(Transform t, string name)
+        {
+            if (t.name == name) return t;
+            foreach (Transform c in t) { var r = FindDeep(c, name); if (r != null) return r; }
+            return null;
         }
 
         /// <summary>溫室農場（v0.35）：東門外圓頂入口 → 56×40 的大溫室，草地隨意耕種，有池塘、果樹、灌木。</summary>
@@ -792,6 +824,7 @@ namespace MarsDiner.EditorTools
             Npc("ade", 330 + 6f, 4.2f);
             Npc("mira", 390 + 6f, 4.0f);
             Npc("gray", 44.2f, 34.8f, 4);
+            GateColony(root.transform);
 
             // 殖民地居民：在家附近隨機走動，個性設定在 TownsfolkData.cs
             var folk = new GameObject("Townsfolk").transform;

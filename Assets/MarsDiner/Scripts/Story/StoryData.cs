@@ -44,7 +44,8 @@ namespace MarsDiner
     {
         public static readonly string[] ChapterNames =
         {
-            "", "第一章　新主廚報到", "第二章　讓殖民地活下去", "第三章　地底的訊號", "第四章　地球來的評論家", "終章　火星之心",
+            "", "第一章　新主廚報到", "第二章　讓殖民地活下去", "第三章　地底的訊號", "第四章　地球來的評論家", "第五章　火星之心",
+            "第六章　新航線", "第七章　晶語族的請求", "第八章　奧林帕斯之火", "第九章　沙暴之年", "第十章　兩顆星球的餐桌",
         };
 
         /// <summary>說話者 → (顯示名稱, 頭像)。</summary>
@@ -67,100 +68,162 @@ namespace MarsDiner
             return d;
         }
 
-        /// <summary>新遊戲第一天早上的開場。</summary>
+        /// <summary>新遊戲第一天早上的開場（v0.36：你是第一個登陸的開墾者）。</summary>
         public static readonly Line[] Opening =
         {
-            N("西元 2189 年，火星・赤岩殖民地。\n地球的補給船越來越少，殖民地只剩下四十幾個人。"),
-            N("你搭最後一班補給船抵達這裡——新的殖民地主廚。"),
-            L("lia", "歡迎來到赤岩。我是指揮官莉亞。\n老實說，你來得不是時候。"),
-            L("lia", "地球議會在考慮關閉這個殖民地。他們覺得我們永遠無法自給自足。"),
-            L("lia", "但只要大家吃得飽、士氣還在，我們就有機會證明他們錯了。這就是你的工作。"),
-            L("kettle", "嗶嗶！新主廚！我是廚房機器人小鍋！\n前一任主廚回地球之後，我已經煮了三個月的馬鈴薯泥了！"),
-            L("kettle", "出殖民地東門就是溫室農場，整片草地都能種：" + Ui.Key("1") + " 鋤頭翻土、" + Ui.Key("3") + " 種子播種、" + Ui.Key("2") + " 澆水壺澆水。\n作物當天有澆水，過夜才會長大喔！"),
-            L("kettle", "你家在殖民地西北角，餐館在正中間，種子攤在南邊的倉庫區；西門外是荒地，可以撿冰晶和火星菇。"),
-            L("kettle", "準備好就從南門出去，走到東南邊的「地底氣閘」按 " + Ui.Key("E") + "，穿上太空衣去地底找食材和礦物，晚上回餐館開店！"),
-            L("lia", "我會把需要你幫忙的事寫在右上角的「目前任務」。\n頭上有「!」的人有事找你，走過去按 " + Ui.Key("E") + " 說話。去吧，主廚。"),
+            N("西元 2189 年，火星・赤岩平原。\n地球的「火星移民計畫」要在這裡建立第一個殖民地。"),
+            N("你是第一個登陸的人——開墾者，兼殖民地未來的主廚。"),
+            L("kettle", "嗶嗶！著陸艙系統正常！我是廚房機器人小鍋，這趟任務的副駕駛兼二廚！"),
+            L("kettle", "計畫是這樣的：我們先把基地蓋起來，移民船看到有餐館、有宿舍，才會把人送過來。"),
+            L("kettle", "第一步：蓋一間餐館！殖民地中間那個鷹架就是餐館的建地，走過去按 " + Ui.Key("E") + " 就能建造。"),
+            L("kettle", "蓋房子要錢和鐵礦。出南門搭接駁探測車到地底氣閘，穿太空衣下去挖——灰色斑點的方塊就是鐵礦！"),
+            L("kettle", "還有，軌道站的勘測隊每天晚上會下來補給。餐館一開，他們就是我們的第一批客人！"),
+            L("kettle", "要做的事會寫在右上角的「目前任務」，頭上有「!」的人有事找你，走過去按 " + Ui.Key("E") + " 說話。出發吧，主廚！"),
         };
 
         public static readonly QuestDef[] Quests =
         {
-            // ================================================================ 第一章
+            // ================================================================ 第一章　新主廚報到（開墾）
             new QuestDef
             {
-                Id = "c1_harvest", Chapter = 1, Title = "第一次收成", Desc = "在農場收成作物 4 個",
+                Id = "c1_diner", Chapter = 1, Title = "第一間餐館", Desc = "在殖民地中間的建地蓋好「火星餐館」",
+                Goal = Goal.Build, Key = "diner", RewardMoney = 40, RewardItems = R("seed:wheat", 4),
+                Intro = new[] { L("kettle", "餐館要 $40 和鐵礦 ×3。錢不夠就先去地底挖礦，把用不到的礦拿來賣！") },
+                Done = new[] { N("火星上的第一間餐館，亮起了燈。"), L("kettle", "嗶嗶！有爐子、有冷藏庫！小鍋終於可以開始煮了！") },
+            },
+            new QuestDef
+            {
+                Id = "c1_serve", Chapter = 1, Title = "開張營業", Desc = "晚上在餐館出餐給 8 位客人",
+                Goal = Goal.Stat, Key = "served", Target = 8, RewardMoney = 60,
+                Intro = new[] { L("kettle", "今晚開始營業！客人是軌道站的勘測隊員，他們吃了好幾個月的太空糧，一定很想吃熱的！") },
+                Done = new[] { L("kettle", "勘測隊說要把「火星有好吃的餐館」寫進報告裡！移民船那邊應該會聽到喔！") },
+            },
+            new QuestDef
+            {
+                Id = "c1_farm", Chapter = 1, Title = "自己的食材自己種", Desc = "在東門外的建地蓋好「溫室農場」",
+                Goal = Goal.Build, Key = "farm", RewardMoney = 50, RewardItems = R("seed:potato", 4),
+                Intro = new[] { L("kettle", "光靠地底的食材不夠！東門外有一片可以蓋溫室的空地，蓋起來就能種菜了。") },
+                Done = new[] { N("巨大的玻璃圓頂立起來了，裡面是一整片青草地和小池塘。"), L("kettle", "哇……火星上居然有草地！主廚，用鋤頭翻土、播種、澆水吧！") },
+            },
+            new QuestDef
+            {
+                Id = "c1_harvest", Chapter = 1, Title = "第一次收成", Desc = "在溫室農場收成作物 4 個",
                 Goal = Goal.Stat, Key = "harvested", Target = 4, RewardMoney = 30, RewardItems = R("seed:potato", 4),
-                Intro = new[] { L("kettle", "第一個任務：讓農場動起來！星麥 2 天就會熟，記得每天澆水。") },
-                Done = new[] { L("kettle", "哇！真的長出東西了！殖民地好久沒看到新鮮作物了！"), L("lia", "幹得好。多送你幾包馬鈴薯種子。") },
+                Intro = new[] { L("kettle", "星麥 2 天就會熟，記得每天澆水！池塘邊可以裝水。") },
+                Done = new[] { L("kettle", "長出來了！這是火星上第一株人類種出來的作物耶！") },
             },
             new QuestDef
             {
-                Id = "c1_serve", Chapter = 1, Title = "開張營業", Desc = "晚上在餐館出餐給 12 位客人",
-                Goal = Goal.Stat, Key = "served", Target = 12, RewardMoney = 60,
-                Intro = new[] { L("lia", "殖民地的人吃了三個月的馬鈴薯泥，士氣很低。\n讓他們嚐嚐像樣的菜吧。") },
-                Done = new[] { L("ade", "喔！你就是新主廚？我是工程師阿德！\n昨晚那道菜讓我加班修了一整晚的管線都不累了！") },
+                Id = "c1_supply", Chapter = 1, Title = "補給站", Desc = "在南邊倉庫區蓋好「補給站」",
+                Goal = Goal.Build, Key = "supply", RewardMoney = 60, RewardItems = R("copper", 2),
+                Intro = new[] { L("kettle", "要升級太空衣和氧氣罐，得先有個補給站。南邊倉庫區有一塊建地。") },
+                Done = new[] { L("kettle", "補給站開張！以後升級裝備、買火把、賣礦物，都到這裡來！") },
             },
             new QuestDef
             {
-                Id = "c1_mine", Chapter = 1, Title = "工程師的請求", Desc = "從地底帶回鐵礦 6 個",
-                Goal = Goal.Stat, Key = "got_iron", Target = 6, RewardMoney = 40, RewardItems = R("copper", 2),
-                Intro = new[] { L("ade", "我想幫你蓋一間溫室，但倉庫連鐵都不夠……\n地底灰色斑點的方塊就是鐵礦，用雷射挖下來帶回來給我！") },
-                Done = new[] { L("ade", "夠了夠了！再加上這兩個銅，溫室的骨架就有著落了。") },
+                Id = "c1_mine", Chapter = 1, Title = "宿舍的材料", Desc = "從地底帶回鐵礦 10 個",
+                Goal = Goal.Stat, Key = "got_iron", Target = 10, RewardMoney = 40, RewardItems = R("copper", 2),
+                Intro = new[] { L("kettle", "移民船的人需要地方住。兩間宿舍要很多鐵，先去地底多挖一點吧！") },
+                Done = new[] { L("kettle", "鐵礦夠了！再加上這兩個銅，宿舍的骨架就有著落了。") },
             },
             new QuestDef
             {
-                Id = "c1_greenhouse", Chapter = 1, Title = "殖民地的第一棟新建築", Desc = "在補給站蓋好「溫室」",
-                Goal = Goal.Build, Key = "greenhouse", RewardMoney = 80,
-                Intro = new[] { L("ade", "去殖民地南邊的補給站，在「殖民地建設」櫃台就能蓋溫室。\n蓋好之後每天都會長出火星菇！") },
-                Done = new[] { N("溫室的燈亮起來了。好幾個殖民者跑出來看。"), L("lia", "……很久沒看到大家笑了。謝謝你，主廚。"), N("第一章　完") },
+                Id = "c1_dorms", Chapter = 1, Title = "等待移民船", Desc = "蓋好 2 間宿舍（宿舍 A、宿舍 B）",
+                Goal = Goal.Build, Key = "dorm2", RewardMoney = 80,
+                Intro = new[] { L("kettle", "宿舍的建地在殖民地東北角。兩間都蓋好，就能通知地球派移民船來了！") },
+                Done = new[]
+                {
+                    N("你把殖民地的照片傳回地球：一間餐館、一座溫室、一個補給站、兩間宿舍。"),
+                    N("三天後，回覆來了。"),
+                    N("「第一艘移民船已經出發。預計明天早上抵達赤岩。」"),
+                    L("kettle", "嗶嗶嗶嗶！！有人要來了！小鍋要把餐館擦得亮晶晶！"),
+                    N("第一章　完"),
+                },
             },
-            // ================================================================ 第二章
+            // ================================================================ 第二章　讓殖民地活下去
+            new QuestDef
+            {
+                Id = "c2_command", Chapter = 2, Title = "殖民地的指揮官", Desc = "蓋好「指揮中心」",
+                Goal = Goal.Build, Key = "command", RewardMoney = 100,
+                Intro = new[]
+                {
+                    L("lia", "你就是第一個登陸的開墾者？我是莉亞，地球派來的殖民地指揮官。"),
+                    L("lia", "一個人蓋出餐館和宿舍……我看了照片還以為是假的。"),
+                    L("lia", "接下來的移民會越來越多。我需要一間指揮中心來管理大家——能幫我蓋嗎？"),
+                },
+                Done = new[] { L("lia", "有了指揮中心，我就能跟地球好好談條件了。以後，有事就來這裡找我。") },
+            },
             new QuestDef
             {
                 Id = "c2_depth", Chapter = 2, Title = "往更深處", Desc = "探勘到地下 60 公尺",
                 Goal = Goal.MaxStat, Key = "maxdepth", Target = 60, RewardMoney = 80, RewardItems = R("ice", 4),
                 Intro = new[]
                 {
-                    L("lia", "壞消息。地球議會訂了期限：殖民地要在一年內證明能自給自足，不然就撤離。"),
-                    L("lia", "我們需要水、氧氣，還有更多資源。淺層的礦快被挖光了，得往深處去。"),
-                    L("ade", "記得升級氧氣罐！深層很冷，氧氣用得比較快。"),
+                    L("lia", "壞消息。地球議會說，殖民地要在一年內證明能自給自足，不然就停止移民計畫。"),
+                    L("lia", "我們需要水和氧氣。淺層沒什麼冰，得往深處去。記得升級氧氣罐。"),
                 },
-                Done = new[] { L("ade", "六十公尺！以前的探勘隊從沒下去那麼深過。你是主廚還是探險家啊？") },
+                Done = new[] { L("lia", "六十公尺……以前的探勘無人機從沒下去那麼深過。你是主廚還是探險家啊？") },
             },
             new QuestDef
             {
                 Id = "c2_icemaker", Chapter = 2, Title = "水是生命", Desc = "蓋好「製冰廠」",
                 Goal = Goal.Build, Key = "icemaker", RewardMoney = 100,
-                Intro = new[] { L("lia", "殖民地的淨水系統撐不久了。製冰廠能把地底冰晶處理成飲用水，順便供應你的廚房。") },
+                Intro = new[] { L("lia", "製冰廠能把地底冰晶處理成飲用水，順便供應你的廚房。到補給站的「殖民地建設」蓋吧。") },
                 Done = new[] { L("kettle", "嗶！冰晶自動送進廚房了！小鍋可以專心煮拉麵了！") },
             },
             new QuestDef
             {
                 Id = "c2_rep", Chapter = 2, Title = "口碑", Desc = "餐館聲望達到 ★30",
                 Goal = Goal.Rep, Target = 30, RewardMoney = 120,
-                Intro = new[] { L("lia", "地球那邊會看殖民地的士氣報告。餐館的聲望，就是最好的士氣指標。") },
-                Done = new[] { L("lia", "士氣報告第一次是綠色的。議會的回覆語氣變客氣了。") },
+                Intro = new[] { L("lia", "地球會看殖民地的士氣報告。餐館的聲望，就是最好的士氣指標。") },
+                Done = new[] { L("lia", "士氣報告第一次是綠色的。地球那邊，又有人報名移民了。") },
+            },
+            new QuestDef
+            {
+                Id = "c2_dorm3", Chapter = 2, Title = "第二艘移民船", Desc = "蓋好「宿舍 C」",
+                Goal = Goal.Build, Key = "dorm3", RewardMoney = 120,
+                Intro = new[] { L("lia", "第二艘移民船上有一位礦工和一台送餐機器人。宿舍不夠住，再蓋一間吧。") },
+                Done = new[] { L("lia", "好，明天早上移民船就會降落。殖民地越來越像一個小鎮了。") },
             },
             new QuestDef
             {
                 Id = "c2_o2", Chapter = 2, Title = "呼吸的權利", Desc = "蓋好「氧氣工廠」",
                 Goal = Goal.Build, Key = "o2plant", RewardMoney = 150, RewardItems = R("titanium", 2),
-                Intro = new[] { L("ade", "氧氣工廠需要鈦礦，鈦礦大概在 70 公尺以下才有。\n蓋好之後，你出艙的氧氣也會多 20 秒！") },
+                Intro = new[] { L("lia", "氧氣工廠需要鈦礦，鈦礦大概在 70 公尺以下才有。蓋好之後，你出艙的氧氣也會多 20 秒。") },
                 Done = new[]
                 {
                     N("氧氣工廠開始運轉。殖民地第一次不用靠地球補給的氧氣瓶。"),
-                    L("lia", "我們做到了最重要的一步。"),
-                    L("mira", "……打擾一下。你就是那位會下到深層的主廚嗎？"),
+                    L("lia", "我們做到了最重要的一步。地球終於願意派工程師和科學家來了。"),
+                    L("lia", "不過他們要工作的地方：工程師要工作坊，科學家要實驗室。"),
                     N("第二章　完"),
                 },
             },
-            // ================================================================ 第三章
+            // ================================================================ 第三章　地底的訊號
+            new QuestDef
+            {
+                Id = "c3_workshop", Chapter = 3, Title = "工程師的家", Desc = "蓋好「工作坊」",
+                Goal = Goal.Build, Key = "workshop", RewardMoney = 150,
+                Intro = new[] { L("lia", "工程師阿德和芮塔下一班船就到。工作坊的建地在殖民地西邊。") },
+                Done = new[] { L("lia", "工作坊蓋好了。明天早上，阿德他們就會到。") },
+            },
+            new QuestDef
+            {
+                Id = "c3_lab", Chapter = 3, Title = "科學家的實驗室", Desc = "蓋好「生物實驗室」",
+                Goal = Goal.Build, Key = "lab", RewardMoney = 150,
+                Intro = new[]
+                {
+                    L("ade", "喔！你就是那位開墾者主廚？我是工程師阿德！以後裝備升級找我就對了！"),
+                    L("ade", "對了，米拉博士要來研究地底的發光微生物，她說實驗室一定要蓋在北邊。"),
+                },
+                Done = new[] { L("ade", "實驗室的空調我調好了！米拉明天就到。") },
+            },
             new QuestDef
             {
                 Id = "c3_microbe", Chapter = 3, Title = "發光的謎", Desc = "帶回發光微生物 8 個",
                 Goal = Goal.Stat, Key = "got_microbe", Target = 8, RewardMoney = 100,
                 Intro = new[]
                 {
-                    L("mira", "我是生物學家米拉。我一直在研究地底的發光微生物。"),
+                    L("mira", "我是生物學家米拉。在地球上，我一直在研究你傳回來的地底影片。"),
                     L("mira", "奇怪的是——它們發光的節奏，每一隻都一樣。像在……同步。"),
                     L("mira", "能幫我多帶一些樣本回來嗎？當然，剩下的你拿去做星光濃湯也沒關係。"),
                 },
@@ -192,7 +255,7 @@ namespace MarsDiner
                     N("第三章　完"),
                 },
             },
-            // ================================================================ 第四章
+            // ================================================================ 第四章　地球來的評論家
             new QuestDef
             {
                 Id = "c4_expand", Chapter = 4, Title = "迎接貴客", Desc = "蓋好「餐館擴建」",
@@ -237,10 +300,22 @@ namespace MarsDiner
                     L("lia", "「赤岩殖民地，准予永久設立。」……我們留下來了。"),
                     L("gray", "我會再來的。下次，我想吃那道會唱歌的聖代。"),
                     L("mira", "主廚……恭喜。但訊號變強了。它好像，在叫我們過去。"),
+                    N("通訊塔一開，地球那邊就有人想搬來了。明天早上的移民船上，有一位主廚和一位太空旅人。"),
                     N("第四章　完"),
                 },
             },
-            // ================================================================ 終章
+            // ================================================================ 第五章　火星之心
+            new QuestDef
+            {
+                Id = "c5_school", Chapter = 5, Title = "殖民地的孩子", Desc = "蓋好「生態學校」",
+                Goal = Goal.Build, Key = "school", RewardMoney = 250,
+                Intro = new[]
+                {
+                    L("lia", "地球批准殖民地永久設立之後，第一批家庭報名了。有家庭，就要有學校。"),
+                    L("lia", "另外……地球的公司派了一位聯絡官韓副官過來。說是「關心殖民地」，我看沒那麼單純。"),
+                },
+                Done = new[] { L("lia", "學校蓋好了。明天早上，小豆和韓副官會搭同一班船到。") },
+            },
             new QuestDef
             {
                 Id = "c5_bottom", Chapter = 5, Title = "最深處", Desc = "探勘到地下 160 公尺（岩床）",

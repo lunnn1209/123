@@ -9,6 +9,9 @@ namespace MarsDiner
         /// <summary>NPC 在哪棟建築裡（室內的 NPC 在全圖上標建築本身）。</summary>
         static string WhereIs(string npc)
         {
+            // v0.36：家還沒蓋好的主線角色待在著陸艙旁邊
+            string b;
+            if (Colony.Homes.TryGetValue(npc, out b) && !GameState.Has(b)) return "House_home";
             switch (npc)
             {
                 case "lia": return "House_command";
@@ -22,6 +25,8 @@ namespace MarsDiner
 
         static string PlaceName(string npc)
         {
+            string b;
+            if (Colony.Homes.TryGetValue(npc, out b) && !GameState.Has(b)) return "著陸艙旁邊";
             switch (npc)
             {
                 case "lia": return "指揮中心";
@@ -44,7 +49,7 @@ namespace MarsDiner
                 case "farm": return "House_farm";
                 case "dive": return "RoverShuttle";
                 case "diner": return "House_diner";
-                case "build": return "House_supply";
+                case "build": return "Site_" + q.Key; // 鷹架建地
                 default: return null;
             }
         }
@@ -66,7 +71,12 @@ namespace MarsDiner
         public static string NextStep()
         {
             var talker = Story.NextTalker();
-            if (talker != null) return "到" + PlaceName(talker) + "找" + Story.NameOf(talker) + "（" + Ui.Key("M") + " 地圖有標）";
+            if (talker != null)
+            {
+                var wait = Colony.WaitingText(talker);
+                if (wait != null) return wait;
+                return "到" + PlaceName(talker) + "找" + Story.NameOf(talker) + "（" + Ui.Key("M") + " 地圖有標）";
+            }
             var q = Story.Current;
             if (q == null || Story.State != 1) return "";
             switch (q.Key)
@@ -84,7 +94,14 @@ namespace MarsDiner
                 case "best_night": return "上貴的菜、蓋擴建多放菜、雇服務生，一晚多賺一點";
             }
             if (q.Key.StartsWith("dish_")) return "備菜時把這道菜排進今晚菜單";
-            if (q.Goal == Goal.Build) return "到殖民地南邊的補給站，在「殖民地建設」頁蓋（缺的材料去地底挖）";
+            if (q.Goal == Goal.Build)
+            {
+                var d = GameState.Building(q.Key);
+                if (!string.IsNullOrEmpty(d.Requires) && !GameState.Has(d.Requires)) return "先蓋好" + GameState.Building(d.Requires).Name + "，才能蓋" + d.Name;
+                return d.House != null
+                    ? "走到地圖上標的鷹架建地按 " + Ui.Key("E") + " 建造（缺的材料去地底挖）"
+                    : "到補給站的「殖民地建設」櫃台建造（缺的材料去地底挖）";
+            }
             if (q.Goal == Goal.Rep) return "多出餐、別讓客人等到生氣，聲望就會上升";
             return "";
         }

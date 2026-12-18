@@ -29,11 +29,11 @@ namespace MarsDiner
         // 地圖上的地點：物件名稱（找得到就用實際位置）＋顯示名稱
         static readonly string[][] Places =
         {
-            new[] { "House_home", "你家" }, new[] { "House_diner", "火星餐館" }, new[] { "House_command", "指揮中心" },
+            new[] { "House_home", "著陸艙（你家）" }, new[] { "House_diner", "火星餐館" }, new[] { "House_command", "指揮中心" },
             new[] { "House_lab", "生物實驗室" }, new[] { "House_workshop", "工作坊" }, new[] { "House_greenhouse_a", "水耕溫室" },
             new[] { "House_greenhouse_b", "生態圓頂" }, new[] { "House_farm", "溫室農場" }, new[] { "SeedStall", "種子攤" }, new[] { "House_supply", "補給站" },
             new[] { "WaterTank", "水塔" }, new[] { "RoverShuttle", "接駁探測車" }, new[] { "Airlock", "探勘氣閘" },
-            new[] { "WildSign", "荒地入口" },
+            new[] { "WildSign", "荒地入口" }, new[] { "Dorm_1", "宿舍 A" }, new[] { "Dorm_2", "宿舍 B" }, new[] { "Dorm_3", "宿舍 C" },
         };
 
         // 區塊（格子座標）：x0, y0, x1, y1, 顏色
@@ -139,8 +139,18 @@ namespace MarsDiner
                 var t = objs.FirstOrDefault(o => o.name == pl[0]);
                 if (t == null) continue;
                 var u = ToUi(t.position);
-                Dot(area, u, 10, Color.white);
-                Tag(area, u + new Vector2(0, 8), pl[1], 15, Color.white);
+                bool built = t.gameObject.activeInHierarchy; // v0.36：還沒蓋好的建築標成灰色「建地」
+                if (!built && !Colony.Legacy)
+                {
+                    // 之後章節才開放的建地先不標，地圖才不會擠成一團
+                    var def = GameState.Buildings.FirstOrDefault(bd => bd.House == pl[0]);
+                    if (def != null && def.Chapter > Story.Chapter) continue;
+                }
+                var col = built ? Color.white : new Color(0.6f, 0.62f, 0.7f);
+                Dot(area, u, 10, col);
+                // 靠太近的幾個地點，名字改標在點的下面，免得疊在一起
+                bool below = pl[0] == "House_supply" || pl[0] == "House_lab" || pl[0] == "House_workshop";
+                Tag(area, u + new Vector2(0, below ? -26 : 8), built ? pl[1] : pl[1] + "（建地）", 15, col);
             }
 
             // 任務目標（指引用的地點名稱）
@@ -267,7 +277,7 @@ namespace MarsDiner
             {
                 case "meat": return "crawler_a";
                 case "beacon": return "upg_tank";
-                case "torch": return "sign_glow";
+                case "torch": return "item_torch";
                 case "sprinkler": return "tool_sprinkler";
             }
             if (CropIds.Contains(id)) return "crop_" + id + "_3";

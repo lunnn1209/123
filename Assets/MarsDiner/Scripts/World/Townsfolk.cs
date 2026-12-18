@@ -45,6 +45,7 @@ namespace MarsDiner
         {
             TownsfolkData.Register();
             def = TownsfolkData.Get(townId);
+            if (!Colony.Arrived(townId)) { gameObject.SetActive(false); return; } // v0.36：還沒搬來殖民地
             home = transform.position;
             var g = transform.parent != null ? transform.parent.parent : null;
             var gp = g != null ? g.Find("Objects/GatherPoint") : null;
