@@ -162,9 +162,9 @@ namespace MarsDiner
             }
 
             // v0.37：有餐館之後第一次早上，小鍋介紹熱門菜、極品食材、紀錄牆
-            if ((GameState.Has("diner") || Colony.Legacy) && GameState.Flag("tip_v37") == 0 && !DialogueBox.Active && GameState.Flag("opening") > 0)
+            if (Kitchen.PendingTip && !DialogueBox.Active)
             {
-                GameState.Flags["tip_v37"] = 1;
+                Kitchen.PendingTip = false;
                 var t = Kitchen.Trend;
                 DialogueBox.Play(new[]
                 {

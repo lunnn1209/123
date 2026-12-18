@@ -149,8 +149,9 @@ namespace MarsDiner
                 var col = built ? Color.white : new Color(0.6f, 0.62f, 0.7f);
                 Dot(area, u, 10, col);
                 // 靠太近的幾個地點，名字改標在點的下面，免得疊在一起
-                bool below = pl[0] == "House_supply" || pl[0] == "House_lab" || pl[0] == "House_workshop";
-                Tag(area, u + new Vector2(0, below ? -26 : 8), built ? pl[1] : pl[1] + "（建地）", 15, col);
+                Vector2 off;
+                if (!LabelOffsets.TryGetValue(pl[0], out off)) off = new Vector2(0, 8);
+                Tag(area, u + off, built ? pl[1] : pl[1] + "（建地）", 15, col);
             }
 
             // 任務目標（指引用的地點名稱）
@@ -247,6 +248,17 @@ namespace MarsDiner
         static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "sundried", "jam", "pickle" };
         static readonly string[] CropIds = { "potato", "wheat", "tomato", "strawberry" };
         static readonly string[] OreIds = { "iron", "copper", "titanium", "gold", "rare" };
+
+        /// <summary>靠太近的地點，名字往旁邊或下面挪（預設在點的正上方）。</summary>
+        static readonly Dictionary<string, Vector2> LabelOffsets = new Dictionary<string, Vector2>
+        {
+            { "Dorm_1", new Vector2(-34, 8) },
+            { "Dorm_2", new Vector2(38, 8) },
+            { "Dorm_3", new Vector2(-34, -26) },
+            { "House_supply", new Vector2(-44, 8) },
+            { "House_lab", new Vector2(0, -26) },
+            { "House_workshop", new Vector2(0, -26) },
+        };
 
         static readonly Dictionary<string, string> ItemInfo = new Dictionary<string, string>
         {

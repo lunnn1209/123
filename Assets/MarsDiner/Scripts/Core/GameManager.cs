@@ -153,6 +153,12 @@ namespace MarsDiner
         {
             Kitchen.EnsureInit();
             if (GameState.Flag("trend") == 0) Kitchen.RollTrend();
+            // v0.37 介紹：先記下來再存檔，玩家同一天離開遊戲也不會再播一次
+            if ((GameState.Has("diner") || Colony.Legacy) && GameState.Flag("tip_v37") == 0 && GameState.Flag("opening") > 0)
+            {
+                GameState.Flags["tip_v37"] = 1;
+                Kitchen.PendingTip = true;
+            }
             SaveSystem.Save(GameState.Slot);
             var f = Switch<WorldPhase>("World");
             f.Finished = StartDive;
@@ -270,7 +276,9 @@ namespace MarsDiner
             lines.Add("");
             lines.Add("目前資金：" + Ui.Y("$" + GameState.Money));
             var s = Switch<InfoScreen>("NightResult");
-            lines.Add("<size=16><color=#8a93a8>升級裝備、蓋建築、雇員工、研發料理：明天早上到殖民地的「補給站」。</color></size>");
+            lines.Add("<size=16><color=#8a93a8>" + (GameState.Has("supply") || Colony.Legacy
+                ? "升級裝備、蓋建築、雇員工、研發料理：明天早上到殖民地的「補給站」。"
+                : "蓋建築：明天早上到殖民地的鷹架建地按 E。蓋好「補給站」之後就能升級裝備、雇員工。") + "</color></size>");
             s.Setup("第 " + GameState.Day + " 個火星日｜打烊", string.Join("\n", lines.ToArray()), "回家睡覺", "diner_bg", NextDay);
         }
 

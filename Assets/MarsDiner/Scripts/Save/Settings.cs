@@ -179,7 +179,7 @@ namespace MarsDiner
         void OpenHelp()
         {
             if (helpPanel != null) return;
-            var shade = Ui.Image(transform, "ui_white", new Color(0.02f, 0.03f, 0.06f, 0.6f));
+            var shade = Ui.Image(transform, "ui_white", new Color(0.02f, 0.03f, 0.06f, 0.95f)); // 幾乎不透明，後面的設定選單不會透出來
             Ui.Stretch(shade.rectTransform);
             shade.raycastTarget = true;
             helpPanel = shade.gameObject;

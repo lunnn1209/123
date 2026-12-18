@@ -175,6 +175,9 @@ namespace MarsDiner
         /// <summary>這次下潛活捉到的極品甲殼肉（地底結束時寫入、結算時加進冷藏庫）。</summary>
         public static int DivePrime;
 
+        /// <summary>今天早上要播 v0.37 功能介紹（旗標已經在存檔前設好）。</summary>
+        public static bool PendingTip;
+
         public static int Nets { get { return F("nets"); } set { Set("nets", Mathf.Max(0, value)); } }
         public const int NetPrice = 20; // 5 張
         public const float NetRange = 6f, NetRadius = 1.3f;

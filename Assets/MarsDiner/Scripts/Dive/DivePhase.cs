@@ -174,6 +174,24 @@ namespace MarsDiner
         }
 
         /// <summary>除錯：瞬移到守護巨獸左邊，清出一塊空地並補滿氧氣。</summary>
+        /// <summary>測試用：在主角附近的地面放一隻甲殼蟲（測電擊網）。</summary>
+        public void DebugSpawnCrawler()
+        {
+            int px = Mathf.RoundToInt(pPos.x), py = Mathf.RoundToInt(pPos.y);
+            for (int r = 2; r < 12; r++)
+                for (int s = -1; s <= 1; s += 2)
+                    for (int dy = -3; dy <= 3; dy++)
+                    {
+                        int x = px + r * s, y = py + dy;
+                        if (x < 1 || x >= COLS - 1 || y < 1 || y >= ROWS - 1) continue;
+                        if (Cell(x, y) != EMPTY || !Solid(x, y + 1)) continue;
+                        var c = new Crawler { Pos = new Vector2(x + 0.12f, y + 1 - CR_SIZE.y - 0.01f), Dir = -s };
+                        c.Sq = Art.SpriteQuad("crawler_a", world);
+                        crawlers.Add(c);
+                        return;
+                    }
+        }
+
         public void DebugWarpToBoss()
         {
             Crawler boss = null;

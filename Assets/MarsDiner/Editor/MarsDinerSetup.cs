@@ -129,6 +129,14 @@ namespace MarsDiner.EditorTools
             MarsDiner.DivePhase.Current.DebugWarpToBoss();
         }
 
+        [MenuItem("Mars Diner/Debug/Spawn Crawler Nearby", false, 108)]
+        static void DebugCrawler()
+        {
+            // 下潛中：在主角附近放一隻甲殼蟲（測試電擊網活捉）
+            if (MarsDiner.DivePhase.Current == null) { Debug.Log("[MarsDiner] 先進入下潛再用這個。"); return; }
+            MarsDiner.DivePhase.Current.DebugSpawnCrawler();
+        }
+
         [MenuItem("Mars Diner/Debug/Toggle Dive Darkness", false, 109)]
         static void DebugDark()
         {
@@ -144,6 +152,7 @@ namespace MarsDiner.EditorTools
 
         [MenuItem("Mars Diner/Debug/Start Dive Now", true)]
         [MenuItem("Mars Diner/Debug/Warp to Guardian Boss", true)]
+        [MenuItem("Mars Diner/Debug/Spawn Crawler Nearby", true)]
         [MenuItem("Mars Diner/Debug/Show Ending Screen", true)]
         [MenuItem("Mars Diner/Debug/Toggle Dive Darkness", true)]
         [MenuItem("Mars Diner/Debug/Skip 7 Days", true)]

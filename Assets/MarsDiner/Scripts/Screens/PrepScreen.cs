@@ -70,7 +70,7 @@ namespace MarsDiner
 
             limitLabel = Ui.Label(v.transform, "", 18, Ui.Cyan);
             var btns = Ui.Row(v.transform, 12, true);
-            Ui.Button(btns.transform, "自動配菜（先排貴的）", AutoFill);
+            Ui.Button(btns.transform, "自動配菜（熱門菜優先）", AutoFill);
             Ui.Button(btns.transform, "開店！", Confirm);
             Refresh();
         }
@@ -114,7 +114,8 @@ namespace MarsDiner
             // 讓菜單有變化（客人點的菜不會全部一樣，「出餐某道菜」的任務也做得到）
             int budget = GameState.ExpectedGuests + 2;
             var picks = GameState.Recipes.Where(x => x.Unlocked && x.Id != "mash" && CanAdd(x.Id))
-                                         .OrderByDescending(x => GameState.DishPrice(x) * (Kitchen.IsTrend(x.Id) ? 2 : 1)).Take(GameState.MenuSlots).ToList(); // 熱門菜優先
+                                         .OrderByDescending(x => Kitchen.IsTrend(x.Id) ? 1 : 0).ThenByDescending(x => GameState.DishPrice(x))
+                                         .Take(GameState.MenuSlots).ToList(); // 熱門菜一定排第一（做得出來的話），其餘先排貴的
             bool added = true;
             while (budget > 0 && added)
             {
