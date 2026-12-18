@@ -120,6 +120,7 @@ namespace MarsDiner
                     else GameState.Storage[kv.Key] += kv.Value;
                 }
             JustCompleted = q.Title;
+            Goals.AddXp(15); // v0.38
         }
 
         public static string RewardText(QuestDef q)

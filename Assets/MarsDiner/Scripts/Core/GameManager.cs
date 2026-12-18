@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Rendering;
@@ -154,6 +155,8 @@ namespace MarsDiner
             Kitchen.EnsureInit();
             if (GameState.Flag("trend") == 0) Kitchen.RollTrend();
             // v0.37 介紹：先記下來再存檔，玩家同一天離開遊戲也不會再播一次
+            Goals.Morning(); // v0.38：週評鑑結算＋今天的 3 個目標
+            if (GameState.Flag("tip_v38") == 0 && GameState.Flag("opening") > 0) { GameState.Flags["tip_v38"] = 1; Goals.PendingTip = true; }
             if ((GameState.Has("diner") || Colony.Legacy) && GameState.Flag("tip_v37") == 0 && GameState.Flag("opening") > 0)
             {
                 GameState.Flags["tip_v37"] = 1;
@@ -183,6 +186,9 @@ namespace MarsDiner
             QuestTracker.Show = false;
             Story.MaxStat("maxdepth", depth);
             foreach (var kv in bag) Story.AddStat("got_" + kv.Key, kv.Value);
+            // v0.38 每日目標用的統計
+            GameState.Flags["today_depth"] = Mathf.Max(GameState.Flag("today_depth"), depth);
+            Story.AddStat("ore", bag.Where(kv => GameState.IsMineral(kv.Key)).Sum(kv => kv.Value));
             Story.Tick();
             var lines = new List<string>();
             if (blackout) lines.Add(GameState.Day <= GameState.GraceDays
@@ -230,6 +236,9 @@ namespace MarsDiner
                 GameState.Storage[c] += 2;
                 lines.Add(Ui.C("水耕溫室今日收成：" + GameState.ItemName(c) + " ×2（已放進冷藏庫）"));
             }
+            var gmsg = Goals.Check();
+            if (gmsg != null) lines.Add(Ui.Y("■ " + gmsg));
+            if (Goals.GoalCount > 0) lines.Add(Goals.DailyLines(true) + "　殖民地 " + Ui.Y("Lv." + Goals.Level));
             lines.Add("");
             lines.Add("冷藏庫：" + GameState.ItemsText(GameState.Storage));
             lines.Add("礦物倉庫：" + GameState.ItemsText(GameState.Minerals));
@@ -260,6 +269,8 @@ namespace MarsDiner
         {
             QuestTracker.Show = false;
             Story.MaxStat("best_night", income);
+            Story.AddStat("income", income);
+            Goals.AddXp(served / 3);
             Story.Tick();
             var lines = new List<string>();
             lines.Add("服務客人：" + Ui.Y(served + "") + " 位　　等太久生氣離開：" + lost + " 位");
@@ -273,6 +284,9 @@ namespace MarsDiner
                 lines.Add("員工薪水：<color=#ff7a6a>-$" + wages + "</color>");
             }
             if (refunded) lines.Add("沒煮完的份量，食材已退回冷藏庫。");
+            var gmsg = Goals.Check();
+            if (gmsg != null) lines.Add(Ui.Y("■ " + gmsg));
+            if (Goals.GoalCount > 0) lines.Add(Goals.DailyLines(true) + "　殖民地 " + Ui.Y("Lv." + Goals.Level));
             lines.Add("");
             lines.Add("目前資金：" + Ui.Y("$" + GameState.Money));
             var s = Switch<InfoScreen>("NightResult");

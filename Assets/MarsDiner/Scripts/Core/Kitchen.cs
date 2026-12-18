@@ -34,7 +34,7 @@ namespace MarsDiner
 
         // ================================================================ 1. 今晚熱門菜
 
-        public const float TrendPriceMult = 1.5f;
+        public static float TrendPriceMult { get { return GameState.Flag("trend_up") > 0 ? 1.75f : 1.5f; } }
 
         public static RecipeDef Trend
         {
@@ -79,7 +79,7 @@ namespace MarsDiner
             var t = Trend;
             if (t == null) return "";
             string miss = Missing(t, 3);
-            string s = "今晚熱門：" + Ui.Y(t.Name) + "（售價 ×1.5）";
+            string s = "今晚熱門：" + Ui.Y(t.Name) + "（售價 ×" + TrendPriceMult + "）";
             if (shortForm) return s + (miss == "" ? "" : "\n還缺：<color=#ff9a7a>" + miss + "</color>");
             return s + "　" + (miss == "" ? "<color=#8cff7a>食材夠做 3 份</color>" : "做 3 份還缺：<color=#ff9a7a>" + miss + "</color>");
         }
@@ -305,6 +305,7 @@ namespace MarsDiner
             }
             Set("bd_" + b.Id, 1);
             b.Reward();
+            Goals.AddXp(40);
             Story.AddStat("bundles");
             if (BundlesDone == Bundles.Length && F("bd_all") == 0)
             {

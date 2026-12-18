@@ -563,7 +563,7 @@ namespace MarsDiner
         public static float TipMult { get { return (Has("expand") ? 1.25f : 1f) * (1f + 0.1f * (Stars - 1)) * (1f + 0.06f * DecorCount) * DailyEvents.TipMult; } }
         public static float PriceMult { get { return (1f + 0.05f * (Stars - 1)) * DailyEvents.NightPriceMult; } }
         public static float PatienceMult { get { return 1f + 0.08f * DecorCount; } }
-        public static float SpawnMult { get { return (Has("tower") ? 0.75f : 1f) * (1f - 0.07f * (Stars - 1)) * DailyEvents.SpawnMult; } }
+        public static float SpawnMult { get { return (Has("tower") ? 0.75f : 1f) * (1f - 0.07f * (Stars - 1)) * (1f - 0.08f * Flag("guest_bonus")) * DailyEvents.SpawnMult; } }
 
         /// <summary>採集員：早上帶回的食材（顯示一次就清掉，不存檔）。</summary>
         public static string LastGather = "";
@@ -642,6 +642,7 @@ namespace MarsDiner
             foreach (var kv in b.Needs) Minerals[kv.Key] -= kv.Value;
             Built.Add(id);
             if (Built.Count >= Buildings.Length) GoalReached = true;
+            Goals.AddXp(30); // v0.38 殖民地經驗
             return true;
         }
 

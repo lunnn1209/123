@@ -161,6 +161,27 @@ namespace MarsDiner
                 }, null);
             }
 
+            // v0.38：地球總部週報（每 7 天）
+            if (Goals.PendingReview != null)
+            {
+                var rv = Goals.PendingReview;
+                Goals.PendingReview = null;
+                if (DialogueBox.Active) ShowMsg(rv.Replace("\n", "　"), 6f);
+                else DialogueBox.Play(new[] { new Line { Speaker = null, Text = rv } }, null);
+            }
+
+            // v0.38：第一次看到目標系統時，小鍋說明一次
+            if (Goals.PendingTip && !DialogueBox.Active)
+            {
+                Goals.PendingTip = false;
+                DialogueBox.Play(new[]
+                {
+                    new Line { Speaker = "kettle", Text = "主廚！右上角多了" + Ui.Y("今日目標") + "：每天 3 件小事，全部做完有獎金。" },
+                    new Line { Speaker = "kettle", Text = "還有" + Ui.Y("地球總部評鑑") + "：每 7 天看一次殖民地的成績，達標就撥補助金下來！" },
+                    new Line { Speaker = "kettle", Text = "蓋房子、居民搬來、完成任務都會讓" + Ui.Y("殖民地等級") + "上升，每升一級都有好東西。一起把赤岩殖民地變成火星第一！" },
+                }, null);
+            }
+
             // v0.37：有餐館之後第一次早上，小鍋介紹熱門菜、極品食材、紀錄牆
             if (Kitchen.PendingTip && !DialogueBox.Active)
             {

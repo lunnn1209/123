@@ -237,7 +237,7 @@ namespace MarsDiner
         RectTransform panelRt;
         Canvas canvas;
         GameObject panel, toast;
-        Text head, body, toastLabel;
+        Text head, body, goals, toastLabel;
         float toastT, refreshT;
 
         void Awake()
@@ -252,6 +252,7 @@ namespace MarsDiner
             group.blocksRaycasts = false;
             head = Ui.Label(v.transform, "", 18, Ui.Cyan, false);
             body = Ui.Label(v.transform, "", 18);
+            goals = Ui.Label(v.transform, "", 16); // v0.38：殖民地等級、每日目標、週評鑑
 
             var t = Ui.Panel(canvas.transform, 0, "ui_header", 14, 0);
             Ui.Place((RectTransform)t.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -96), new Vector2(100, 50));
@@ -269,7 +270,13 @@ namespace MarsDiner
                 if (Compact) Ui.Place(panelRt, new Vector2(0, 0), new Vector2(0, 0), new Vector2(10, 150), new Vector2(300, 100));
                 else Ui.Place(panelRt, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -70), new Vector2(340, 100));
             }
-            panel.SetActive(vis && (!Story.AllDone || Story.NextTalker() != null));
+            panel.SetActive(vis);
+            if (vis && Story.JustCompleted == null && Goals.JustDone != null)
+            {
+                toastLabel.text = "■ " + Goals.JustDone;
+                toastT = 4f;
+                Goals.JustDone = null;
+            }
             if (Story.JustCompleted != null && vis)
             {
                 var q0 = Story.Current;
@@ -285,11 +292,19 @@ namespace MarsDiner
             if (!vis || refreshT > 0) return;
             refreshT = 0.25f;
             Story.Tick();
+            Goals.Check();
+            // v0.38 目標：收起時只留一行今日進度；晚上縮小時只顯示今日目標
+            string g = Collapsed && !Compact ? Goals.DailyLines(true)
+                     : Compact ? Goals.DailyLines(true)
+                     : DivePhase.Current != null ? Goals.DailyLines(false) // 地底只看今日目標，不擋畫面
+                     : Goals.LevelLine() + "\n" + Goals.DailyLines(false) + (Goals.WeekLines(false) != "" ? "\n" + Goals.WeekLines(false) : "");
+            goals.text = "<size=10> </size>\n" + g;
+            goals.gameObject.SetActive(g != "");
             var q = Story.Current;
             if (q == null)
             {
-                head.text = StoryData.ChapterNames[5];
-                body.text = "最後的抉擇\n去找" + Ui.Y("莉亞指揮官") + "談談";
+                head.text = "主線完成";
+                body.text = Story.NextTalker() != null ? "去找" + Ui.Y("莉亞指揮官") + "談談" : "自由經營殖民地";
                 return;
             }
             head.text = StoryData.ChapterNames[q.Chapter] + (Compact ? "" : "<size=12>　[Tab] " + (Collapsed ? "展開" : "收起") + "</size>");

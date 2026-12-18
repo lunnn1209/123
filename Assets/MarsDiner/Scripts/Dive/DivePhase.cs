@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -170,6 +171,7 @@ namespace MarsDiner
         void OnDestroy()
         {
             if (Current == this) Current = null;
+            Goals.LiveExtra = null;
             if (darkTex != null) Destroy(darkTex);
         }
 
@@ -872,6 +874,16 @@ namespace MarsDiner
             int depthCells = Mathf.FloorToInt(pPos.y + P_SIZE.y) - SURF;
             int depthM = Mathf.Max(0, depthCells) * METERS_PER_TILE;
             maxDepth = Mathf.Max(maxDepth, depthM);
+            // v0.38：每日目標即時顯示背包裡已經撿到的東西、今天最深
+            if (Goals.LiveExtra == null)
+                Goals.LiveExtra = key =>
+                {
+                    int n;
+                    if (key == "depth") return maxDepth;
+                    if (key == "ore") return bag.Where(kv => GameState.IsMineral(kv.Key)).Sum(kv => kv.Value);
+                    if (key.StartsWith("got_") && bag.TryGetValue(key.Substring(4), out n)) return n;
+                    return 0;
+                };
             UpdateTutorial(depthM);
             if (center.x > AIRLOCK_RIGHT + 2 || depthCells > 0) leftBase = true;
 
@@ -1176,6 +1188,7 @@ namespace MarsDiner
             int meatBack;
             b.TryGetValue("meat", out meatBack);
             Kitchen.DivePrime = Mathf.Min(primeCaught, meatBack);
+            Goals.LiveExtra = null; // 結算時才正式加進統計，避免重複算
             if (Finished != null) Finished(b, blackout, maxDepth);
         }
 

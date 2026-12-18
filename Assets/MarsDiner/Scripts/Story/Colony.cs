@@ -66,6 +66,7 @@ namespace MarsDiner
                 if (!Story.IsDone(a.AfterQuest)) continue;
                 GameState.Flags["arr_" + a.Id] = 1;
                 list.Add(a);
+                Goals.AddXp(20); // v0.38：有人搬來，殖民地經驗 +20
             }
             return list;
         }
