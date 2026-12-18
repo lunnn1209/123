@@ -143,6 +143,8 @@ namespace MarsDiner
         int facing = 1;
         float jumpHold, invuln, oxygen, time, walkT, msgT;
         int maxDepth, layer = -1;
+        int primeCaught; // v0.37：電擊網活捉的極品甲殼肉
+        Text trendLabel;
         readonly Dictionary<string, int> bag = new Dictionary<string, int>();
 
         Transform world;
@@ -882,6 +884,7 @@ namespace MarsDiner
             }
 
             UpdateTorchInput();
+            UpdateNetInput();
             if (!torchTip && depthCells >= 4 && torches.Count == 0)
             {
                 torchTip = true;
@@ -1148,7 +1151,13 @@ namespace MarsDiner
             laser.enabled = laserLight.enabled = false;
             var b = new Dictionary<string, int>(bag);
             if (blackout && !GameState.Grace)
+            {
                 foreach (var k in new List<string>(b.Keys)) b[k] = b[k] / 2;
+                primeCaught /= 2;
+            }
+            int meatBack;
+            b.TryGetValue("meat", out meatBack);
+            Kitchen.DivePrime = Mathf.Min(primeCaught, meatBack);
             if (Finished != null) Finished(b, blackout, maxDepth);
         }
 
@@ -1405,6 +1414,39 @@ namespace MarsDiner
             darkTex.Apply();
         }
 
+        // ---------------------------------------------------------------- 電擊網（v0.37）
+
+        /// <summary>Q：朝滑鼠方向丟電擊網，範圍內的甲殼蟲（守護巨獸除外）直接活捉，變成 2 塊極品甲殼肉。</summary>
+        void UpdateNetInput()
+        {
+            if (!Keys.NetKeyPressed || ended || Demo || InAirlock()) return;
+            if (Kitchen.Nets <= 0) { ShowMsg("沒有電擊網了！補給站有賣（5 張 $" + Kitchen.NetPrice + "）。", 2f); return; }
+            var c = pPos + P_SIZE / 2;
+            var m = MouseGrid();
+            var dir = m - c;
+            if (dir.magnitude > Kitchen.NetRange) m = c + dir.normalized * Kitchen.NetRange;
+            Kitchen.Nets -= 1;
+            var fx = Art.Box(world, new Vector3(m.x, -m.y, ZC - 0.3f), new Vector3(Kitchen.NetRadius * 2f, Kitchen.NetRadius * 2f, 0.04f),
+                             Art.Glow(null, GameState.Hex("#3aa8ff"), 1.1f, false), "netfx");
+            fx.AddComponent<NetFlash>();
+            int caught = 0;
+            foreach (var cr in crawlers.ToArray())
+            {
+                if (cr.Boss) continue;
+                if (Vector2.Distance(cr.Pos + cr.Size / 2, m) > Kitchen.NetRadius + 0.3f) continue;
+                crawlers.Remove(cr);
+                Destroy(cr.Sq.gameObject);
+                for (int k = 0; k < 2; k++) if (Give("meat", cr.Pos)) primeCaught++;
+                caught++;
+            }
+            if (caught > 0)
+            {
+                Float(m + Vector2.up * 0.8f, "活捉成功！極品甲殼肉 ★", Ui.Yellow);
+                Story.AddStat("netted", caught);
+            }
+            else Float(m, "沒抓到", new Color(1, 1, 1, 0.7f));
+        }
+
         // ---------------------------------------------------------------- 火把
 
         void UpdateTorchInput()
@@ -1457,6 +1499,7 @@ namespace MarsDiner
             depthLabel = Ui.Label(v.transform, "", 24, null, false);
             bagLabel = Ui.Label(v.transform, "", 24, null, false);
             bagItems = Ui.Label(v.transform, "", 12, new Color(1, 1, 1, 0.8f));
+            trendLabel = Ui.Label(v.transform, "", 14, new Color(1, 1, 1, 0.9f));
 
             var m = Ui.Panel(canvas.transform, 0, "ui_panel", 12, 0);
             Ui.Place((RectTransform)m.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(372, -14), new Vector2(100, 50));
@@ -1560,6 +1603,24 @@ namespace MarsDiner
             bagLabel.text = "背包：" + Ui.Y(BagCount() + "") + "/" + GameState.BagCapacity;
             bagItems.text = bag.Count > 0 ? GameState.ItemsText(bag) : "";
             bagItems.gameObject.SetActive(bag.Count > 0);
+            if (primeCaught > 0) bagItems.text += "　" + Ui.Y("★極品甲殼肉×" + primeCaught);
+            // v0.37：今晚熱門菜還缺什麼（扣掉背包裡已經撿到的）
+            var trend = Kitchen.Trend;
+            if (trend != null && !Demo && (GameState.Has("diner") || Colony.Legacy))
+            {
+                var miss = new List<string>();
+                foreach (var kv in trend.Needs)
+                {
+                    int have = GameState.Storage[kv.Key];
+                    int inBag;
+                    bag.TryGetValue(kv.Key, out inBag);
+                    int lack = kv.Value * 3 - have - inBag;
+                    if (lack > 0) miss.Add(GameState.ItemName(kv.Key) + "×" + lack);
+                }
+                trendLabel.text = "今晚熱門：" + Ui.Y(trend.Name) + (miss.Count == 0 ? "　<color=#8cff7a>食材夠了</color>" : "\n還缺：<color=#ff9a7a>" + string.Join("、", miss.ToArray()) + "</color>");
+                trendLabel.gameObject.SetActive(true);
+            }
+            else trendLabel.gameObject.SetActive(false);
 
             msgT -= Time.deltaTime;
             msgPanel.SetActive(msgT > 0);
@@ -1570,8 +1631,21 @@ namespace MarsDiner
             else if (jetting)
                 hintLabel.text = "噴射背包啟動中（耗氧 ×4）";
             else
-                hintLabel.text = Ui.Key("滑鼠左鍵") + " 採集素材｜" + Ui.Key("A/D") + " 移動｜" + Ui.Key("W/空白鍵") + " 跳躍/噴射｜" +
-                                 Ui.Key("R") + " 返回信標（剩 " + GameState.Beacons + "）｜" + Ui.Key("右鍵/F") + " 插火把（剩 " + GameState.Torches + "）";
+                hintLabel.text = Ui.Key("左鍵") + " 採集｜" + Ui.Key("A/D") + " 移動｜" + Ui.Key("W/空白") + " 跳躍/噴射｜" +
+                                 Ui.Key("R") + " 信標 " + GameState.Beacons + "｜" + Ui.Key("右鍵/F") + " 火把 " + GameState.Torches + "｜" + Ui.Key("Q") + " 電擊網 " + Kitchen.Nets;
+        }
+    }
+
+    /// <summary>電擊網的閃光：放大後消失。</summary>
+    public class NetFlash : MonoBehaviour
+    {
+        float t;
+        void Update()
+        {
+            t += Time.deltaTime;
+            float k = 0.6f + t * 2.2f;
+            transform.localScale = new Vector3(k, k, 1f);
+            if (t > 0.3f) Destroy(gameObject);
         }
     }
 

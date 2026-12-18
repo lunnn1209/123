@@ -161,6 +161,19 @@ namespace MarsDiner
                 }, null);
             }
 
+            // v0.37：有餐館之後第一次早上，小鍋介紹熱門菜、極品食材、紀錄牆
+            if ((GameState.Has("diner") || Colony.Legacy) && GameState.Flag("tip_v37") == 0 && !DialogueBox.Active && GameState.Flag("opening") > 0)
+            {
+                GameState.Flags["tip_v37"] = 1;
+                var t = Kitchen.Trend;
+                DialogueBox.Play(new[]
+                {
+                    new Line { Speaker = "kettle", Text = "主廚！殖民地的頻道每天都會推一道「今晚熱門菜」" + (t != null ? "，今天是" + Ui.Y(t.Name) : "") + "。放進菜單的話售價 ×1.5，沒放的話客人會失望喔。" },
+                    new Line { Speaker = "kettle", Text = "地底按 " + Ui.Key("Q") + " 丟電擊網，可以活捉甲殼蟲！活捉的是" + Ui.Y("極品★") + "食材，做成的菜也是 ×1.5。收成時也有機會收到極品。" },
+                    new Line { Speaker = "kettle", Text = "還有，家裡牆上的" + Ui.Y("開墾紀錄牆") + "：把收成和礦物交上去，就能拿到加工機、多一格菜單之類的好東西！" },
+                }, null);
+            }
+
             // 今天有隨機事件：第一次進來時播一段說明
             var ev = DailyEvents.Today;
             if (ev != null && GameState.Flag("event_seen") != GameState.Day && !DialogueBox.Active)
@@ -343,7 +356,7 @@ namespace MarsDiner
                 if (!shopPanel.activeSelf && Keys.InvPressed) { overlays.Toggle("inv"); return; }
             }
 
-            if (supply != null) { moveInput = Vector2.zero; UpdateUi(); return; }
+            if (supply != null || wallScreen != null) { moveInput = Vector2.zero; UpdateUi(); return; }
 
             if (shopPanel.activeSelf)
             {
@@ -542,7 +555,9 @@ namespace MarsDiner
                 var c = GameState.Crop(t.Crop);
                 GameState.Storage[c.Id] += c.Yield;
                 Story.AddStat("harvested", c.Yield);
-                Float(at, "+" + c.Yield + " " + c.Name, GameState.Item(c.Id).Color);
+                int prime = Kitchen.RollHarvestPrime(c.Yield); // v0.37：有機會收到極品
+                Kitchen.AddPrime(c.Id, prime);
+                Float(at, "+" + c.Yield + " " + c.Name + (prime > 0 ? "（★極品 ×" + prime + "）" : ""), prime > 0 ? Ui.Yellow : GameState.Item(c.Id).Color);
                 if (c.Regrow > 0) t.Growth = c.Days - c.Regrow;
                 else { t.Crop = null; t.Growth = 0; }
                 RefreshTile(target);
@@ -853,6 +868,7 @@ namespace MarsDiner
                              "\n體力 " + Ui.Y(GameState.Energy + "") + "/" + GameState.MaxEnergy +
                              "　水壺 " + Ui.C(GameState.Water + "") + "/" + GameState.MaxWater + "　資金 " + Ui.Y("$" + GameState.Money) +
                              (DailyEvents.Today != null ? "\n今日事件：" + Ui.Y(DailyEvents.Today.Name) : "") +
+                             (Kitchen.Trend != null && (GameState.Has("diner") || Colony.Legacy) ? "\n<size=16>" + Kitchen.TrendLine(true) + "</size>" : "") +
                              (SideContent.OrderDone ? "" : "\n<size=16>週訂單（剩 " + SideContent.DaysLeftInWeek + " 天，交到指揮中心）</size>：" + SideContent.OrderText());
             energyFill.fillAmount = GameState.Energy / (float)GameState.MaxEnergy;
             waterFill.fillAmount = GameState.Water / (float)GameState.MaxWater;
@@ -978,7 +994,7 @@ namespace MarsDiner
 
         public void OpenSupply(int tab)
         {
-            if (supply != null) return;
+            if (supply != null || wallScreen != null) return;
             var go = new GameObject("Supply");
             go.transform.SetParent(transform, false);
             supply = go.AddComponent<ShopScreen>();
@@ -1005,7 +1021,24 @@ namespace MarsDiner
             Story.Tick();
         }
 
-        public bool SupplyOpen { get { return supply != null; } }
+        public bool SupplyOpen { get { return supply != null || wallScreen != null; } }
+
+        // ---------------------------------------------------------------- 開墾紀錄牆（v0.37：你家牆上）
+        RecordWallScreen wallScreen;
+
+        public void OpenRecordWall()
+        {
+            if (wallScreen != null || supply != null) return;
+            var go = new GameObject("RecordWall");
+            go.transform.SetParent(transform, false);
+            wallScreen = go.AddComponent<RecordWallScreen>();
+            wallScreen.Closed = () =>
+            {
+                if (wallScreen != null) Destroy(wallScreen.gameObject);
+                wallScreen = null;
+                Story.Tick();
+            };
+        }
 
         public void ToggleShop()
         {

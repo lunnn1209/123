@@ -181,6 +181,29 @@ namespace MarsDiner
                 }
             }
 
+            // 電擊網（消耗品，v0.37）
+            if (depot)
+            {
+                var row = Ui.Row(left.transform, 8);
+                var l = Ui.Label(row.transform, "電擊網 5 張　" + Ui.Y("$" + Kitchen.NetPrice) + "　持有 " + Ui.Y(Kitchen.Nets + "") +
+                                 "\n<size=12>地底按 Q 丟網，活捉甲殼蟲＝2 塊極品甲殼肉（料理售價 ×1.5）</size>", 18);
+                Ui.Size(l, -1, -1, 1);
+                foreach (var n in new[] { 1, 4 })
+                {
+                    int k = n;
+                    var b = Ui.Button(row.transform, "買 " + (5 * k), () =>
+                    {
+                        if (GameState.Money < Kitchen.NetPrice * k) return;
+                        GameState.Money -= Kitchen.NetPrice * k;
+                        Kitchen.Nets += 5 * k;
+                        Build();
+                        Toast("買了電擊網 ×" + (5 * k));
+                    }, 16);
+                    Ui.SetInteractable(b, GameState.Money >= Kitchen.NetPrice * k);
+                    Ui.Size(b, 70, 36);
+                }
+            }
+
             Ui.Label(left.transform, Ui.C("■ 礦物倉庫") + "<size=12>　蓋建築要用，用不到的可以賣" + (GameState.Has("refinery") ? "（精煉廠：售價 ×1.5）" : "") + "</size>", 18);
             foreach (var mid in GameState.MineralIds)
             {

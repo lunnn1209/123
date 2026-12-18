@@ -151,6 +151,8 @@ namespace MarsDiner
         /// <summary>每天早上先到農場（星露谷式種田），再出發探勘。一天開始時自動存檔。</summary>
         void StartFarm()
         {
+            Kitchen.EnsureInit();
+            if (GameState.Flag("trend") == 0) Kitchen.RollTrend();
             SaveSystem.Save(GameState.Slot);
             var f = Switch<WorldPhase>("World");
             f.Finished = StartDive;
@@ -197,6 +199,12 @@ namespace MarsDiner
                 }
             }
             lines.Add("帶回食材：" + GameState.ItemsText(food));
+            if (Kitchen.DivePrime > 0)
+            {
+                Kitchen.AddPrime("meat", Kitchen.DivePrime);
+                lines.Add(Ui.Y("活捉的極品甲殼肉 ★×" + Kitchen.DivePrime) + "（做成料理售價 ×1.5）");
+                Kitchen.DivePrime = 0;
+            }
             lines.Add("帶回礦物：" + GameState.ItemsText(minerals) + "（存進礦物倉庫，可以蓋建築或" + (GameState.Has("supply") || Colony.Legacy ? "到殖民地的補給站出售）" : "在建地選單左邊賣掉）"));
             // 殖民地建築的每日產出
             if (GameState.Has("greenhouse"))
@@ -272,6 +280,8 @@ namespace MarsDiner
             GameState.AdvanceFarmDay(); // 過夜：有澆水的作物長大
             GameState.MorningGather();  // 採集員帶回食材
             DailyEvents.Roll();         // 抽今天的隨機事件
+            Kitchen.AdvanceDay();       // v0.37：加工機過一天
+            Kitchen.RollTrend();        // v0.37：今晚熱門菜
             Story.Tick();
             StartFarm();
         }

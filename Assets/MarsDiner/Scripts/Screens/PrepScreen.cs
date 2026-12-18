@@ -36,6 +36,10 @@ namespace MarsDiner
                 Ui.Label(v.transform, "採集員今天帶回：" + Ui.Y(GameState.LastGather), 18, GameState.Hex("#8cff7a"));
                 GameState.LastGather = "";
             }
+            if (Kitchen.Trend != null) Ui.Label(v.transform, Kitchen.TrendLine() + "<size=14>　沒放進菜單的話，有些客人會失望（小費減半）</size>", 18);
+            var primes = Kitchen.PrimeText();
+            Ui.Label(v.transform, primes == "" ? "<size=14>極品食材：（無）　電擊網活捉甲殼蟲、收成、加工機都能拿到★，做成的菜售價 ×1.5</size>"
+                                              : "極品食材 " + Ui.Y(primes) + "<size=14>　會自動用在最貴的菜上，售價 ×1.5</size>", 18);
             storageLabel = Ui.Label(v.transform, "", 18);
 
             // 已解鎖的菜：兩欄排列
@@ -50,7 +54,7 @@ namespace MarsDiner
                     var cell = Ui.Row(row.transform, 6);
                     Ui.Size(cell, 560);
                     Ui.Size(Ui.Image(cell.transform, r.Icon, null, false), 40, 28);
-                    Ui.Size(Ui.Label(cell.transform, r.Name + (GameState.DishLevel(r.Id) > 0 ? " Lv" + (GameState.DishLevel(r.Id) + 1) : "") + "　" + Ui.Y("$" + GameState.DishPrice(r)) + "\n<size=12>" + GameState.NeedsText(r) + "</size>", 18, r.Color, false), 330);
+                    Ui.Size(Ui.Label(cell.transform, (Kitchen.IsTrend(r.Id) ? "<color=#ff8a5a>熱門</color> " : "") + r.Name + (GameState.DishLevel(r.Id) > 0 ? " Lv" + (GameState.DishLevel(r.Id) + 1) : "") + "　" + Ui.Y("$" + GameState.DishPrice(r)) + "\n<size=12>" + GameState.NeedsText(r) + "</size>", 18, r.Color, false), 330);
                     minus[id] = Ui.Button(cell.transform, "－", () => Change(id, -1), 18);
                     Ui.Size(minus[id], 44, 34);
                     counts[id] = Ui.Label(cell.transform, "0", 24, null, false, TextAnchor.MiddleCenter);
@@ -110,7 +114,7 @@ namespace MarsDiner
             // 讓菜單有變化（客人點的菜不會全部一樣，「出餐某道菜」的任務也做得到）
             int budget = GameState.ExpectedGuests + 2;
             var picks = GameState.Recipes.Where(x => x.Unlocked && x.Id != "mash" && CanAdd(x.Id))
-                                         .OrderByDescending(x => GameState.DishPrice(x)).Take(GameState.MenuSlots).ToList();
+                                         .OrderByDescending(x => GameState.DishPrice(x) * (Kitchen.IsTrend(x.Id) ? 2 : 1)).Take(GameState.MenuSlots).ToList(); // 熱門菜優先
             bool added = true;
             while (budget > 0 && added)
             {
@@ -141,7 +145,9 @@ namespace MarsDiner
 
         void Confirm()
         {
+            Kitchen.AllocatePrime(plan); // v0.37：先分配極品（這時冷藏庫還沒扣）
             GameState.Storage = Remaining();
+            Kitchen.ClampAll();
             if (Confirmed != null) Confirmed(new Dictionary<string, int>(plan));
         }
     }

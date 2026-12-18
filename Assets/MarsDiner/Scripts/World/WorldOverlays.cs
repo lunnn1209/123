@@ -244,7 +244,7 @@ namespace MarsDiner
 
         struct InvItem { public string Id, Name, Icon, Cat; public int Count; public Color Color; }
 
-        static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl" };
+        static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "sundried", "jam", "pickle" };
         static readonly string[] CropIds = { "potato", "wheat", "tomato", "strawberry" };
         static readonly string[] OreIds = { "iron", "copper", "titanium", "gold", "rare" };
 
@@ -268,6 +268,10 @@ namespace MarsDiner
             { "beacon", "返回信標：在地底按 R 馬上回基地。補給站有賣。" },
             { "torch", "火把：地底很暗，按滑鼠右鍵或 F 插火把照明，再按一次收回。補給站有賣。" },
             { "sprinkler", "自動灑水器：放在田裡，每天早上幫上下左右 4 格澆水。種子攤可以做。" },
+            { "sundried", "番茄乾：溫室農場的烘乾機做的（番茄×2 → 1 個），一定是極品★。" },
+            { "jam", "草莓果醬：溫室農場的果醬鍋做的（草莓×2 → 1 個），一定是極品★。" },
+            { "pickle", "醃火星菇：溫室農場的醃漬桶做的（火星菇×3 → 2 個），一定是極品★。" },
+            { "net", "電擊網：地底按 Q 朝滑鼠方向丟，活捉甲殼蟲＝2 塊極品甲殼肉。補給站有賣。" },
         };
 
         static string IconOf(string id)
@@ -278,6 +282,7 @@ namespace MarsDiner
                 case "meat": return "crawler_a";
                 case "beacon": return "upg_tank";
                 case "torch": return "item_torch";
+                case "net": return "item_net";
                 case "sprinkler": return "tool_sprinkler";
             }
             if (CropIds.Contains(id)) return "crop_" + id + "_3";
@@ -296,6 +301,7 @@ namespace MarsDiner
                 list.Add(new InvItem { Id = "seed:" + c.Id, Name = c.SeedName, Icon = "seed_" + c.Id, Cat = "種子", Count = GameState.Seeds[c.Id], Color = GameState.Item(c.Id).Color });
             list.Add(new InvItem { Id = "beacon", Name = "返回信標", Icon = IconOf("beacon"), Cat = "道具", Count = GameState.Beacons, Color = Ui.Cyan });
             list.Add(new InvItem { Id = "torch", Name = "火把", Icon = IconOf("torch"), Cat = "道具", Count = GameState.Torches, Color = GameState.Hex("#ffb35a") });
+            list.Add(new InvItem { Id = "net", Name = "電擊網", Icon = IconOf("net"), Cat = "道具", Count = Kitchen.Nets, Color = Ui.Cyan });
             list.Add(new InvItem { Id = "sprinkler", Name = "自動灑水器", Icon = IconOf("sprinkler"), Cat = "道具", Count = GameState.Sprinklers, Color = Ui.Cyan });
             return list;
         }
@@ -388,7 +394,8 @@ namespace MarsDiner
                 if (rs.Length > 0) uses = "\n<color=#8a93a8>會用到它的料理：</color>" + string.Join("、", rs);
                 if (it2.Price > 0) uses += "\n<color=#8a93a8>補給站收購價：</color>" + Ui.Y("$" + it2.Price) + " / 個";
             }
-            invDetail.text = Ui.Y(sel.Name) + "　×" + sel.Count + "　<color=#8a93a8>" + sel.Cat + "</color>\n" + (info ?? "") + uses;
+            int prime = GameState.FoodIds.Contains(key) ? Kitchen.Prime(key) : 0;
+            invDetail.text = Ui.Y(sel.Name) + "　×" + sel.Count + (prime > 0 ? "　" + Ui.Y("（其中★極品 " + prime + "）") : "") + "　<color=#8a93a8>" + sel.Cat + "</color>\n" + (info ?? "") + uses;
         }
     }
 }

@@ -54,6 +54,7 @@ namespace MarsDiner
         {
             public int Seat;
             public bool AutoServe; // 點過這位客人：菜煮好會自動送過去（v0.24）
+            public bool Wanted;    // v0.37：想吃今晚熱門菜，但菜單上沒有（小費減半）
             public CustType Type;
             public string Order;
             public float Patience, Max, T;
@@ -499,8 +500,14 @@ namespace MarsDiner
             foreach (var r in GameState.Recipes)
             {
                 int avail = stock[r.Id] + counter.Count(x => x == r.Id) - Pending(r.Id);
-                for (int k = 0; k < avail; k++) options.Add(r.Id);
+                // v0.37：今晚熱門菜比較會被點（權重 ×3）
+                int w = Kitchen.IsTrend(r.Id) ? 3 : 1;
+                for (int k = 0; k < avail * w; k++) options.Add(r.Id);
             }
+            // 熱門菜沒放進菜單（或賣完了）：有些客人本來想吃，只好改點別的
+            var trend = Kitchen.Trend;
+            bool wanted = trend != null && stock.ContainsKey(trend.Id) && stock[trend.Id] + counter.Count(x => x == trend.Id) - Pending(trend.Id) <= 0
+                          && UnityEngine.Random.value < 0.35f;
             if (options.Count == 0) return;
             int seat = free[UnityEngine.Random.Range(0, free.Count)];
             var tp = TYPES[UnityEngine.Random.Range(0, TYPES.Length)];
@@ -520,6 +527,7 @@ namespace MarsDiner
                 Max = tp.Patience * GameState.PatienceMult,
                 State = State.Walking,
                 Pos = new Vector3(DOOR_X + 0.8f, 0, WALK_Z),
+                Wanted = wanted,
             };
             c.Sq = Art.SpriteQuad(tp.Sprite, world);
             var col = c.Sq.gameObject.AddComponent<BoxCollider>();
@@ -528,6 +536,7 @@ namespace MarsDiner
             BuildBubble(c);
             customers.Add(c);
             if (special) Float(c.Pos + Vector3.up * 2.6f, "特別客人：" + tp.Name + "！", Ui.Yellow);
+            else if (wanted) Float(c.Pos + Vector3.up * 2.6f, "好想吃" + trend.Name + "……只好點別的", GameState.Hex("#ff9a7a"));
         }
 
         void BuildBubble(Customer c)
@@ -581,15 +590,20 @@ namespace MarsDiner
             counter.RemoveAt(i);
             RefreshPlates();
             float ratio = c.Patience / c.Max;
-            int price = Mathf.RoundToInt(GameState.DishPrice(r) * GameState.PriceMult * c.Type.PriceMult);
-            int tip = Mathf.RoundToInt(GameState.DishPrice(r) * 0.4f * c.Type.Tip * ratio * GameState.TipMult);
+            // v0.37：今晚熱門菜 ×1.5、極品料理（用到極品食材）×1.5、想吃熱門菜沒吃到的客人小費減半
+            bool prime = Kitchen.TakePrime(r.Id);
+            bool hot = Kitchen.IsTrend(r.Id);
+            float mult = (hot ? Kitchen.TrendPriceMult : 1f) * (prime ? 1.5f : 1f);
+            int price = Mathf.RoundToInt(GameState.DishPrice(r) * GameState.PriceMult * c.Type.PriceMult * mult);
+            int tip = Mathf.RoundToInt(GameState.DishPrice(r) * 0.4f * c.Type.Tip * ratio * GameState.TipMult * mult * (c.Wanted ? 0.5f : 1f));
+            if (prime) Story.AddStat("prime_served");
             income += price + tip;
             tips += tip;
             served++;
             Story.AddStat("served");
             Story.AddStat("dish_" + r.Id);
             GameState.Money += price + tip;
-            int rep = GameState.RepPerServe;
+            int rep = GameState.RepPerServe + (prime ? 1 : 0);
             if (c.Type.Special == "critic") rep += ratio > 0.4f ? 5 : 1;
             int starsBefore = GameState.Stars;
             GameState.Reputation += rep;
@@ -601,7 +615,7 @@ namespace MarsDiner
             float side = Mathf.Sign(TABLE_X[c.Seat / 2] - seatX[c.Seat]);
             plate.transform.localPosition = new Vector3(seatX[c.Seat] + side * 0.95f, 1.0f, TABLE_Z - 0.2f);
             c.Plate = plate.gameObject;
-            Float(c.Pos + Vector3.up * 2.2f, (byWaiter ? "服務生上菜 " : "") + "+$" + (price + tip), GameState.Hex("#8cff7a"));
+            Float(c.Pos + Vector3.up * 2.2f, (byWaiter ? "服務生上菜 " : "") + (prime ? "★極品 " : "") + (hot ? "熱門 " : "") + "+$" + (price + tip), prime ? Ui.Yellow : GameState.Hex("#8cff7a"));
         }
 
         void RefreshPlates()
@@ -624,7 +638,9 @@ namespace MarsDiner
             {
                 Button b;
                 if (!dishButtons.TryGetValue(r.Id, out b)) continue;
-                Ui.ButtonText(b).text = r.Name + "\n（剩" + stock[r.Id] + "份）｜" + Ui.Y("$" + GameState.DishPrice(r));
+                int pr;
+                Kitchen.TonightPrime.TryGetValue(r.Id, out pr);
+                Ui.ButtonText(b).text = (Kitchen.IsTrend(r.Id) ? "<color=#ff8a5a>熱門</color> " : "") + r.Name + "\n（剩" + stock[r.Id] + "份" + (pr > 0 ? "，★" + pr : "") + "）｜" + Ui.Y("$" + GameState.DishPrice(r));
                 Ui.SetInteractable(b, cooking == "" && stock[r.Id] > 0 && counter.Count < COUNTER_MAX);
             }
             string ck = cooking != "" ? Ui.C(GameState.Recipe(cooking).Name) + " " + Mathf.RoundToInt(cookingT / CookTime * 100) + "%" : "—";
@@ -686,6 +702,7 @@ namespace MarsDiner
                     refunded = true;
                 }
             }
+            Kitchen.ReturnPrime();
             if (finished != null) finished(income, tips, served, lost, refunded);
         }
     }

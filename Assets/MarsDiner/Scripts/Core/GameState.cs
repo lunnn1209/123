@@ -107,9 +107,13 @@ namespace MarsDiner
             new ItemDef { Id = "titanium", Name = "鈦礦", Icon = "icon_titanium", Color = Hex("#e6f0ff"), Price = 25 },
             new ItemDef { Id = "gold", Name = "金礦", Icon = "icon_gold", Color = Hex("#ffd24a"), Price = 40 },
             new ItemDef { Id = "rare", Name = "稀土結晶", Icon = "icon_rare", Color = Hex("#d68cff"), Price = 80 },
+            // 加工品（v0.37：加工機做的，一定是極品；放在最後面，週訂單用索引存，不能插在中間）
+            new ItemDef { Id = "sundried", Name = "番茄乾", Color = Hex("#d0503a") },
+            new ItemDef { Id = "jam", Name = "草莓果醬", Color = Hex("#ff6a9a") },
+            new ItemDef { Id = "pickle", Name = "醃火星菇", Color = Hex("#c8a050") },
         };
 
-        public static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "potato", "wheat", "tomato", "strawberry" };
+        public static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "potato", "wheat", "tomato", "strawberry", "sundried", "jam", "pickle" };
         public static readonly string[] MineralIds = { "iron", "copper", "titanium", "gold", "rare" };
 
         static Dictionary<string, int> Need(params object[] kv) { return N(kv); }
@@ -146,10 +150,17 @@ namespace MarsDiner
                 Unlock = () => Got("pearl"), Hint = "在深淵層採到深淵珍珠" },
             new RecipeDef { Id = "feast", Name = "深淵宴席", Icon = "dish_feast", Needs = Need("pearl", 2, "meat", 2, "strawberry", 1, "tomato", 1), Price = 275, Color = Hex("#c896ff"),
                 Unlock = () => Flag("boss_kills") >= 1, Hint = "打倒深淵的守護巨獸" },
+            // v0.37 加工品料理（拿到加工機就解鎖）
+            new RecipeDef { Id = "pancake", Name = "果醬鬆餅", Icon = "dish_pancake", Needs = Need("jam", 1, "wheat", 1, "ice", 1), Price = 70, Color = Hex("#ff9ab8"),
+                Unlock = () => Flag("mc_own_jampot") > 0, Hint = "啟用果醬鍋" },
+            new RecipeDef { Id = "donburi", Name = "醃菇甲殼丼", Icon = "dish_donburi", Needs = Need("pickle", 1, "potato", 1, "meat", 1), Price = 85, Color = Hex("#e0b060"),
+                Unlock = () => Flag("mc_own_pickler") > 0, Hint = "啟用醃漬桶" },
+            new RecipeDef { Id = "pizza", Name = "紅土披薩", Icon = "dish_pizza", Needs = Need("sundried", 1, "wheat", 2, "fungus", 1), Price = 95, Color = Hex("#ff7a4a"),
+                Unlock = () => Flag("mc_own_dryer") > 0, Hint = "啟用烘乾機" },
         };
 
         /// <summary>每晚菜單能放幾道（馬鈴薯泥不算）：3，蓋餐館擴建 +1，星際通訊塔 +1。</summary>
-        public static int MenuSlots { get { return 3 + (Has("expand") ? 1 : 0) + (Has("tower") ? 1 : 0); } }
+        public static int MenuSlots { get { return 3 + (Has("expand") ? 1 : 0) + (Has("tower") ? 1 : 0) + Flag("menu_bonus"); } }
 
         /// <summary>找出剛解鎖、還沒通知過的食譜，並記下已通知。</summary>
         public static List<RecipeDef> NewRecipes()
@@ -392,7 +403,7 @@ namespace MarsDiner
             Levels = new Dictionary<string, int> { { "tank", 0 }, { "drill", 0 }, { "suit", 0 }, { "bag", 0 } };
             Built = new HashSet<string>();
             PlayTime = 0;
-            Flags = new Dictionary<string, int> { { "beacons", 2 }, { "torches", 20 }, { "torch_init", 1 }, { "farm_gh", 1 }, { "colony_v36", 1 } }; // 開局送 2 個返回信標、20 支火把
+            Flags = new Dictionary<string, int> { { "beacons", 2 }, { "torches", 20 }, { "torch_init", 1 }, { "farm_gh", 1 }, { "colony_v36", 1 }, { "nets", 5 }, { "net_init", 1 } }; // 開局送 2 個返回信標、20 支火把
             Farm = new Dictionary<Vector2Int, FarmTile>();
             // 像星露谷一樣，開局送一些種子
             Seeds = new Dictionary<string, int> { { "wheat", 4 }, { "potato", 6 }, { "tomato", 0 }, { "strawberry", 0 } };
@@ -461,6 +472,9 @@ namespace MarsDiner
             switch (id)
             {
                 case "pepper": return 35;
+                case "sundried": return 30;
+                case "jam": return 35;
+                case "pickle": return 25;
                 case "pearl": return 60;
                 case "meat": case "microbe": case "strawberry": return 18;
                 default: return 10;

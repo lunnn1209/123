@@ -358,6 +358,19 @@ namespace MarsDiner.EditorTools
             float[][] bushes = { new[] { 31.5f, 34.6f }, new[] { 45f, 34.8f }, new[] { 40f, 20.6f }, new[] { 48.6f, 20.4f }, new[] { 1.8f, 24f }, new[] { 54f, 16f } };
             foreach (var b in bushes) f.Add("Bush", "Objects/bush", b[0], b[1], new Vector2(0.9f, 0.4f));
             f.Add("Sprinkler", "Objects/sprinkler", gap + 3.2f, 2.4f, new Vector2(0.4f, 0.3f));
+            // v0.37 加工機：入口左邊一排（紀錄牆交齊才啟用）
+            for (int i = 0; i < Kitchen.Machines.Length; i++)
+            {
+                var m = Kitchen.Machines[i];
+                var mgo = f.Add("Machine_" + m.Id, m.Sprite, gap - 11f + i * 3.2f, 5.6f, new Vector2(1.1f, 0.4f));
+                mgo.transform.localScale = Vector3.one * 1.6f; // 跟其他家具差不多大
+                var ms = mgo.AddComponent<MachineSpot>();
+                ms.machineId = m.Id;
+                ms.range = 1.6f;
+                ms.interactOffset = new Vector2(0, -0.6f);
+            }
+            RoomSign(f, "MachineSign", gap - 14.2f, 5.6f, "加工區",
+                "烘乾機、果醬鍋、醃漬桶：放原料進去，隔天（醃漬桶 2 天）拿加工品。\n加工品一定是極品★，可以做果醬鬆餅、醃菇甲殼丼、紅土披薩。\n機器要在你家的「開墾紀錄牆」交齊收集包才會啟用。", 1.3f, -0.2f);
             f.Add("ToolRack", "Objects/tool_rack", gap - 4.2f, 1.6f, new Vector2(1.2f, 0.4f));
             RoomSign(f, "FarmSign", gap + 2.6f, 1.6f, "溫室農場",
                 "整片草地都能用鋤頭翻土耕種（石板路、樹、池塘除外）。\n池塘邊按 " + Ui.Key("E") + " 可以把水壺裝滿。\n作物當天有澆水、過夜才會長大；成熟後用任何工具都能收成。", 1.4f, -0.2f);
@@ -657,7 +670,11 @@ namespace MarsDiner.EditorTools
             home.Add("Shelf", "Objects/shelf", 5f, 5.3f, new Vector2(1.2f, 0.5f));
             home.Add("Plant", "Objects/plant", 1.4f, 5.4f, new Vector2(0.5f, 0.4f));
             home.Add("Window", "Objects/window", 3f, 6.2f, Vector2.zero);
-            home.Add("Window", "Objects/window", 7f, 6.2f, Vector2.zero);
+            // v0.37：開墾紀錄牆（收集包），掛在右邊的牆上
+            var wall = home.Add("RecordWall", "Objects/record_wall", 7f, 6.0f, Vector2.zero);
+            var rw = wall.AddComponent<RecordWall>();
+            rw.range = 1.5f;
+            rw.interactOffset = new Vector2(0, -1.3f);
             var spawn = new GameObject("PlayerSpawn");
             spawn.transform.SetParent(root.transform, false);
             spawn.transform.position = new Vector3(150 + 3.6f, 3.0f, 0);   // 早上在家裡、床邊醒來
