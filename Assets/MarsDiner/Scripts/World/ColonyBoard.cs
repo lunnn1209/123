@@ -21,7 +21,7 @@ namespace MarsDiner
                 orderLine = "<color=#8cff7a>本週補給船訂單交貨完成！</color>　獲得 $" + money + "、聲望 +3";
             }
             else orderLine = "本週補給船訂單（剩 " + SideContent.DaysLeftInWeek + " 天，報酬 $" + SideContent.OrderReward + "）：\n" + SideContent.OrderText();
-            string text = "<color=#ffd24a>赤岩殖民地　現況報告</color>\n" +
+            string text = "<color=#ffd24a>" + Goals.ColonyName + "　現況報告</color>\n" +
                           "第 " + GameState.Day + " 個火星日（" + SideContent.SeasonText + "）　資金 $" + GameState.Money + "　評價 " + GameState.StarText + "\n" +
                           "殖民地建設 " + built + " / " + GameState.Buildings.Length + "　出餐總數 " + Story.Stat("served") + "　最深紀錄 " + Story.Stat("maxdepth") + " 公尺\n" +
                           "<color=#8a93a8>" + chapter + "</color>\n\n" + orderLine +

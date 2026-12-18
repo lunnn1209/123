@@ -108,6 +108,15 @@ namespace MarsDiner.EditorTools
             Debug.Log("[MarsDiner] 跳到第 " + MarsDiner.GameState.Day + " 天");
         }
 
+        [MenuItem("Mars Diner/Debug/Add 150 Colony XP (Replay Morning)", false, 105)]
+        static void DebugColonyXp()
+        {
+            // 殖民地經驗 +150，然後重新開始早上（會播殖民地升階演出）
+            MarsDiner.Goals.AddXp(150);
+            MarsDiner.GameManager.I.DebugRestartMorning();
+            Debug.Log("[MarsDiner] 殖民地 Lv." + MarsDiner.Goals.Level + "（" + MarsDiner.Goals.ColonyName + "）");
+        }
+
         [MenuItem("Mars Diner/Debug/Add 100 Reputation", false, 105)]
         static void DebugRep()
         {
@@ -157,6 +166,7 @@ namespace MarsDiner.EditorTools
         [MenuItem("Mars Diner/Debug/Toggle Dive Darkness", true)]
         [MenuItem("Mars Diner/Debug/Skip 7 Days", true)]
         [MenuItem("Mars Diner/Debug/Add 100 Reputation", true)]
+        [MenuItem("Mars Diner/Debug/Add 150 Colony XP (Replay Morning)", true)]
         [MenuItem("Mars Diner/Debug/Next Random Event", true)]
         [MenuItem("Mars Diner/Debug/Jump to Final Quest", true)]
         [MenuItem("Mars Diner/Debug/Complete Current Quest", true)]

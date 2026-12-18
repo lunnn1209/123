@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -104,6 +105,11 @@ namespace MarsDiner
             }
             map = Instantiate(prefab, transform).GetComponent<WorldMap>();
             map.name = "WorldMap";
+            // v0.40 殖民地成長：先擺裝飾（這時房子都還在，空位才算得準），還沒看過的新階段先藏起來
+            var growthGo = new GameObject("ColonyGrowth");
+            growthGo.transform.SetParent(map.transform, false);
+            growth = growthGo.AddComponent<ColonyGrowth>();
+            growth.Build(map, Mathf.Min(Goals.Stage, GameState.Flag("stage_seen")));
             TownsfolkData.Register();
             var arrivals = Colony.ProcessArrivals();
             ApplyColony();
@@ -202,6 +208,9 @@ namespace MarsDiner
                 GameState.Flags["event_seen"] = GameState.Day;
                 DialogueBox.Play(new[] { new Line { Speaker = null, Text = "【今日事件】" + ev.Name + "\n\n" + ev.Desc } }, null);
             }
+
+            // v0.40：殖民地升階演出（等前面的對話都播完）
+            if (Goals.Stage > GameState.Flag("stage_seen")) StartCoroutine(StageCeremony());
         }
 
         // ================================================================ 開墾（v0.36）
@@ -338,8 +347,9 @@ namespace MarsDiner
 
         void OnDestroy()
         {
+            bool replaced = Current != null && Current != this; // 已經有新的早上接手（例如重新開始早上），相機設定不要還原
             if (Current == this) Current = null;
-            if (cam != null)
+            if (cam != null && !replaced)
             {
                 cam.orthographic = camWasOrtho;
                 cam.clearFlags = camFlags;
@@ -377,7 +387,7 @@ namespace MarsDiner
                 if (!shopPanel.activeSelf && Keys.InvPressed) { overlays.Toggle("inv"); return; }
             }
 
-            if (supply != null || wallScreen != null) { moveInput = Vector2.zero; UpdateUi(); return; }
+            if (supply != null || wallScreen != null || cinematic) { moveInput = Vector2.zero; UpdateUi(); return; }
 
             if (shopPanel.activeSelf)
             {
@@ -432,7 +442,7 @@ namespace MarsDiner
             player.flipX = dir == "side" && facing.x < 0;
             WorldArt.Sort(player);
             UpdateOccluders();
-            SnapCamera(false);
+            if (!cinematic) SnapCamera(false);
         }
 
         /// <summary>人物在高物件後面（物件底部以上、圖片範圍內）時，物件變半透明，看得到人物。</summary>
@@ -737,7 +747,7 @@ namespace MarsDiner
             if (room != null && areaName != room.roomName)
             {
                 areaName = room.roomName;
-                areaLabel.text = areaName;
+                areaLabel.text = AreaDisplay(areaName);
                 areaT = 1.8f;
             }
             else if (room == null) areaCheckT = 0;
@@ -892,7 +902,7 @@ namespace MarsDiner
         {
             UpdateBarks();
             UpdateEventFx();
-            infoLabel.text = "第 " + GameState.Day + " 個火星日・早上　" + Ui.C(areaName) +
+            infoLabel.text = "第 " + GameState.Day + " 個火星日・早上　" + Ui.C(AreaDisplay(areaName)) +
                              "\n<size=16>" + SideContent.SeasonText + "</size>" +
                              "\n體力 " + Ui.Y(GameState.Energy + "") + "/" + GameState.MaxEnergy +
                              "　水壺 " + Ui.C(GameState.Water + "") + "/" + GameState.MaxWater + "　資金 " + Ui.Y("$" + GameState.Money) +
@@ -1051,6 +1061,63 @@ namespace MarsDiner
         }
 
         public bool SupplyOpen { get { return supply != null || wallScreen != null; } }
+
+        // ---------------------------------------------------------------- 殖民地升階演出（v0.40）
+        ColonyGrowth growth;
+
+        /// <summary>「赤岩殖民地」這個區域名稱跟著成長階段變（赤岩前哨站、赤岩小鎮…）。</summary>
+        static string AreaDisplay(string a) { return a == "赤岩殖民地" ? Goals.ColonyName : a; }
+        bool cinematic;
+
+        IEnumerator StageCeremony()
+        {
+            // 在室內（例如早上在自己家醒來）就先等，走到戶外才播，鏡頭才拍得到殖民地
+            while (DialogueBox.Active || fading || room != null) yield return null;
+            yield return new WaitForSeconds(0.4f);
+            while (DialogueBox.Active || fading || room != null) yield return null;
+            int from = GameState.Flag("stage_seen"), to = Goals.Stage;
+            if (to <= from) yield break;
+            GameState.Flags["stage_seen"] = to;
+            cinematic = true;
+            Vector3 p0 = cam.transform.position;
+            float s0 = cam.orthographicSize;
+            var center = new Vector3(50.5f, 43f, -10f);
+            float s1 = Mathf.Max(s0 * 2.4f, 21f);
+            for (float t = 0; t < 1f; t += Time.deltaTime / 1.4f)
+            {
+                float k = Mathf.SmoothStep(0, 1, t);
+                cam.transform.position = Vector3.Lerp(p0, center, k);
+                cam.orthographicSize = Mathf.Lerp(s0, s1, k);
+                yield return null;
+            }
+            // 大標題
+            var cv = Ui.MakeCanvas(transform, 45);
+            var panel = Ui.Panel(cv.transform, 0, "ui_header", 20, 4);
+            Ui.Place((RectTransform)panel.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -120), new Vector2(100, 80));
+            Ui.Label(panel.transform, "殖民地成長！", 22, Ui.Cyan, false);
+            Ui.Label(panel.transform, "赤岩" + Goals.StageNames[from] + " → " + Ui.Y("赤岩" + Goals.StageNames[to]), 40, null, false);
+            Sfx.Play("levelup");
+            for (int st = from + 1; st <= to; st++) yield return growth.RevealStage(st);
+            yield return new WaitForSeconds(1.6f);
+            Destroy(cv.gameObject);
+            for (float t = 0; t < 1f; t += Time.deltaTime / 1.0f)
+            {
+                float k = Mathf.SmoothStep(0, 1, t);
+                cam.transform.position = Vector3.Lerp(center, p0, k);
+                cam.orthographicSize = Mathf.Lerp(s1, s0, k);
+                yield return null;
+            }
+            cinematic = false;
+            string[] lines =
+            {
+                "",
+                "嗶嗶！路燈和太陽能板裝好了，殖民地正式升級成「前哨站」！地球那邊開始注意我們了！",
+                "花台、旗子、長椅……赤岩變成真正的「聚落」了！晚上散步一定很舒服。",
+                "樹長出來了，巡邏無人機也上線了！赤岩已經是一座「小鎮」！",
+                "紀念碑和噴泉落成……主廚，我們做到了！赤岩現在是火星第一座「火星城」！",
+            };
+            DialogueBox.Play(new[] { new Line { Speaker = "kettle", Text = lines[to] } }, null);
+        }
 
         // ---------------------------------------------------------------- 開墾紀錄牆（v0.37：你家牆上）
         RecordWallScreen wallScreen;

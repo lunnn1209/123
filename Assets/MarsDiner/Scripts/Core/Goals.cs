@@ -58,6 +58,12 @@ namespace MarsDiner
             "$3000＋殖民地紀念碑",       // Lv10
         };
 
+        // ---- v0.40 殖民地成長階段（每 2 級一階：Lv1-2 著陸點、3-4 前哨站、5-6 聚落、7-8 小鎮、9-10 火星城）
+        public static readonly string[] StageNames = { "著陸點", "前哨站", "聚落", "小鎮", "火星城" };
+        public static int Stage { get { return Mathf.Clamp((Level - 1) / 2, 0, 4); } }
+        public static string ColonyName { get { return "赤岩" + StageNames[Stage]; } }
+        public static string NextStageText { get { int s = Stage; return s >= 4 ? "" : "Lv." + (s * 2 + 3) + " 升級為「" + StageNames[s + 1] + "」"; } }
+
         public static string NextReward { get { int lv = Level; return lv >= MaxLevel ? "" : LevelRewardText[lv + 1]; } }
 
         static void GiveLevelReward(int lv)
@@ -94,11 +100,12 @@ namespace MarsDiner
         public static string LevelLine()
         {
             int lv = Level;
-            if (lv >= MaxLevel) return "殖民地 " + Ui.Y("Lv." + lv) + "（最高級）";
+            if (lv >= MaxLevel) return ColonyName + " " + Ui.Y("Lv." + lv) + "（最高級）";
             int cur = Xp - XpFor(lv), need = XpFor(lv + 1) - XpFor(lv);
             int bars = Mathf.Clamp(cur * 8 / Mathf.Max(1, need), 0, 8);
-            return "殖民地 " + Ui.Y("Lv." + lv) + " <color=#7ad8ff>" + new string('■', bars) + "</color><color=#3a4258>" + new string('■', 8 - bars) + "</color> " +
-                   cur + "/" + need + "\n<size=13><color=#8a93a8>下一級：</color>" + NextReward + "</size>";
+            return ColonyName + " " + Ui.Y("Lv." + lv) + " <color=#7ad8ff>" + new string('■', bars) + "</color><color=#3a4258>" + new string('■', 8 - bars) + "</color> " +
+                   cur + "/" + need + "\n<size=13><color=#8a93a8>下一級：</color>" + NextReward +
+                   ((lv + 1) % 2 == 1 ? "＋升級為「" + StageNames[Mathf.Min(4, lv / 2)] + "」" : "") + "</size>";
         }
 
         // ================================================================ 每日 3 個小目標
