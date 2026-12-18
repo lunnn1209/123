@@ -245,7 +245,7 @@ namespace MarsDiner
 
         struct InvItem { public string Id, Name, Icon, Cat; public int Count; public Color Color; }
 
-        static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "sundried", "jam", "pickle" };
+        static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel" };
         static readonly string[] CropIds = { "potato", "wheat", "tomato", "strawberry" };
         static readonly string[] OreIds = { "iron", "copper", "titanium", "gold", "rare" };
 
@@ -283,6 +283,12 @@ namespace MarsDiner
             { "sundried", "番茄乾：溫室農場的烘乾機做的（番茄×2 → 1 個），一定是極品★。" },
             { "jam", "草莓果醬：溫室農場的果醬鍋做的（草莓×2 → 1 個），一定是極品★。" },
             { "pickle", "醃火星菇：溫室農場的醃漬桶做的（火星菇×3 → 2 個），一定是極品★。" },
+            { "loin", "沙鼠里肌：紅沙鼠、火花鼠身上的嫩肉，要用電擊網活捉。做沙鼠香草串。" },
+            { "claw", "岩蟹鉗：岩殼蟹、炭甲蟹的大鉗子。做岩蟹焗烤。" },
+            { "jellyfin", "水母絲：冰晶水母的觸手，冰冰脆脆。做冰晶水母涼拌。" },
+            { "frogleg", "菇蛙腿：菇菇蛙的後腿，很有嚼勁。做酥炸菇蛙腿。" },
+            { "lizardtail", "蠑螈尾：熔岩蠑螈的尾巴，帶著辣味。做熔岩蠑螈燒。" },
+            { "eel", "深淵鰻肉：深淵鰻的肉，油脂豐富。做深淵鰻魚飯。" },
             { "net", "電擊網：地底按 Q 朝滑鼠方向丟，活捉甲殼蟲＝2 塊極品甲殼肉。補給站有賣。" },
         };
 

@@ -44,17 +44,21 @@ namespace MarsDiner
 
             // 已解鎖的菜：兩欄排列
             var open = GameState.Recipes.Where(r => r.Unlocked).ToList();
-            for (int i = 0; i < open.Count; i += 2)
+            // v0.42：菜變多了（超過 14 道）就改成三欄，畫面才放得下
+            int cols = open.Count > 14 ? 3 : 2;
+            float cellW = cols == 3 ? 370 : 560, nameW = cols == 3 ? 196 : 330;
+            int nameSize = cols == 3 ? 16 : 18;
+            for (int i = 0; i < open.Count; i += cols)
             {
-                var row = Ui.Row(v.transform, 16);
-                for (int k = i; k < Mathf.Min(i + 2, open.Count); k++)
+                var row = Ui.Row(v.transform, cols == 3 ? 10 : 16);
+                for (int k = i; k < Mathf.Min(i + cols, open.Count); k++)
                 {
                     var r = open[k];
                     var id = r.Id;
-                    var cell = Ui.Row(row.transform, 6);
-                    Ui.Size(cell, 560);
-                    Ui.Size(Ui.Image(cell.transform, r.Icon, null, false), 40, 28);
-                    Ui.Size(Ui.Label(cell.transform, (Kitchen.IsTrend(r.Id) ? "<color=#ff8a5a>熱門</color> " : "") + r.Name + (GameState.DishLevel(r.Id) > 0 ? " Lv" + (GameState.DishLevel(r.Id) + 1) : "") + "　" + Ui.Y("$" + GameState.DishPrice(r)) + "\n<size=12>" + GameState.NeedsText(r) + "</size>", 18, r.Color, false), 330);
+                    var cell = Ui.Row(row.transform, 4);
+                    Ui.Size(cell, cellW);
+                    Ui.Size(Ui.Image(cell.transform, r.Icon, null, false), 36, 26);
+                    Ui.Size(Ui.Label(cell.transform, (Kitchen.IsTrend(r.Id) ? "<color=#ff8a5a>熱門</color> " : "") + r.Name + (GameState.DishLevel(r.Id) > 0 ? " Lv" + (GameState.DishLevel(r.Id) + 1) : "") + "　" + Ui.Y("$" + GameState.DishPrice(r)) + "\n<size=11>" + GameState.NeedsText(r) + "</size>", nameSize, r.Color, false), nameW);
                     minus[id] = Ui.Button(cell.transform, "－", () => Change(id, -1), 18);
                     Ui.Size(minus[id], 44, 34);
                     counts[id] = Ui.Label(cell.transform, "0", 24, null, false, TextAnchor.MiddleCenter);

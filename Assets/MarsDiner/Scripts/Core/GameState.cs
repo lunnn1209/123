@@ -111,9 +111,16 @@ namespace MarsDiner
             new ItemDef { Id = "sundried", Name = "番茄乾", Color = Hex("#d0503a") },
             new ItemDef { Id = "jam", Name = "草莓果醬", Color = Hex("#ff6a9a") },
             new ItemDef { Id = "pickle", Name = "醃火星菇", Color = Hex("#c8a050") },
+            // v0.42 火星生物食材（圖鑑生物身上取得；同樣只能加在最後面）
+            new ItemDef { Id = "loin", Name = "沙鼠里肌", Color = Hex("#f2a070") },
+            new ItemDef { Id = "claw", Name = "岩蟹鉗", Color = Hex("#e0603a") },
+            new ItemDef { Id = "jellyfin", Name = "水母絲", Color = Hex("#9ae6ff") },
+            new ItemDef { Id = "frogleg", Name = "菇蛙腿", Color = Hex("#f2a060") },
+            new ItemDef { Id = "lizardtail", Name = "蠑螈尾", Color = Hex("#ff6a3a") },
+            new ItemDef { Id = "eel", Name = "深淵鰻肉", Color = Hex("#a080ff") },
         };
 
-        public static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "potato", "wheat", "tomato", "strawberry", "sundried", "jam", "pickle" };
+        public static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "potato", "wheat", "tomato", "strawberry", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel" };
         public static readonly string[] MineralIds = { "iron", "copper", "titanium", "gold", "rare" };
 
         static Dictionary<string, int> Need(params object[] kv) { return N(kv); }
@@ -157,6 +164,19 @@ namespace MarsDiner
                 Unlock = () => Flag("mc_own_pickler") > 0, Hint = "啟用醃漬桶" },
             new RecipeDef { Id = "pizza", Name = "紅土披薩", Icon = "dish_pizza", Needs = Need("sundried", 1, "wheat", 2, "fungus", 1), Price = 95, Color = Hex("#ff7a4a"),
                 Unlock = () => Flag("mc_own_dryer") > 0, Hint = "啟用烘乾機" },
+            // v0.42 火星生物料理：拿到那種生物的食材就解鎖，第一次上菜有過場
+            new RecipeDef { Id = "skewer", Name = "沙鼠香草串", Icon = "dish_skewer", Needs = Need("loin", 1, "potato", 1), Price = 70, Color = Hex("#f2a070"),
+                Unlock = () => Got("loin"), Hint = "用電擊網活捉紅沙鼠或火花鼠" },
+            new RecipeDef { Id = "gratin", Name = "岩蟹焗烤", Icon = "dish_gratin", Needs = Need("claw", 1, "potato", 1, "ice", 1), Price = 90, Color = Hex("#e0603a"),
+                Unlock = () => Got("claw"), Hint = "打倒岩殼蟹或炭甲蟹" },
+            new RecipeDef { Id = "jellysalad", Name = "冰晶水母涼拌", Icon = "dish_jellysalad", Needs = Need("jellyfin", 1, "tomato", 1), Price = 85, Color = Hex("#9ae6ff"),
+                Unlock = () => Got("jellyfin"), Hint = "抓到冰晶水母" },
+            new RecipeDef { Id = "froglegs", Name = "酥炸菇蛙腿", Icon = "dish_froglegs", Needs = Need("frogleg", 1, "fungus", 1, "wheat", 1), Price = 95, Color = Hex("#f2a060"),
+                Unlock = () => Got("frogleg"), Hint = "抓到菇菇蛙" },
+            new RecipeDef { Id = "lizardgrill", Name = "熔岩蠑螈燒", Icon = "dish_lizardgrill", Needs = Need("lizardtail", 1, "pepper", 1), Price = 130, Color = Hex("#ff6a3a"),
+                Unlock = () => Got("lizardtail"), Hint = "抓到熔岩蠑螈" },
+            new RecipeDef { Id = "unagi", Name = "深淵鰻魚飯", Icon = "dish_unagi", Needs = Need("eel", 1, "wheat", 1, "pearl", 1), Price = 210, Color = Hex("#a080ff"),
+                Unlock = () => Got("eel"), Hint = "抓到深淵鰻" },
         };
 
         /// <summary>每晚菜單能放幾道（馬鈴薯泥不算）：3，蓋餐館擴建 +1，星際通訊塔 +1。</summary>

@@ -311,7 +311,7 @@ namespace MarsDiner
 
         void Update()
         {
-            if (ended || GameManager.Blocked) return;
+            if (ended || GameManager.Blocked || FirstDishScene.Open || Menus.ClosedFrame == Time.frameCount) return;
             float dt = Time.deltaTime;
             tAnim += dt;
             timeLeft -= dt;
@@ -605,6 +605,7 @@ namespace MarsDiner
             served++;
             Story.AddStat("served");
             Sfx.Play("coin", 0.8f, prime ? 1.15f : 1f);
+            bool firstTime = Story.Stat("dish_" + r.Id) == 0; // v0.42：這道菜第一次上桌
             Story.AddStat("dish_" + r.Id);
             GameState.Money += price + tip;
             int rep = GameState.RepPerServe + (prime ? 1 : 0);
@@ -619,6 +620,7 @@ namespace MarsDiner
             float side = Mathf.Sign(TABLE_X[c.Seat / 2] - seatX[c.Seat]);
             plate.transform.localPosition = new Vector3(seatX[c.Seat] + side * 0.95f, 1.0f, TABLE_Z - 0.2f);
             c.Plate = plate.gameObject;
+            if (firstTime) FirstDishScene.Show(transform, r, c.Type.Name, c.Type.Sprite, ratio, prime, hot, c.Type.Sprite == "cust_robot");
             Float(c.Pos + Vector3.up * 2.2f, (byWaiter ? "服務生上菜 " : "") + (prime ? "★極品 " : "") + (hot ? "熱門 " : "") + "+$" + (price + tip), prime ? Ui.Yellow : GameState.Hex("#8cff7a"));
         }
 

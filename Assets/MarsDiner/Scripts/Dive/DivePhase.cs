@@ -228,6 +228,7 @@ namespace MarsDiner
                     {
                         int x = px + r * s, y = py + dy;
                         if (x < 1 || x >= COLS - 1 || y < 1 || y >= ROWS - 1) continue;
+                        if (y <= SURF + 1 && x <= AIRLOCK_RIGHT + 1) continue; // 不要放在氣閘裡（氣閘裡不能丟網）
                         // v0.41：放一隻這一層還沒發現的生物（都發現了就隨機）
                         int L = LayerAt(Mathf.Max(0, py - SURF) * METERS_PER_TILE);
                         Species sp = null;
@@ -1646,10 +1647,11 @@ namespace MarsDiner
                 Destroy(cr.Sq.gameObject);
                 // v0.41：活捉拿到這種生物的全部材料，肉是極品（兩份）
                 var sp = cr.Sp ?? Bestiary.Get("crawler");
-                foreach (var dropId in sp.Drops)
+                for (int di = 0; di < sp.Drops.Length; di++)
                 {
+                    var dropId = sp.Drops[di];
                     if (dropId == "meat") { for (int k = 0; k < 2; k++) if (Give("meat", cr.Pos)) primeCaught++; }
-                    else Give(dropId, cr.Pos);
+                    else { Give(dropId, cr.Pos); if (di == 0) Give(dropId, cr.Pos); } // 主要食材活捉也是兩份
                 }
                 if (Bestiary.Record(sp, true) && firstNet == null) firstNet = sp;
                 lastNet = sp;
