@@ -229,11 +229,12 @@ namespace MarsDiner
                 }, null);
             }
             if (Calendar.Today != null && Calendar.PendingMorning) StartCoroutine(FestivalIntro());
-            if (GameState.Flag("tip_v52") == 0 && GameState.Flag("opening") > 0)
+            // 新遊戲第 1 天資訊已經很多了，第 3 天以後再提醒
+            if (GameState.Flag("tip_v52") == 0 && GameState.Flag("opening") > 0 && GameState.Day >= 3)
             {
                 GameState.Flags["tip_v52"] = 1;
                 Automation.Report = (string.IsNullOrEmpty(Automation.Report) ? "" : Automation.Report + "\n") +
-                                    "新功能：按 " + Ui.Key("H") + " 打開家具目錄，買家具擺在家裡、溫室農場或戶外。";
+                                    "小提示：按 " + Ui.Key("H") + " 打開家具目錄，買家具擺在家裡、溫室農場或戶外。";
             }
             if (!string.IsNullOrEmpty(Automation.Report)) StartCoroutine(AutoReport());
             // v0.45：技能介紹

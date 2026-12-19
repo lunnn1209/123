@@ -452,7 +452,7 @@ namespace MarsDiner
 
         float servebotT = 1.2f;
 
-        /// <summary>v0.50 送餐機器人：跟服務生一樣，但是另外算時間。</summary>
+        /// <summary>v0.50 自動送餐車：跟服務生一樣，但是另外算時間。</summary>
         void UpdateServeBot(float dt)
         {
             if (!Automation.ServeBot) return;

@@ -48,7 +48,10 @@ namespace MarsDiner
                 "在火星待了 " + Ui.Y(GameState.Day + " 天") + "　　資金 " + Ui.Y("$" + GameState.Money) + "　　評價 " + Ui.Y(GameState.StarText) + "\n" +
                 "出餐 " + Ui.Y(Story.Stat("served") + " 份") + "　　收成 " + Ui.Y(Story.Stat("harvested") + " 個") + "　　最深 " + Ui.Y(Story.Stat("maxdepth") + " 公尺") + "\n" +
                 "會做的菜 " + Ui.Y(recipes + "／" + GameState.Recipes.Length) + "　　好朋友（6 顆心）" + Ui.Y(friends + "／" + TownsfolkData.All.Length) +
-                "　　完成委託 " + Ui.Y(Story.Stat("requests") + " 件");
+                "　　完成委託 " + Ui.Y(Story.Stat("requests") + " 件") + "\n" +
+                // v0.53：後期內容也列進來
+                "生物圖鑑 " + Ui.Y(Bestiary.KnownCount + "／" + Bestiary.All.Length) + "　　Marsgram 追蹤 " + Ui.Y(Marsgram.Followers + "") +
+                "　　牧場動物 " + Ui.Y(Ranch.Total + " 隻") + "　　釣到的魚 " + Ui.Y(Story.Stat("fish") + " 條");
             Ui.Label(v.transform, rec, 20, null, true, TextAnchor.MiddleCenter);
 
             Ui.Label(v.transform, "<size=14>企劃・程式：Claude　｜　美術：Gemini　｜　製作：lunnn</size>\n感謝遊玩！", 18, new Color(1, 1, 1, 0.7f), true, TextAnchor.MiddleCenter);

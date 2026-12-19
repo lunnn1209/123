@@ -51,9 +51,9 @@ namespace MarsDiner
         public static float SpawnMult { get { return IsSunny ? 0.85f : 1f; } }
         public static float TipMult { get { return IsSunny ? 1.1f : 1f; } }
         public static float OreMult { get { return IsDust ? 1.5f : 1f; } }
-        public static float CrawlerMult { get { return IsDust ? 1.4f : 1f; } }
+        public static float CrawlerMult { get { return IsDust && !GameState.Grace ? 1.4f : 1f; } } // 新手保護期不加難度
         /// <summary>地底每秒多耗的氧氣（氣閘裡不算）。</summary>
-        public static float DiveDrain { get { return IsDust ? 0.35f : 0f; } }
+        public static float DiveDrain { get { return IsDust && !GameState.Grace ? 0.35f : 0f; } }
 
         public static string HudLine
         {
@@ -61,8 +61,8 @@ namespace MarsDiner
             {
                 switch (Today)
                 {
-                    case Sunny: return "天氣：" + Ui.Y("晴天") + "<size=14>（晚上客人多、小費 +10%）</size>";
-                    case Dust: return "天氣：<color=#ffa060>沙塵暴</color><size=14>（地底礦多，但更耗氧氣）</size>";
+                    case Sunny: return "天氣：" + Ui.Y("晴天") + (GameState.Has("diner") || Colony.Legacy ? "<size=14>（晚上客人多、小費 +10%）</size>" : "");
+                    case Dust: return "天氣：<color=#ffa060>沙塵暴</color><size=14>（地底礦多" + (GameState.Grace ? "）" : "，但更耗氧氣）") + "</size>";
                     default: return "天氣：多雲";
                 }
             }
