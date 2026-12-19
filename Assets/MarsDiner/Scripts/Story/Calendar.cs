@@ -30,18 +30,18 @@ namespace MarsDiner
     {
         public static readonly FestivalDef[] Festivals =
         {
-            new FestivalDef { Id = "sowing", Name = "星麥播種祭", Season = 0, Day = 8,
+            new FestivalDef { Id = "sowing", Name = "地球連線日", Season = 0, Day = 8,
                 Desc = "種子攤半價，早上送一包當季種子；晚上客人多 25%。",
-                Morning = "嗶嗶！今天是「星麥播種祭」！殖民地的大家會在今天把新的種子種下去。種子攤半價，小鍋也幫你領了一包當季種子！" },
-            new FestivalDef { Id = "feast", Name = "火星美食節", Season = 1, Day = 10,
+                Morning = "嗶嗶！今天是「地球連線日」！大家會跟地球的家人視訊。地球也寄來了種子：種子攤半價，小鍋還幫你領了一包當季種子！" },
+            new FestivalDef { Id = "feast", Name = "火星年慶典", Season = 1, Day = 10,
                 Desc = "晚上小費 ×1.5、客人多 30%。",
-                Morning = "嗶嗶！今天是一年一度的「火星美食節」！晚上客人會變多，小費也特別大方。主廚，火力全開吧！" },
-            new FestivalDef { Id = "lantern", Name = "避風燈火夜", Season = 2, Day = 7,
+                Morning = "嗶嗶！今天是一年一度的「火星年慶典」！全殖民地都在慶祝又撐過了一個火星年。晚上客人會變多，小費也特別大方。主廚，火力全開吧！" },
+            new FestivalDef { Id = "lantern", Name = "沙塵暴祭", Season = 2, Day = 7,
                 Desc = "早上送 5 支火把；晚上菜價 ×1.3。",
-                Morning = "嗶……沙暴季的「避風燈火夜」。大家會在窗邊點燈，晚上一起吃頓熱的。小鍋幫你領了 5 支火把！" },
-            new FestivalDef { Id = "icelight", Name = "冰燈節", Season = 3, Day = 12,
+                Morning = "嗶……今天是「沙塵暴祭」。大家會在窗邊點燈，祈求沙暴早點過去，晚上再一起吃頓熱的。小鍋幫你領了 5 支火把！" },
+            new FestivalDef { Id = "icelight", Name = "雙月夜", Season = 3, Day = 12,
                 Desc = "早上送 6 個冰晶；晚上小費 ×1.3。",
-                Morning = "嗶嗶！今天是「冰燈節」！大家會用冰晶做燈籠。小鍋領到 6 個冰晶，晚上客人的小費也會比較多喔！" },
+                Morning = "嗶嗶！今天是「雙月夜」！火衛一和火衛二會一起掛在天上，大家會用冰晶做燈籠來賞月。小鍋領到 6 個冰晶，晚上客人的小費也會比較多喔！" },
         };
 
         public static FestivalDef FestivalOn(int season, int day) { return Festivals.FirstOrDefault(f => f.Season == season && f.Day == day); }
