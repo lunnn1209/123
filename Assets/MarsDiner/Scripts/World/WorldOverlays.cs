@@ -245,7 +245,7 @@ namespace MarsDiner
 
         struct InvItem { public string Id, Name, Icon, Cat; public int Count; public Color Color; }
 
-        static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel" };
+        static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel", "redcarp", "trout", "koi", "icefin", "shrimp", "cod" };
         static readonly string[] CropIds = { "potato", "wheat", "tomato", "strawberry" };
         static readonly string[] OreIds = { "iron", "copper", "titanium", "gold", "rare" };
 
@@ -289,6 +289,12 @@ namespace MarsDiner
             { "frogleg", "菇蛙腿：菇菇蛙的後腿，很有嚼勁。做酥炸菇蛙腿。" },
             { "lizardtail", "蠑螈尾：熔岩蠑螈的尾巴，帶著辣味。做熔岩蠑螈燒。" },
             { "eel", "深淵鰻肉：深淵鰻的肉，油脂豐富。做深淵鰻魚飯。" },
+            { "redcarp", "紅鱗鯉：溫室池塘最常見的魚。做辣烤紅鱗鯉。" },
+            { "trout", "溫室鱒：在溫室池塘游得很快。做鱒魚星麥燒。" },
+            { "koi", "金鱗錦鯉：溫室池塘很稀有的金色鯉魚。做金鱗錦鯉刺身。" },
+            { "icefin", "冰鰭魚：荒地冰池裡耐寒的魚。做冰鰭生魚片。" },
+            { "shrimp", "霜蝦：躲在冰池底下的小蝦。做霜蝦番茄湯。" },
+            { "cod", "晶鱈：冰池深處很稀有的透明鱈魚。做晶鱈雪花鍋。" },
             { "net", "電擊網：地底按 Q 朝滑鼠方向丟，活捉甲殼蟲＝2 塊極品甲殼肉。補給站有賣。" },
         };
 

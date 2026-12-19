@@ -116,6 +116,7 @@ namespace MarsDiner
             DailyEvents.SetupWorld(map, map.transform);
             bounds = outdoorBounds = map.WorldBounds();
             if (GameState.Flag("ancient_field") > 0) AddAncientField();
+            AddIceFishingSpot();
             farmAreas = map.GetComponentsInChildren<FarmArea>(true);
             interactables = map.GetComponentsInChildren<Interactable>(true);
             zones = map.GetComponentsInChildren<AreaZone>(true);
@@ -426,6 +427,13 @@ namespace MarsDiner
             {
                 if (Keys.CalendarPressed) { CalendarPanel.Open(transform, true); moveInput = Vector2.zero; return; }
                 if (Keys.SkillsPressed && !SkillsPanel.IsOpen) { SkillsPanel.Open(transform, true); moveInput = Vector2.zero; return; }
+                var pondTank = focus as WaterTank;
+                if (Keys.NetKeyPressed && pondTank != null && pondTank.gameObject.name == "PondWater" && !DialogueBox.Active)
+                {
+                    StartFishing("pond");
+                    moveInput = Vector2.zero;
+                    return;
+                }
                 var tf = focus as Townsfolk;
                 if (Keys.NetKeyPressed && tf != null && tf.Available && !DialogueBox.Active)
                 {
@@ -434,7 +442,7 @@ namespace MarsDiner
                     return;
                 }
             }
-            if (GiftPanel.IsOpen || CalendarPanel.IsOpen || SkillsPanel.IsOpen) { moveInput = Vector2.zero; return; }
+            if (GiftPanel.IsOpen || CalendarPanel.IsOpen || SkillsPanel.IsOpen || FishingGame.IsOpen) { moveInput = Vector2.zero; UpdateUi(); return; }
             // v0.41 火星生物圖鑑（G）
             if (Keys.BookPressed && !shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !BestiaryPanel.IsOpen)
             {
@@ -565,6 +573,39 @@ namespace MarsDiner
         }
 
         // ================================================================ 種田
+
+        /// <summary>v0.46：荒地冰池旁放一個釣魚點。</summary>
+        void AddIceFishingSpot()
+        {
+            var go = new GameObject("IceFishing");
+            go.transform.SetParent(map.transform, false);
+            go.transform.position = map.CellCenter(new Vector2Int(13, 37)) + new Vector3(0.5f, 0.2f, 0);
+            var spot = go.AddComponent<FishingSpot>();
+            spot.place = "ice";
+            spot.range = 1.8f;
+        }
+
+        /// <summary>v0.46：甩竿釣魚，釣到放進冷藏庫。</summary>
+        public void StartFishing(string place)
+        {
+            if (FishingGame.IsOpen) return;
+            if (!Spend(Fishing.CastCost)) return;
+            var target = Fishing.Roll(place);
+            Sfx.Play("water", 0.8f, 0.8f);
+            FishingGame.Open(transform, target, f =>
+            {
+                var at = (Vector3)PlayerFeet + Vector3.up * 1.4f;
+                if (f == null) { ShowMsg("魚跑掉了……再試一次吧。", 2f); return; }
+                bool first = Story.Stat("got_" + f.Id) == 0;
+                GameState.Storage[f.Id] += 1;
+                Story.AddStat("got_" + f.Id);
+                Story.AddStat("fish");
+                Skills.AddXp("explore", 3);
+                Sfx.Play("goal", 0.8f, 1.2f);
+                Float(at, "+1 " + f.Name, GameState.Item(f.Id).Color);
+                ShowMsg("釣到了" + Ui.Y(f.Name) + "！" + (first ? "新的魚料理解鎖了，晚上可以放進菜單。" : "已經放進冷藏庫。"), 3f);
+            });
+        }
 
         /// <summary>v0.44：節慶早上的說明（等其他對話播完）。</summary>
         IEnumerator FestivalIntro()

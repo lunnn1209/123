@@ -118,9 +118,16 @@ namespace MarsDiner
             new ItemDef { Id = "frogleg", Name = "菇蛙腿", Color = Hex("#f2a060") },
             new ItemDef { Id = "lizardtail", Name = "蠑螈尾", Color = Hex("#ff6a3a") },
             new ItemDef { Id = "eel", Name = "深淵鰻肉", Color = Hex("#a080ff") },
+            // v0.46 釣魚（溫室池塘、荒地冰池；同樣只能加在最後面）
+            new ItemDef { Id = "redcarp", Name = "紅鱗鯉", Color = Hex("#ff6a4a") },
+            new ItemDef { Id = "trout", Name = "溫室鱒", Color = Hex("#9ad07a") },
+            new ItemDef { Id = "koi", Name = "金鱗錦鯉", Color = Hex("#ffd24a") },
+            new ItemDef { Id = "icefin", Name = "冰鰭魚", Color = Hex("#9fe6ff") },
+            new ItemDef { Id = "shrimp", Name = "霜蝦", Color = Hex("#ffa0b0") },
+            new ItemDef { Id = "cod", Name = "晶鱈", Color = Hex("#c8d8ff") },
         };
 
-        public static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "potato", "wheat", "tomato", "strawberry", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel" };
+        public static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "potato", "wheat", "tomato", "strawberry", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel", "redcarp", "trout", "koi", "icefin", "shrimp", "cod" };
         public static readonly string[] MineralIds = { "iron", "copper", "titanium", "gold", "rare" };
 
         static Dictionary<string, int> Need(params object[] kv) { return N(kv); }
@@ -177,6 +184,19 @@ namespace MarsDiner
                 Unlock = () => Got("lizardtail"), Hint = "抓到熔岩蠑螈" },
             new RecipeDef { Id = "unagi", Name = "深淵鰻魚飯", Icon = "dish_unagi", Needs = Need("eel", 1, "wheat", 1, "pearl", 1), Price = 210, Color = Hex("#a080ff"),
                 Unlock = () => Got("eel"), Hint = "抓到深淵鰻" },
+            // v0.46 魚料理：釣到那種魚就解鎖
+            new RecipeDef { Id = "grillcarp", Name = "辣烤紅鱗鯉", Icon = "dish_grillcarp", Needs = Need("redcarp", 1, "pepper", 1), Price = 80, Color = Hex("#ff6a4a"),
+                Unlock = () => Got("redcarp"), Hint = "在溫室池塘釣到紅鱗鯉" },
+            new RecipeDef { Id = "trouttoast", Name = "鱒魚星麥燒", Icon = "dish_trouttoast", Needs = Need("trout", 1, "wheat", 1), Price = 75, Color = Hex("#9ad07a"),
+                Unlock = () => Got("trout"), Hint = "在溫室池塘釣到溫室鱒" },
+            new RecipeDef { Id = "koisashimi", Name = "金鱗錦鯉刺身", Icon = "dish_koisashimi", Needs = Need("koi", 1, "ice", 1), Price = 220, Color = Hex("#ffd24a"),
+                Unlock = () => Got("koi"), Hint = "在溫室池塘釣到金鱗錦鯉（很稀有）" },
+            new RecipeDef { Id = "icefinsashimi", Name = "冰鰭生魚片", Icon = "dish_icefinsashimi", Needs = Need("icefin", 1, "ice", 1), Price = 90, Color = Hex("#9fe6ff"),
+                Unlock = () => Got("icefin"), Hint = "在荒地冰池釣到冰鰭魚" },
+            new RecipeDef { Id = "shrimpsoup", Name = "霜蝦番茄湯", Icon = "dish_shrimpsoup", Needs = Need("shrimp", 1, "tomato", 1), Price = 85, Color = Hex("#ffa0b0"),
+                Unlock = () => Got("shrimp"), Hint = "在荒地冰池釣到霜蝦" },
+            new RecipeDef { Id = "codpot", Name = "晶鱈雪花鍋", Icon = "dish_codpot", Needs = Need("cod", 1, "potato", 1, "fungus", 1), Price = 230, Color = Hex("#c8d8ff"),
+                Unlock = () => Got("cod"), Hint = "在荒地冰池釣到晶鱈（很稀有）" },
         };
 
         /// <summary>每晚菜單能放幾道（馬鈴薯泥不算）：3，蓋餐館擴建 +1，星際通訊塔 +1。</summary>
