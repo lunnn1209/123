@@ -46,11 +46,16 @@ namespace MarsDiner
             var open = GameState.Recipes.Where(r => r.Unlocked).ToList();
             // v0.42：菜變多了（超過 14 道）就改成三欄，畫面才放得下
             int cols = open.Count > 14 ? 3 : 2;
-            float cellW = cols == 3 ? 370 : 560, nameW = cols == 3 ? 196 : 330;
+            float cellW = cols == 3 ? 360 : 550, nameW = cols == 3 ? 190 : 320;
             int nameSize = cols == 3 ? 16 : 18;
+            // v0.53：菜超過 30 道，整個畫面會超出螢幕（看不到「開店」）→ 菜單放進可以捲動的區域
+            int rowsN = (open.Count + cols - 1) / cols;
+            ScrollRect dishScroll;
+            var grid = Ui.ScrollPanel(v.transform, 1150, Mathf.Min(rowsN * 44 + 26, 290), out dishScroll, 6, 6);
+            Ui.Size(dishScroll, -1, Mathf.Min(rowsN * 44 + 26, 290));
             for (int i = 0; i < open.Count; i += cols)
             {
-                var row = Ui.Row(v.transform, cols == 3 ? 10 : 16);
+                var row = Ui.Row(grid.transform, cols == 3 ? 10 : 16);
                 for (int k = i; k < Mathf.Min(i + cols, open.Count); k++)
                 {
                     var r = open[k];

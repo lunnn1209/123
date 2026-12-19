@@ -192,6 +192,10 @@ namespace MarsDiner
                 var ft = GameState.FarmAt(c);
                 if (ft != null && (ft.Tilled || ft.Crop != null || ft.Sprinkler)) return false;
                 if (Vector2.Distance(w, Feet) < 0.75f && !Furniture.All[def].Flat) return false;
+                // v0.53：不能擋住門口、告示牌、水箱這些互動點（不然可能把自己關在家裡）
+                if (!Furniture.All[def].Flat && interactables != null)
+                    foreach (var it in interactables)
+                        if (it != null && it.isActiveAndEnabled && Vector2.Distance(w, it.Point) < (it is DoorLink ? 1.6f : 1.1f)) return false;
                 foreach (var p in list) foreach (var pc in Footprint(p.Def, p.Cell)) if (pc == c) return false;
                 if (!Furniture.All[def].Flat)
                     foreach (var col in Physics2D.OverlapBoxAll(w, new Vector2(0.8f, 0.8f), 0f))

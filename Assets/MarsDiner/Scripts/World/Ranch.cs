@@ -66,6 +66,14 @@ namespace MarsDiner
             }
         }
 
+        /// <summary>放生一隻（牧場滿了、想換別種動物時用）。</summary>
+        public static void Release(string sp)
+        {
+            int n = Count(sp);
+            if (n <= 0) return;
+            GameState.Flags["rn_" + sp] = n - 1; // 還沒收的產品留著，照樣可以收
+        }
+
         public static void Pet(string sp)
         {
             if (PettedToday(sp)) return;
@@ -243,12 +251,12 @@ namespace MarsDiner
             Ui.Stretch(shade.rectTransform);
             shade.raycastTarget = true;
             ScrollRect scroll;
-            var v = Ui.ScrollPanel(canvas.transform, 680, 640, out scroll, 16, 8);
+            var v = Ui.ScrollPanel(canvas.transform, 780, 640, out scroll, 16, 8);
             var srt = (RectTransform)scroll.transform;
             srt.anchorMin = srt.anchorMax = new Vector2(0.5f, 0.5f);
             srt.pivot = new Vector2(0.5f, 0.5f);
             srt.anchoredPosition = new Vector2(0, 10);
-            srt.sizeDelta = new Vector2(680, 640);
+            srt.sizeDelta = new Vector2(780, 640);
             Ui.Header(v.transform, "火星牧場　" + Ranch.Total + "/" + Ranch.Capacity + " 隻", 28);
             if (Ranch.Total == 0)
                 Ui.Label(v.transform, "牧場還空空的。\n到地底用" + Ui.Y("電擊網") + "（" + Ui.Key("Q") + "）活捉" + Ui.Y("火星甲殼蟲、紅沙鼠、霜跳兔、螢光蛾") + "，就會自動帶回來。", 18, null, false, TextAnchor.MiddleCenter);
@@ -265,7 +273,7 @@ namespace MarsDiner
                 var ic = Ui.Image(row.transform, a.Sprite + "_a");
                 ic.sprite = Art.IconSprite(a.Sprite + "_a");
                 ic.preserveAspect = true;
-                Ui.Size(ic.rectTransform, 64, 40);
+                Ui.Size(ic.rectTransform, 56, 36);
                 int h = Ranch.Happy(a.Species);
                 var info = Ui.Label(row.transform, sp.Name + " ×" + n + "　" + Ranch.Hearts(h) +
                     "\n<size=14>每天產出 " + Ui.Y(a.ProductName) + "　" + (h >= 6 ? "<color=#8cff7a>很開心：產量 +50%</color>" : "<color=#8a93a8>開心度 6 以上產量 +50%</color>") + "</size>", 18);
@@ -274,9 +282,11 @@ namespace MarsDiner
                 string id = a.Species;
                 var pb = Ui.Button(row.transform, petted ? "摸過了" : "摸摸", () => { Ranch.Pet(id); Sfx.Play("goal", 0.6f, 1.4f); msg = sp.Name + "開心地蹭了蹭你。"; Build(); }, 18);
                 Ui.SetInteractable(pb, !petted);
-                Ui.Size(pb, 110, 44);
+                Ui.Size(pb, 88, 44);
+                var rb = Ui.Button(row.transform, "放生", () => { Ranch.Release(id); Sfx.Play("click", 0.7f, 0.8f); msg = "放生了一隻" + sp.Name + "，牠慢慢走回地底。"; if (pen != null) pen.Refresh(); Build(); }, 16);
+                Ui.Size(rb, 72, 44);
             }
-            Ui.Label(v.transform, "<size=14><color=#8a93a8>每天摸摸一次開心度 +1，沒摸會 -1。產品放著最多存 3 天。蛋、奶、絲可以做新料理。</color></size>", 14);
+            Ui.Label(v.transform, "<size=14><color=#8a93a8>每天摸摸一次開心度 +1，沒摸會 -1。產品放著最多存 3 天。蛋、奶、絲可以做新料理。牧場滿了就不會再帶動物回來，想換別種可以先放生。</color></size>", 14);
             Ui.Button(v.transform, "離開（ESC）", Close, 20, true);
         }
 

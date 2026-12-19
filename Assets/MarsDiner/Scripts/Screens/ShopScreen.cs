@@ -276,7 +276,7 @@ namespace MarsDiner
                 if (GameState.GoalReached)
                     Ui.Label(right.transform, "所有建築完成，赤岩殖民地蓋好了！", 18, GameState.Hex("#8cff7a"));
                 else
-                    Ui.Label(right.transform, "<size=12>蓋好的建築會出現在殖民地的鷹架建地上。" + (later > 0 ? "還有 " + later + " 棟會在之後的章節解鎖。" : "") + "</size>", 18, Dim);
+                    Ui.Label(right.transform, "<size=12>蓋好的建築會出現在殖民地的鷹架建地上（火星牧場在西邊荒地；機器人和無人機每天早上自動工作）。" + (later > 0 ? "還有 " + later + " 棟會在之後的章節解鎖。" : "") + "</size>", 18, Dim);
             }
 
             // ---------------------------------------------------------- 出發
