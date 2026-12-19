@@ -173,6 +173,12 @@ namespace MarsDiner.EditorTools
             MarsDiner.GameManager.I.DebugRestartMorning();
         }
 
+        [MenuItem("Mars Diner/Debug/Add 300 XP To All Skills", false, 114)]
+        static void DebugSkills()
+        {
+            foreach (var sk in MarsDiner.Skills.All) MarsDiner.Skills.AddXp(sk.Id, 300);
+        }
+
         [MenuItem("Mars Diner/Debug/Preview Chapter Cards", false, 111)]
         static void DebugChapterCards()
         {
@@ -210,6 +216,7 @@ namespace MarsDiner.EditorTools
         [MenuItem("Mars Diner/Debug/Toggle Dive Darkness", true)]
         [MenuItem("Mars Diner/Debug/Add 2 Hearts To Everyone", true)]
         [MenuItem("Mars Diner/Debug/Preview Chapter Cards", true)]
+        [MenuItem("Mars Diner/Debug/Add 300 XP To All Skills", true)]
         [MenuItem("Mars Diner/Debug/Jump To Next Festival (Replay Morning)", true)]
         [MenuItem("Mars Diner/Debug/Unlock Ancient Field (Replay Morning)", true)]
         [MenuItem("Mars Diner/Debug/Skip 7 Days", true)]

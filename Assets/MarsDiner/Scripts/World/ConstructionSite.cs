@@ -27,7 +27,7 @@ namespace MarsDiner
                         return "建地：" + d.Name + "<color=#8a93a8>（要先蓋好" + GameState.Building(d.Requires).Name + "）</color>";
                     return "建地：" + d.Name + "<color=#8a93a8>（第 " + d.Chapter + " 章才能蓋）</color>";
                 }
-                return "建地：" + d.Name + "　建造（$" + d.Cost + "・" + string.Join("、", d.Needs.Select(kv => GameState.ItemName(kv.Key) + "×" + kv.Value).ToArray()) + "）";
+                return "建地：" + d.Name + "　建造（$" + GameState.BuildPrice(d) + "・" + string.Join("、", d.Needs.Select(kv => GameState.ItemName(kv.Key) + "×" + kv.Value).ToArray()) + "）";
             }
         }
 

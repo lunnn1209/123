@@ -61,9 +61,9 @@ namespace MarsDiner
             s.CustName = custName;
             s.CustSprite = custSprite;
             s.Robot = robot;
-            s.Stars = Mathf.Clamp(3 + (ratio > 0.5f ? 1 : 0) + (prime || hot ? 1 : 0), 3, 5);
+            s.Stars = Mathf.Clamp(3 + (ratio > 0.5f ? 1 : 0) + (prime || hot ? 1 : 0) + (Skills.StarChef ? 1 : 0), 3, 5);
             s.Likes = s.Stars * 37 + Random.Range(5, 60) + GameState.Stars * 20;
-            s.Bonus = s.Stars * 10 + dish.Price / 4;
+            s.Bonus = (s.Stars * 10 + dish.Price / 4) * (Skills.StarChef ? 2 : 1); // v0.45 料理專精「名廚」
             GameState.Money += s.Bonus;
             GameState.Reputation += s.Stars >= 5 ? 2 : 1;
             Goals.AddXp(5);

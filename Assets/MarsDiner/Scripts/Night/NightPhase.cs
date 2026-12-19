@@ -607,6 +607,7 @@ namespace MarsDiner
             Sfx.Play("coin", 0.8f, prime ? 1.15f : 1f);
             bool firstTime = Story.Stat("dish_" + r.Id) == 0; // v0.42：這道菜第一次上桌
             Story.AddStat("dish_" + r.Id);
+            Skills.AddXp("cook", 2); // v0.45 料理經驗
             GameState.Money += price + tip;
             int rep = GameState.RepPerServe + (prime ? 1 : 0);
             if (c.Type.Special == "critic") rep += ratio > 0.4f ? 5 : 1;

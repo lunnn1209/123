@@ -180,7 +180,7 @@ namespace MarsDiner
         };
 
         /// <summary>每晚菜單能放幾道（馬鈴薯泥不算）：3，蓋餐館擴建 +1，星際通訊塔 +1。</summary>
-        public static int MenuSlots { get { return 3 + (Has("expand") ? 1 : 0) + (Has("tower") ? 1 : 0) + Flag("menu_bonus"); } }
+        public static int MenuSlots { get { return 3 + (Has("expand") ? 1 : 0) + (Has("tower") ? 1 : 0) + Flag("menu_bonus") + Skills.MenuBonus; } }
 
         /// <summary>找出剛解鎖、還沒通知過的食譜，並記下已通知。</summary>
         public static List<RecipeDef> NewRecipes()
@@ -516,7 +516,7 @@ namespace MarsDiner
         static bool Got(string id) { return St("got_" + id) >= 1 || (Storage.ContainsKey(id) && Storage[id] > 0); }
         public static int DishLevel(string id) { return Flag("dish_lv_" + id); }
         /// <summary>研發後的售價：每級 +15%（Lv10 = 2.35 倍）。</summary>
-        public static int DishPriceAt(RecipeDef r, int lv) { return Mathf.RoundToInt(r.Price * (1f + 0.15f * lv)); }
+        public static int DishPriceAt(RecipeDef r, int lv) { return Mathf.RoundToInt(r.Price * (1f + 0.15f * lv) * Skills.DishMult); }
         public static int DishPrice(RecipeDef r) { return DishPriceAt(r, DishLevel(r.Id)); }
         /// <summary>研發費用：越高級越貴（約每級 ×1.45），貴的菜研發也貴。</summary>
         public static int ResearchCost(RecipeDef r)
@@ -580,10 +580,10 @@ namespace MarsDiner
 
         public static int Tables { get { return 3 + (Has("expand") ? 1 : 0) + (OwnsDecor("tables") ? 1 : 0); } }
         public static int Seats { get { return Tables * 2; } }
-        public static float TipMult { get { return (Has("expand") ? 1.25f : 1f) * (1f + 0.1f * (Stars - 1)) * (1f + 0.06f * DecorCount) * DailyEvents.TipMult; } }
+        public static float TipMult { get { return (Has("expand") ? 1.25f : 1f) * (1f + 0.1f * (Stars - 1)) * (1f + 0.06f * DecorCount) * DailyEvents.TipMult * Skills.TipMult; } }
         public static float PriceMult { get { return (1f + 0.05f * (Stars - 1)) * DailyEvents.NightPriceMult; } }
         public static float PatienceMult { get { return 1f + 0.08f * DecorCount; } }
-        public static float SpawnMult { get { return (Has("tower") ? 0.75f : 1f) * (1f - 0.07f * (Stars - 1)) * (1f - 0.08f * Flag("guest_bonus")) * DailyEvents.SpawnMult; } }
+        public static float SpawnMult { get { return (Has("tower") ? 0.75f : 1f) * (1f - 0.07f * (Stars - 1)) * (1f - 0.08f * Flag("guest_bonus")) * DailyEvents.SpawnMult * Skills.SpawnMult; } }
 
         /// <summary>採集員：早上帶回的食材（顯示一次就清掉，不存檔）。</summary>
         public static string LastGather = "";
@@ -647,10 +647,13 @@ namespace MarsDiner
             return string.IsNullOrEmpty(b.Requires) || Has(b.Requires);
         }
 
+        /// <summary>v0.45：經營專精「精打細算」蓋建築 -15%。</summary>
+        public static int BuildPrice(BuildingDef b) { return Mathf.RoundToInt(b.Cost * Skills.BuildMult); }
+
         public static bool CanBuild(string id)
         {
             var b = Building(id);
-            if (Has(id) || Money < b.Cost || !BuildUnlocked(id)) return false;
+            if (Has(id) || Money < BuildPrice(b) || !BuildUnlocked(id)) return false;
             return b.Needs.All(kv => Minerals[kv.Key] >= kv.Value);
         }
 
@@ -658,9 +661,10 @@ namespace MarsDiner
         {
             if (!CanBuild(id)) return false;
             var b = Building(id);
-            Money -= b.Cost;
+            Money -= BuildPrice(b);
             foreach (var kv in b.Needs) Minerals[kv.Key] -= kv.Value;
             Built.Add(id);
+            Skills.AddXp("manage", 25); // v0.45 經營經驗
             if (Built.Count >= Buildings.Length) GoalReached = true;
             Goals.AddXp(30); // v0.38 殖民地經驗
             Sfx.Play("build");

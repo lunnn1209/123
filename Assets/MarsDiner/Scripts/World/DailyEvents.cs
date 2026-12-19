@@ -124,7 +124,7 @@ namespace MarsDiner
 
         // ---- 事件效果（其他系統查詢用）
         public static float SeedPriceMult { get { return (Is("supply_ship") ? 0.7f : 1f) * Calendar.SeedPriceMult; } }
-        public static int SeedPrice(CropDef c) { return Mathf.Max(1, Mathf.RoundToInt(c.SeedPrice * SeedPriceMult)); }
+        public static int SeedPrice(CropDef c) { return Mathf.Max(1, Mathf.RoundToInt(c.SeedPrice * SeedPriceMult * Skills.SeedMult)); }
         public static float TipMult { get { return (Is("food_festival") ? 1.5f : 1f) * Calendar.TipMult; } }
         public static float SpawnMult { get { return (Is("food_festival") ? 0.7f : 1f) * Calendar.SpawnMult; } }
         public static int ForageBonus { get { return Is("dust_storm") ? 1 : 0; } }

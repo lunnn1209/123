@@ -119,7 +119,7 @@ namespace MarsDiner
 #endif
     public static class Menus
     {
-        public const string Version = "v0.44";
+        public const string Version = "v0.45";
         /// <summary>子視窗用 ESC 關閉的那一幀，避免同一個 ESC 又把暫停選單關掉。</summary>
         public static int ClosedFrame = -1;
     }
@@ -219,6 +219,7 @@ namespace MarsDiner
             Ui.Button(v.transform, "繼續遊戲", Close, 28);
             Ui.Button(v.transform, "火星生物圖鑑（" + Bestiary.KnownCount + "/" + Bestiary.All.Length + "）", () => BestiaryPanel.OpenStandalone(root.transform, false), 28);
             Ui.Button(v.transform, "行事曆", () => CalendarPanel.Open(root.transform, false), 28);
+            Ui.Button(v.transform, "技能" + (Skills.PendingChoice() != null ? "　<color=#ffd24a>有專精可以選！</color>" : ""), () => SkillsPanel.Open(root.transform, false), 28);
             if (ChapterScenes.CanReplay(1, false)) Ui.Button(v.transform, "回顧過場", OpenReplays, 28);
             Ui.Button(v.transform, "設定", () => SettingsPanel.Open(root.transform, () => Menus.ClosedFrame = Time.frameCount), 28);
             Ui.Button(v.transform, "回到主選單", () => Dialog.Confirm(root.transform,

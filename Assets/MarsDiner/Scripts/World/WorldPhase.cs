@@ -225,6 +225,16 @@ namespace MarsDiner
                 }, null);
             }
             if (Calendar.Today != null && Calendar.PendingMorning) StartCoroutine(FestivalIntro());
+            // v0.45：技能介紹
+            if (GameState.Flag("tip_v45") == 0 && GameState.Flag("opening") > 0 && !DialogueBox.Active)
+            {
+                GameState.Flags["tip_v45"] = 1;
+                DialogueBox.Play(new[]
+                {
+                    new Line { Speaker = "kettle", Text = "主廚！你的四項" + Ui.Y("技能") + "：農耕、探勘、料理、經營，做越多就越厲害，按 " + Ui.Key("K") + " 可以看。" },
+                    new Line { Speaker = "kettle", Text = "升到 5 級和 10 級的時候，可以選一個" + Ui.Y("專精") + "。要選哪一個，主廚自己決定喔！" },
+                }, null);
+            }
 
             // 今天有隨機事件：第一次進來時播一段說明
             var ev = DailyEvents.Today;
@@ -415,6 +425,7 @@ namespace MarsDiner
             if (!shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !CalendarPanel.IsOpen && !GiftPanel.IsOpen)
             {
                 if (Keys.CalendarPressed) { CalendarPanel.Open(transform, true); moveInput = Vector2.zero; return; }
+                if (Keys.SkillsPressed && !SkillsPanel.IsOpen) { SkillsPanel.Open(transform, true); moveInput = Vector2.zero; return; }
                 var tf = focus as Townsfolk;
                 if (Keys.NetKeyPressed && tf != null && tf.Available && !DialogueBox.Active)
                 {
@@ -423,7 +434,7 @@ namespace MarsDiner
                     return;
                 }
             }
-            if (GiftPanel.IsOpen || CalendarPanel.IsOpen) { moveInput = Vector2.zero; return; }
+            if (GiftPanel.IsOpen || CalendarPanel.IsOpen || SkillsPanel.IsOpen) { moveInput = Vector2.zero; return; }
             // v0.41 火星生物圖鑑（G）
             if (Keys.BookPressed && !shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !BestiaryPanel.IsOpen)
             {
@@ -682,11 +693,13 @@ namespace MarsDiner
             if (GameState.IsMature(t))
             {
                 var c = GameState.Crop(t.Crop);
-                GameState.Storage[c.Id] += c.Yield;
-                Story.AddStat("harvested", c.Yield);
-                int prime = Kitchen.RollHarvestPrime(c.Yield); // v0.37：有機會收到極品
+                int yield = c.Yield + (UnityEngine.Random.value < Skills.ExtraHarvestChance ? 1 : 0); // v0.45 農耕：收成多 1 個
+                GameState.Storage[c.Id] += yield;
+                Story.AddStat("harvested", yield);
+                Skills.AddXp("farm", 2 * yield);
+                int prime = Kitchen.RollHarvestPrime(yield); // v0.37：有機會收到極品
                 Kitchen.AddPrime(c.Id, prime);
-                Float(at, "+" + c.Yield + " " + c.Name + (prime > 0 ? "（★極品 ×" + prime + "）" : ""), prime > 0 ? Ui.Yellow : GameState.Item(c.Id).Color);
+                Float(at, "+" + yield + " " + c.Name + (prime > 0 ? "（★極品 ×" + prime + "）" : ""), prime > 0 ? Ui.Yellow : GameState.Item(c.Id).Color);
                 // v0.39 手感：收成會噴出作物顏色的碎片＋音效
                 Sfx.Play("harvest", 1f, prime > 0 ? 1.2f : 1f);
                 Juice.Debris(transform, map.CellCenter(target) + Vector3.up * 0.3f, GameState.Item(c.Id).Color, prime > 0 ? 12 : 7, 0.12f, 3f);
@@ -702,6 +715,7 @@ namespace MarsDiner
                 if (!Spend(GameState.TillCost)) return;
                 t = GameState.FarmAtOrNew(target);
                 t.Tilled = true;
+                Skills.AddXp("farm", 1);
                 Sfx.Play("till");
                 Juice.Debris(transform, map.CellCenter(target) + Vector3.up * 0.1f, GameState.Hex("#8a5a3a"), 4, 0.08f, 2f);
             }
@@ -712,6 +726,7 @@ namespace MarsDiner
                 if (!Spend(GameState.WaterCost)) return;
                 GameState.Water--;
                 t.Watered = true;
+                Skills.AddXp("farm", 1);
                 Sfx.Play("water");
             }
             else if (tool.StartsWith("seed:"))
@@ -720,6 +735,7 @@ namespace MarsDiner
                 if (!t.Tilled || t.Crop != null || t.Sprinkler) return;
                 if (GameState.Seeds[id] <= 0) { ShowMsg("沒有" + GameState.Crop(id).SeedName + "了，到殖民地小鎮的種子攤買", 2.5f); return; }
                 GameState.Seeds[id]--;
+                Skills.AddXp("farm", 1);
                 Sfx.Play("plant");
                 t.Crop = id;
                 t.Growth = 0;
@@ -740,6 +756,7 @@ namespace MarsDiner
 
         bool Spend(int energy)
         {
+            energy = Mathf.CeilToInt(energy * Skills.FarmEnergyMult); // v0.45 農耕專精「省力」
             if (GameState.Energy < energy)
             {
                 ShowMsg("太累了⋯⋯體力用完，明天再繼續吧（可以直接去氣閘出發探勘）", 2.5f);

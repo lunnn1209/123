@@ -105,6 +105,7 @@ namespace MarsDiner
         {
             if (sp == null) return false;
             bool first = !Known(sp.Id);
+            Skills.AddXp("explore", sp.Boss ? 30 : 3); // v0.45 探勘經驗
             string k = (net ? "bn_" : "bx_") + sp.Id;
             GameState.Flags[k] = GameState.Flag(k) + 1;
             if (!first) return false;

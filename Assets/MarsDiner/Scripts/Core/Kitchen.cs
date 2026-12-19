@@ -117,7 +117,7 @@ namespace MarsDiner
         public static int RollHarvestPrime(int yield)
         {
             int n = 0;
-            for (int i = 0; i < yield; i++) if (Random.value < 0.2f) n++;
+            for (int i = 0; i < yield; i++) if (Random.value < 0.2f + Skills.PrimeBonus) n++;
             return n;
         }
 

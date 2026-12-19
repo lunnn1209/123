@@ -211,7 +211,7 @@ namespace MarsDiner
 
         public static int WeekXpTarget { get { return 60 + 25 * Mathf.Min(Week, 12); } }
         public static int WeekIncomeTarget { get { return F("wk_diner") > 0 ? 400 + 450 * Mathf.Min(Week, 12) : 0; } }
-        public static int WeekGrant { get { return 300 + 250 * Mathf.Min(Week, 12); } }
+        public static int WeekGrant { get { return Mathf.RoundToInt((300 + 250 * Mathf.Min(Week, 12)) * Skills.GrantMult); } }
 
         static int WeekXp { get { return Xp - F("wk_bxp"); } }
         static int WeekIncome { get { return Story.Stat("income") - F("wk_binc"); } }
@@ -256,7 +256,7 @@ namespace MarsDiner
                 bool xpOk = WeekXp >= PrevXpTarget();
                 int incTarget = PrevIncomeTarget();
                 bool incOk = incTarget == 0 || WeekIncome >= incTarget;
-                int grant = 300 + 250 * Mathf.Min(F("wk_idx") - 1, 12);
+                int grant = Mathf.RoundToInt((300 + 250 * Mathf.Min(F("wk_idx") - 1, 12)) * Skills.GrantMult);
                 var sb = new System.Text.StringBuilder();
                 sb.Append("【地球總部週報・第 " + F("wk_idx") + " 週】\n");
                 sb.Append((xpOk ? "■" : "□") + " 殖民地經驗 " + WeekXp + "/" + PrevXpTarget());

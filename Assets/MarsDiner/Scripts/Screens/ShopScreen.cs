@@ -371,7 +371,7 @@ namespace MarsDiner
         /// <summary>費用一行：夠的綠色、不夠的紅色。</summary>
         static string CostText(BuildingDef b)
         {
-            return NeedText(b.Cost, b.Needs);
+            return NeedText(GameState.BuildPrice(b), b.Needs);
         }
 
         static string NeedText(int cost, System.Collections.Generic.Dictionary<string, int> needs)

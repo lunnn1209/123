@@ -282,6 +282,8 @@ namespace MarsDiner
             Story.MaxStat("best_night", income);
             Story.AddStat("income", income);
             Goals.AddXp(served / 3);
+            Skills.AddXp("manage", income / 25); // v0.45 經營經驗
+            if (Skills.NightRepBonus > 0) GameState.Reputation += Skills.NightRepBonus; // 經營專精「名店」
             Story.Tick();
             var lines = new List<string>();
             lines.Add("服務客人：" + Ui.Y(served + "") + " 位　　等太久生氣離開：" + lost + " 位");

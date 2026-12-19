@@ -209,7 +209,7 @@ namespace MarsDiner
         public static DivePhase Current;
         Vector2 laserEnd = new Vector2(-999, -999);
         /// <summary>今天的氧氣上限（含隨機事件加成）。</summary>
-        static float MaxOxy { get { return GameState.MaxOxygen * DailyEvents.OxygenMult; } }
+        static float MaxOxy { get { return GameState.MaxOxygen * DailyEvents.OxygenMult + Skills.OxygenBonus; } }
         void OnDestroy()
         {
             if (Current == this) Current = null;
@@ -1008,7 +1008,7 @@ namespace MarsDiner
             if (Keys.Right) dir += 1;
             if (dir != 0) { facing = (int)Mathf.Sign(dir); walkT += dt; }
             else walkT = 0;
-            float speed = MOVE_SPEED, accel = 40f;
+            float speed = MOVE_SPEED * Skills.DiveSpeedMult, accel = 40f;
             if (layer == 1 && pFloor) accel = 9f;                                // 冰窟層：地面很滑
             if (layer == 2 && GameState.SuitRating < 30) speed *= 0.75f;         // 菌洞層：孢子讓動作變慢
             pVel.x = Mathf.MoveTowards(pVel.x, dir * speed, accel * dt);
@@ -1164,7 +1164,15 @@ namespace MarsDiner
                     RemoveDecor(hitCell.x, hitCell.y);
                     MarkDirty(hitCell.x, hitCell.y);
                     string drop;
-                    if (DROPS.TryGetValue(t, out drop)) Give(drop, hitCell);
+                    if (DROPS.TryGetValue(t, out drop))
+                    {
+                        Give(drop, hitCell);
+                        if (GameState.IsMineral(drop))
+                        {
+                            Skills.AddXp("explore", 1); // v0.45 探勘經驗
+                            if (Rand() < Skills.ExtraOreChance) Give(drop, hitCell); // 探勘專精「礦工」
+                        }
+                    }
                 }
                 else mineProgress[i] = prog;
             }
@@ -1634,7 +1642,7 @@ namespace MarsDiner
             if (dir.magnitude > Kitchen.NetRange) m = c + dir.normalized * Kitchen.NetRange;
             Kitchen.Nets -= 1;
             Sfx.Play("net");
-            var fx = Art.Box(world, new Vector3(m.x, -m.y, ZC - 0.3f), new Vector3(Kitchen.NetRadius * 2f, Kitchen.NetRadius * 2f, 0.04f),
+            var fx = Art.Box(world, new Vector3(m.x, -m.y, ZC - 0.3f), new Vector3(Kitchen.NetRadius * Skills.NetMult * 2f, Kitchen.NetRadius * Skills.NetMult * 2f, 0.04f),
                              Art.Glow(null, GameState.Hex("#3aa8ff"), 1.1f, false), "netfx");
             fx.AddComponent<NetFlash>();
             int caught = 0;
@@ -1642,7 +1650,7 @@ namespace MarsDiner
             foreach (var cr in crawlers.ToArray())
             {
                 if (cr.Boss) continue;
-                if (Vector2.Distance(cr.Pos + cr.Size / 2, m) > Kitchen.NetRadius + 0.3f) continue;
+                if (Vector2.Distance(cr.Pos + cr.Size / 2, m) > Kitchen.NetRadius * Skills.NetMult + 0.3f) continue;
                 crawlers.Remove(cr);
                 Destroy(cr.Sq.gameObject);
                 // v0.41：活捉拿到這種生物的全部材料，肉是極品（兩份）
