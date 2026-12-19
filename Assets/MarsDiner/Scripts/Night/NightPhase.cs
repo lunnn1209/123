@@ -349,6 +349,7 @@ namespace MarsDiner
 
             UpdateCustomers(dt);
             UpdateWaiter(dt);
+            UpdateServeBot(dt);
             UpdateHover();
             UpdateSteam(dt);
             UpdateFloats(dt);
@@ -444,6 +445,20 @@ namespace MarsDiner
             waiterT -= dt;
             if (waiterT > 0) return;
             waiterT = GameState.Trained("waiter") ? 0.9f : 1.5f;
+            var c = customers.Where(x => x.State == State.Waiting && counter.Contains(x.Order))
+                             .OrderBy(x => x.Patience / x.Max).FirstOrDefault();
+            if (c != null) Serve(c, true);
+        }
+
+        float servebotT = 1.2f;
+
+        /// <summary>v0.50 送餐機器人：跟服務生一樣，但是另外算時間。</summary>
+        void UpdateServeBot(float dt)
+        {
+            if (!Automation.ServeBot) return;
+            servebotT -= dt;
+            if (servebotT > 0) return;
+            servebotT = 1.2f;
             var c = customers.Where(x => x.State == State.Waiting && counter.Contains(x.Order))
                              .OrderBy(x => x.Patience / x.Max).FirstOrDefault();
             if (c != null) Serve(c, true);

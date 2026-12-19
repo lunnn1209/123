@@ -228,6 +228,7 @@ namespace MarsDiner
                 }, null);
             }
             if (Calendar.Today != null && Calendar.PendingMorning) StartCoroutine(FestivalIntro());
+            if (!string.IsNullOrEmpty(Automation.Report)) StartCoroutine(AutoReport());
             // v0.45：技能介紹
             if (GameState.Flag("tip_v45") == 0 && GameState.Flag("opening") > 0 && !DialogueBox.Active)
             {
@@ -640,6 +641,17 @@ namespace MarsDiner
             });
         }
 
+        /// <summary>v0.50：自動化設備的早上報告（等其他對話和過場播完）。</summary>
+        IEnumerator AutoReport()
+        {
+            yield return new WaitForSeconds(1.5f);
+            while (DialogueBox.Active || fading || cinematic) yield return null;
+            if (string.IsNullOrEmpty(Automation.Report)) yield break;
+            ShowMsg(Automation.Report, 6f);
+            Sfx.Play("ding", 0.7f, 1.1f);
+            Automation.Report = "";
+        }
+
         /// <summary>v0.44：節慶早上的說明（等其他對話播完）。</summary>
         IEnumerator FestivalIntro()
         {
@@ -1050,7 +1062,7 @@ namespace MarsDiner
                 eventTint.raycastTarget = false;
                 eventTint.transform.SetSiblingIndex(0);
             }
-            if (ev != null && ev.Id == "dust_storm")
+            if (Weather.IsDust)
                 for (int i = 0; i < 60; i++)
                 {
                     var d = Ui.Image(canvas.transform, "ui_white", new Color(0.95f, 0.7f, 0.45f, UnityEngine.Random.Range(0.25f, 0.6f)));
@@ -1104,6 +1116,7 @@ namespace MarsDiner
                              "\n<size=16>" + SideContent.SeasonText + (Calendar.TodayLine() != "" ? "　" + Calendar.TodayLine() : "") + "</size>" +
                              "\n體力 " + Ui.Y(GameState.Energy + "") + "/" + GameState.MaxEnergy +
                              "　水壺 " + Ui.C(GameState.Water + "") + "/" + GameState.MaxWater + "　資金 " + Ui.Y("$" + GameState.Money) +
+                             "\n<size=16>" + Weather.HudLine + "</size>" +
                              (DailyEvents.Today != null ? "\n今日事件：" + Ui.Y(DailyEvents.Today.Name) : "") +
                              (Kitchen.Trend != null && (GameState.Has("diner") || Colony.Legacy) ? "\n<size=16>" + Kitchen.TrendLine(true) + "</size>" : "") +
                              (SideContent.OrderDone ? "" : "\n<size=16>週訂單（剩 " + SideContent.DaysLeftInWeek + " 天，交到指揮中心）</size>：" + SideContent.OrderText());

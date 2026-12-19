@@ -318,7 +318,8 @@ namespace MarsDiner
             {
                 BuildDarkness();
                 BuildHud();
-                ShowMsg("第 " + GameState.Day + " 個火星日｜沙塵暴過後，地形改變了。氧氣用完前回到氣閘！", 4.5f);
+                ShowMsg("第 " + GameState.Day + " 個火星日｜沙塵暴過後，地形改變了。氧氣用完前回到氣閘！" +
+                        (Weather.IsDust ? "\n<color=#ffa060>今天颳沙塵暴：地底礦和生物變多，但是風沙會多耗氧氣。</color>" : ""), 4.5f);
             }
             UpdateVisuals();
         }
@@ -945,6 +946,7 @@ namespace MarsDiner
                 layer = L;
             }
             drain += HazardDrain(L);
+            if (depthCells > 0) drain += Weather.DiveDrain; // v0.51 沙塵暴天：風沙灌進坑道
             if (jetting) drain += 3f;
             if (InAirlock()) drain = 0f;
             oxygen -= drain * dt;

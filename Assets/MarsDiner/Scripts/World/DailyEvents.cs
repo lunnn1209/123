@@ -125,13 +125,13 @@ namespace MarsDiner
         // ---- 事件效果（其他系統查詢用）
         public static float SeedPriceMult { get { return (Is("supply_ship") ? 0.7f : 1f) * Calendar.SeedPriceMult; } }
         public static int SeedPrice(CropDef c) { return Mathf.Max(1, Mathf.RoundToInt(c.SeedPrice * SeedPriceMult * Skills.SeedMult)); }
-        public static float TipMult { get { return (Is("food_festival") ? 1.5f : 1f) * Calendar.TipMult; } }
-        public static float SpawnMult { get { return (Is("food_festival") ? 0.7f : 1f) * Calendar.SpawnMult; } }
+        public static float TipMult { get { return (Is("food_festival") ? 1.5f : 1f) * Calendar.TipMult * Weather.TipMult; } }
+        public static float SpawnMult { get { return (Is("food_festival") ? 0.7f : 1f) * Calendar.SpawnMult * Weather.SpawnMult; } }
         public static int ForageBonus { get { return Is("dust_storm") ? 1 : 0; } }
         public static float WalkMult { get { return Is("dust_storm") ? 0.6f : 1f; } }
         public static bool ShopClosed { get { return Is("power_outage"); } }
-        public static float OreMult { get { return Is("ore_tremor") ? 1.6f : 1f; } }
-        public static float CrawlerMult { get { return Is("bug_migration") ? 2f : 1f; } }
+        public static float OreMult { get { return (Is("ore_tremor") ? 1.6f : 1f) * Weather.OreMult; } }
+        public static float CrawlerMult { get { return (Is("bug_migration") ? 2f : 1f) * Weather.CrawlerMult; } }
         public static int MeatBonus { get { return Is("bug_migration") ? 1 : 0; } }
         public static float OxygenMult { get { return Is("oxygen_boost") ? 1.25f : 1f; } }
         public static float NightPriceMult { get { return (Is("aurora_night") ? 1.2f : 1f) * Calendar.PriceMult; } }

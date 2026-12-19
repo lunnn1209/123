@@ -422,6 +422,13 @@ namespace MarsDiner
                 Needs = new Dictionary<string, int> { { "iron", 6 }, { "titanium", 2 }, { "gold", 2 } } },
             new BuildingDef { Id = "tower", Name = "星際通訊塔", Desc = "客人來得更快，出餐聲望 +2", Cost = 400, Chapter = 4,
                 Needs = new Dictionary<string, int> { { "titanium", 3 }, { "gold", 2 }, { "rare", 2 } } },
+            // ---- v0.50 自動化後期設備
+            new BuildingDef { Id = "harvestbot", Name = "自動收成機器人", Desc = "每天早上收成熟的作物，並幫有種東西的田澆水", Cost = 700, Chapter = 3,
+                Needs = new Dictionary<string, int> { { "iron", 6 }, { "copper", 4 }, { "titanium", 3 } } },
+            new BuildingDef { Id = "drone", Name = "採礦無人機", Desc = "每天早上帶回礦物；啟用越深的中繼站，帶回的礦越好", Cost = 900, Chapter = 4,
+                Needs = new Dictionary<string, int> { { "copper", 4 }, { "titanium", 4 }, { "gold", 2 } } },
+            new BuildingDef { Id = "servebot", Name = "送餐機器人", Desc = "晚上出餐台有菜就自動送給客人（可以跟服務生一起用）", Cost = 800, Chapter = 4,
+                Needs = new Dictionary<string, int> { { "copper", 6 }, { "titanium", 3 }, { "gold", 1 } } },
         };
 
         public static int Day = 1;
