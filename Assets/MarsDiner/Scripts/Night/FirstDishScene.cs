@@ -66,6 +66,7 @@ namespace MarsDiner
             s.Bonus = (s.Stars * 10 + dish.Price / 4) * (Skills.StarChef ? 2 : 1); // v0.45 料理專精「名廚」
             GameState.Money += s.Bonus;
             GameState.Reputation += s.Stars >= 5 ? 2 : 1;
+            Marsgram.AddFollowers(s.Likes / 8); // v0.47：貼上 Marsgram 也會漲追蹤
             Goals.AddXp(5);
         }
 
@@ -158,7 +159,7 @@ namespace MarsDiner
             }
             yield return Wait(0.3f);
 
-            var post = Ui.Label(cv.transform, "客人把這道菜貼上 Marsgram！　讚 " + Ui.Y("+" + Likes) + "　話題獎金 " + Ui.Y("$" + Bonus) + "　聲望 +" + (Stars >= 5 ? 2 : 1),
+            var post = Ui.Label(cv.transform, "客人把這道菜貼上 Marsgram！　讚 " + Ui.Y("+" + Likes) + "　追蹤 +" + (Likes / 8) + "　話題獎金 " + Ui.Y("$" + Bonus) + "　聲望 +" + (Stars >= 5 ? 2 : 1),
                                 22, null, false, TextAnchor.MiddleCenter);
             Ui.Place(post.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -240), new Vector2(1100, 40));
             Sfx.Play("goal");

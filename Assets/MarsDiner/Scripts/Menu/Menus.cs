@@ -119,7 +119,7 @@ namespace MarsDiner
 #endif
     public static class Menus
     {
-        public const string Version = "v0.46";
+        public const string Version = "v0.47";
         /// <summary>子視窗用 ESC 關閉的那一幀，避免同一個 ESC 又把暫停選單關掉。</summary>
         public static int ClosedFrame = -1;
     }
@@ -217,10 +217,14 @@ namespace MarsDiner
             var sum = Story.Summary();
             if (sum != "") Ui.Label(v.transform, sum, 18, Ui.Cyan, true, TextAnchor.MiddleCenter);
             Ui.Button(v.transform, "繼續遊戲", Close, 28);
-            Ui.Button(v.transform, "火星生物圖鑑（" + Bestiary.KnownCount + "/" + Bestiary.All.Length + "）", () => BestiaryPanel.OpenStandalone(root.transform, false), 28);
-            Ui.Button(v.transform, "行事曆", () => CalendarPanel.Open(root.transform, false), 28);
-            Ui.Button(v.transform, "技能" + (Skills.PendingChoice() != null ? "　<color=#ffd24a>有專精可以選！</color>" : ""), () => SkillsPanel.Open(root.transform, false), 28);
-            if (ChapterScenes.CanReplay(1, false)) Ui.Button(v.transform, "回顧過場", OpenReplays, 28);
+            // v0.47：功能按鈕兩個一排，避免暫停選單太長
+            var r1 = Ui.Row(v.transform, 8, true);
+            Ui.Button(r1.transform, "生物圖鑑 " + Bestiary.KnownCount + "/" + Bestiary.All.Length, () => BestiaryPanel.OpenStandalone(root.transform, false), 22);
+            Ui.Button(r1.transform, "Marsgram " + Marsgram.Followers, () => MarsgramPanel.Open(root.transform), 22);
+            var r2 = Ui.Row(v.transform, 8, true);
+            Ui.Button(r2.transform, "行事曆", () => CalendarPanel.Open(root.transform, false), 22);
+            Ui.Button(r2.transform, "技能" + (Skills.PendingChoice() != null ? "<color=#ffd24a>（可選專精）</color>" : ""), () => SkillsPanel.Open(root.transform, false), 22);
+            if (ChapterScenes.CanReplay(1, false)) Ui.Button(v.transform, "回顧過場", OpenReplays, 22);
             Ui.Button(v.transform, "設定", () => SettingsPanel.Open(root.transform, () => Menus.ClosedFrame = Time.frameCount), 28);
             Ui.Button(v.transform, "回到主選單", () => Dialog.Confirm(root.transform,
                 "回到主選單？\n遊戲會在每天早上自動存檔，今天早上之後的進度不會保留。", "回到主選單", () => { Close(); GameManager.I.ShowTitle(); }), 28);

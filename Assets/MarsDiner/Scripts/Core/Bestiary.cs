@@ -267,7 +267,7 @@ namespace MarsDiner
                     var pic = Ui.Image(card.transform, s.Sprite + "_a", known ? Color.white : new Color(0, 0, 0, 0.85f), false);
                     Ui.Size(pic, -1, 70);
                     Ui.Label(card.transform, known ? s.Name : "？？？", 20, known ? null : (Color?)new Color(1, 1, 1, 0.5f), false, TextAnchor.MiddleCenter);
-                    Ui.Label(card.transform, known ? "擊倒 " + Bestiary.Defeated(s.Id) + "　活捉 " + Bestiary.Netted(s.Id) : (s.NetOnly ? "要用電擊網" : " "), 15,
+                    Ui.Label(card.transform, known ? "擊倒 " + Bestiary.Defeated(s.Id) + "　活捉 " + Bestiary.Netted(s.Id) + (Marsgram.PhotoStars(s.Id) > 0 ? "　照片 " + new string('★', Marsgram.PhotoStars(s.Id)) : "") : (s.NetOnly ? "要用電擊網" : " "), 15,
                              new Color(1, 1, 1, 0.65f), false, TextAnchor.MiddleCenter);
                     var btn = card.gameObject.AddComponent<Button>();
                     btn.targetGraphic = card;

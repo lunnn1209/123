@@ -964,6 +964,7 @@ namespace MarsDiner
 
             UpdateTorchInput();
             UpdateNetInput();
+            UpdatePhotoInput();
             if (!torchTip && depthCells >= 4 && torches.Count == 0)
             {
                 torchTip = true;
@@ -1632,6 +1633,30 @@ namespace MarsDiner
         // ---------------------------------------------------------------- 電擊網（v0.37）
 
         /// <summary>Q：朝滑鼠方向丟電擊網，範圍內的甲殼蟲（守護巨獸除外）直接活捉，變成 2 塊極品甲殼肉。</summary>
+        float photoCd;
+
+        /// <summary>v0.47 Marsgram：P 拍下附近最近的生物。</summary>
+        void UpdatePhotoInput()
+        {
+            photoCd -= Time.deltaTime;
+            if (!Keys.PhotoPressed || ended || Demo || photoCd > 0) return;
+            photoCd = 0.8f;
+            PhotoFlash.Fire();
+            Sfx.Play("click", 1f, 0.7f);
+            var pc = pPos + P_SIZE / 2;
+            Crawler best = null;
+            float bd = 7f;
+            foreach (var c in crawlers)
+            {
+                if (c.Hidden || c.Sp == null) continue;
+                float d = Vector2.Distance(c.Pos + c.Size / 2, pc);
+                if (d < bd) { bd = d; best = c; }
+            }
+            if (best == null) { ShowMsg("鏡頭裡沒有生物……靠近一點再按 " + Ui.Key("P") + "。", 2f); return; }
+            ShowMsg(Marsgram.TakePhoto(best.Sp, bd), 2.5f);
+            Float(best.Pos + Vector2.up * 0.4f, "喀嚓！", Ui.Cyan);
+        }
+
         void UpdateNetInput()
         {
             if (!Keys.NetKeyPressed || ended || Demo || InAirlock()) return;
@@ -1860,7 +1885,7 @@ namespace MarsDiner
                 hintLabel.text = "噴射背包啟動中（耗氧 ×4）";
             else
                 hintLabel.text = Ui.Key("左鍵") + " 採集｜" + Ui.Key("A/D") + " 移動｜" + Ui.Key("W/空白") + " 跳躍/噴射｜" +
-                                 Ui.Key("R") + " 信標 " + GameState.Beacons + "｜" + Ui.Key("右鍵/F") + " 火把 " + GameState.Torches + "｜" + Ui.Key("Q") + " 電擊網 " + Kitchen.Nets + "｜" + Ui.Key("G") + " 圖鑑";
+                                 Ui.Key("R") + " 信標 " + GameState.Beacons + "｜" + Ui.Key("右鍵/F") + " 火把 " + GameState.Torches + "｜" + Ui.Key("Q") + " 電擊網 " + Kitchen.Nets + "｜" + Ui.Key("G") + " 圖鑑｜" + Ui.Key("P") + " 拍照";
         }
     }
 
