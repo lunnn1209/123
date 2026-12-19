@@ -315,6 +315,7 @@ namespace MarsDiner
             Ranch.AdvanceDay();         // v0.48：牧場產出（要在換日之前，才知道今天有沒有摸摸）
             GameState.Day += 1;
             GameState.AdvanceFarmDay(); // 過夜：有澆水的作物長大
+            GameState.Energy += Furniture.EnergyBonus; // v0.52：家具舒適度，早上多一點體力
             GameState.MorningGather();  // 採集員帶回食材
             Automation.Morning();       // v0.50：無人機、收成機器人
             DailyEvents.Roll();         // 抽今天的隨機事件

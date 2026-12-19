@@ -18,7 +18,7 @@ namespace MarsDiner
 #if UNITY_6000_5_OR_NEWER
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 #endif
-    public class WorldPhase : MonoBehaviour
+    public partial class WorldPhase : MonoBehaviour
     {
         public static WorldPhase Current;
         public Action Finished;
@@ -132,6 +132,7 @@ namespace MarsDiner
             foreach (var sr in map.GetComponentsInChildren<SpriteRenderer>(true))
                 if (sr.GetComponentInParent<Townsfolk>() == null && sr.GetComponent<NpcActor>() == null && sr.GetComponentInParent<InteriorRoom>() == null)
                     occluders.Add(sr);
+            SpawnFurniture(); // v0.52：擺出來的家具（要在上面的排序之後，地毯才會在最下面）
 
             // 農地的土（翻土／澆水）疊在地面上
             var sgo = new GameObject("Soil");
@@ -228,6 +229,12 @@ namespace MarsDiner
                 }, null);
             }
             if (Calendar.Today != null && Calendar.PendingMorning) StartCoroutine(FestivalIntro());
+            if (GameState.Flag("tip_v52") == 0 && GameState.Flag("opening") > 0)
+            {
+                GameState.Flags["tip_v52"] = 1;
+                Automation.Report = (string.IsNullOrEmpty(Automation.Report) ? "" : Automation.Report + "\n") +
+                                    "新功能：按 " + Ui.Key("H") + " 打開家具目錄，買家具擺在家裡、溫室農場或戶外。";
+            }
             if (!string.IsNullOrEmpty(Automation.Report)) StartCoroutine(AutoReport());
             // v0.45：技能介紹
             if (GameState.Flag("tip_v45") == 0 && GameState.Flag("opening") > 0 && !DialogueBox.Active)
@@ -426,7 +433,7 @@ namespace MarsDiner
                 if (!shopPanel.activeSelf && Keys.InvPressed) { overlays.Toggle("inv"); return; }
             }
             // v0.44 行事曆（C）、送禮（靠近居民按 Q）
-            if (!shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !CalendarPanel.IsOpen && !GiftPanel.IsOpen && !RanchPanel.IsOpen)
+            if (!shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !CalendarPanel.IsOpen && !GiftPanel.IsOpen && !RanchPanel.IsOpen && !FurniturePanel.IsOpen && placingDef < 0)
             {
                 if (Keys.CalendarPressed) { CalendarPanel.Open(transform, true); moveInput = Vector2.zero; return; }
                 if (Keys.SkillsPressed && !SkillsPanel.IsOpen) { SkillsPanel.Open(transform, true); moveInput = Vector2.zero; return; }
@@ -445,7 +452,7 @@ namespace MarsDiner
                     return;
                 }
             }
-            if (GiftPanel.IsOpen || CalendarPanel.IsOpen || SkillsPanel.IsOpen || FishingGame.IsOpen || RanchPanel.IsOpen) { moveInput = Vector2.zero; UpdateUi(); return; }
+            if (GiftPanel.IsOpen || CalendarPanel.IsOpen || SkillsPanel.IsOpen || FishingGame.IsOpen || RanchPanel.IsOpen || FurniturePanel.IsOpen) { moveInput = Vector2.zero; UpdateUi(); return; }
             // v0.41 火星生物圖鑑（G）
             if (Keys.BookPressed && !shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !BestiaryPanel.IsOpen)
             {
@@ -482,6 +489,13 @@ namespace MarsDiner
                         break;
                     }
 
+            // v0.52 自由擺放裝飾：擺放模式時不用工具
+            if (placingDef >= 0 && !fading) { UpdatePlacing(); UpdateUi(); return; }
+            if (Keys.DecorPressed && !fading)
+            {
+                if (DecorAreaOk()) { FurniturePanel.Open(this); moveInput = Vector2.zero; return; }
+                ShowMsg("家具只能擺在家裡、溫室農場和戶外。", 2f);
+            }
             UpdateFocus();
             UpdateTarget();
             if (fading) { UpdateUi(); return; }
