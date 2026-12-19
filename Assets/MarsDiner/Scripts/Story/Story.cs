@@ -141,7 +141,7 @@ namespace MarsDiner
         {
             var q = Current;
             if (Index == 0 || Quests[Index - 1].Chapter != q.Chapter)
-                lines.Add(new Line { Text = "<size=40>" + StoryData.ChapterNames[q.Chapter] + "</size>" });
+                lines.Add(Cinematic.ChapterStart(q.Chapter)); // v0.43 章節開頭過場
             if (q.Intro != null) lines.AddRange(q.Intro);
             lines.Add(new Line { Text = "【新任務】" + Ui.Y(q.Title) + "\n" + q.Desc + "\n<color=#8a93a8>獎勵：" + RewardText(q) + "</color>" });
             Set("qb", q.Goal == Goal.Stat ? Stat(q.Key) : 0);
@@ -193,6 +193,8 @@ namespace MarsDiner
                     lines.Add(new Line { Text = "【任務完成】" + Ui.Y(q.Title) + "\n<color=#8a93a8>獲得：" + RewardText(q) + "</color>" });
                     Set("quest", Index + 1);
                     Set("qstate", 0);
+                    // v0.43 章節結尾過場：這是這一章的最後一個任務
+                    if (AllDone || Current.Chapter != q.Chapter) lines.Add(Cinematic.ChapterEnd(q.Chapter));
                     if (AllDone) { Set("finale", 1); break; }
                     continue;
                 }
@@ -260,6 +262,8 @@ namespace MarsDiner
                     lines.Add(new Line { Text = "【任務完成】" + Ui.Y(q.Title) + "\n<color=#8a93a8>獲得：" + RewardText(q) + "</color>" });
                     Set("quest", Index + 1);
                     Set("qstate", 0);
+                    // v0.43 章節結尾過場：這是這一章的最後一個任務
+                    if (AllDone || Current.Chapter != q.Chapter) lines.Add(Cinematic.ChapterEnd(q.Chapter));
                     if (AllDone) { Set("finale", 1); break; }
                     continue;
                 }

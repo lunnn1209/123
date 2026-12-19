@@ -32,6 +32,7 @@ namespace MarsDiner
         string full;
         int visibleLen;
         Action onDone;
+        GameObject card; // v0.43 過場卡片
         readonly List<Button> choiceButtons = new List<Button>();
 
         void Awake()
@@ -101,6 +102,18 @@ namespace MarsDiner
         {
             idx = i;
             var l = lines[i];
+            if (l.Card != null)
+            {
+                // v0.43：過場卡片自己處理動畫和輸入，播完再接下一句
+                shade.SetActive(false);
+                box.SetActive(false);
+                narr.SetActive(false);
+                choiceRoot.SetActive(false);
+                full = "";
+                visibleLen = 0;
+                card = CinematicCard.Spawn(canvas.transform, l.Card, () => { card = null; Next(); });
+                return;
+            }
             full = l.Text ?? "";
             visibleLen = CountVisible(full);
             shown = 0;
@@ -163,7 +176,7 @@ namespace MarsDiner
 
         void Update()
         {
-            if (lines == null) return;
+            if (lines == null || card != null) return;
             if (Typing) shown += Settings.CharsPerSecond * Time.unscaledDeltaTime;
             // 選項也可以用數字鍵 1、2 選
             if (!Typing && lines[idx].Choices != null)

@@ -146,6 +146,32 @@ namespace MarsDiner.EditorTools
             MarsDiner.DivePhase.Current.DebugSpawnCrawler();
         }
 
+        [MenuItem("Mars Diner/Debug/Add 2 Hearts To Everyone", false, 110)]
+        static void DebugHearts()
+        {
+            // v0.43：測試心事件
+            foreach (var d in MarsDiner.TownsfolkData.All) MarsDiner.TownsfolkData.AddHearts(d.Id, 2);
+            Debug.Log("[MarsDiner] 每位居民好感 +2");
+        }
+
+        [MenuItem("Mars Diner/Debug/Preview Chapter Cards", false, 111)]
+        static void DebugChapterCards()
+        {
+            // v0.43：預覽目前這章的結尾過場和下一章的開頭過場
+            int ch = MarsDiner.Story.Chapter;
+            var chef = MarsDiner.TownsfolkData.Get("chef");
+            MarsDiner.TownsfolkData.Register();
+            var ev = MarsDiner.TownsfolkData.HeartEvents["chef"][0];
+            var lines = new System.Collections.Generic.List<MarsDiner.Line>
+            {
+                MarsDiner.Cinematic.ChapterEnd(ch), MarsDiner.Cinematic.ChapterStart(Mathf.Min(ch + 1, 10)),
+                MarsDiner.Cinematic.HeartCard(chef, 2, ev.Title),
+            };
+            foreach (var t in ev.Lines)
+                lines.Add(t.StartsWith("N:") ? new MarsDiner.Line { Text = t.Substring(2) } : new MarsDiner.Line { Speaker = "town_chef", Text = t });
+            MarsDiner.DialogueBox.Play(lines.ToArray(), null);
+        }
+
         [MenuItem("Mars Diner/Debug/Toggle Dive Darkness", false, 109)]
         static void DebugDark()
         {
@@ -164,6 +190,8 @@ namespace MarsDiner.EditorTools
         [MenuItem("Mars Diner/Debug/Spawn Crawler Nearby", true)]
         [MenuItem("Mars Diner/Debug/Show Ending Screen", true)]
         [MenuItem("Mars Diner/Debug/Toggle Dive Darkness", true)]
+        [MenuItem("Mars Diner/Debug/Add 2 Hearts To Everyone", true)]
+        [MenuItem("Mars Diner/Debug/Preview Chapter Cards", true)]
         [MenuItem("Mars Diner/Debug/Skip 7 Days", true)]
         [MenuItem("Mars Diner/Debug/Add 100 Reputation", true)]
         [MenuItem("Mars Diner/Debug/Add 150 Colony XP (Replay Morning)", true)]

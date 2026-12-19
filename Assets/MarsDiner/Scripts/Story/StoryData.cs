@@ -8,6 +8,7 @@ namespace MarsDiner
         public string Speaker, Text;
         public string[] Choices; // 有值＝這句要玩家選擇（選到第幾個寫進 Flags[ChoiceFlag]）
         public string ChoiceFlag;
+        public CardSpec Card; // v0.43：有值＝這句改播過場卡片（章節開頭／結尾、心事件）
     }
 
     /// <summary>任務目標種類。</summary>

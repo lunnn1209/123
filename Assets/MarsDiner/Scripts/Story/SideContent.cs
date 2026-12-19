@@ -251,6 +251,8 @@ namespace MarsDiner
             if (st == 2 && h >= EventHearts && GameState.Flag("hev_" + id) == 0)
             {
                 F["hev_" + id] = 1;
+                string t6;
+                lines.Add(Cinematic.HeartCard(TownsfolkData.Get(id), h, TownsfolkData.SixTitles.TryGetValue(id, out t6) ? t6 : "心裡話"));
                 foreach (var t in q.Event) lines.Add(new Line { Speaker = speaker, Text = t });
                 if (q.EventReward == "$") GameState.Money += q.EventRewardN;
                 else if (GameState.IsMineral(q.EventReward)) GameState.Minerals[q.EventReward] += q.EventRewardN;

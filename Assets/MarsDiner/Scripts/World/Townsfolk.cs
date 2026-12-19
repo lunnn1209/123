@@ -36,7 +36,7 @@ namespace MarsDiner
             {
                 if (def == null) return "";
                 int h = TownsfolkData.Hearts(townId);
-                bool hasNews = HasSpecialTalk();
+                bool hasNews = HasSpecialTalk() || TownsfolkData.DueHeartEvent(townId) != null;
                 return (hasNews ? "<color=#ffd24a>■</color> " : "") + "和" + def.Name + "聊天　<size=16><color=#ff8ab0>好感 " + h + "/" + TownsfolkData.MaxHearts + "</color></size>";
             }
         }
@@ -227,6 +227,7 @@ namespace MarsDiner
             int heartsGain = 0;
             List<Line> side;
             int sideHearts;
+            HeartEvent hev;
 
             if (GameState.Flag("town_met_" + townId) == 0)
             {
@@ -252,6 +253,17 @@ namespace MarsDiner
                 lines.Add(new Line { Speaker = sp, Text = "這些種子跟著我走了好幾顆星球，也該找個地方落地了。\n送你，好好種。" });
                 Give("seed:" + c1, 3, rewards);
                 Give("seed:" + c2, 3, rewards);
+            }
+            else if ((hev = TownsfolkData.DueHeartEvent(townId)) != null)
+            {
+                // v0.43 心事件（2 顆心、9 顆心；6 顆心的在 SideContent）
+                GameState.Flags["hev" + hev.Hearts + "_" + townId] = 1;
+                lines.Add(Cinematic.HeartCard(def, TownsfolkData.Hearts(townId), hev.Title));
+                foreach (var t in hev.Lines)
+                    lines.Add(t.StartsWith("N:") ? new Line { Speaker = null, Text = t.Substring(2) } : new Line { Speaker = sp, Text = t });
+                if (hev.Money > 0) { GameState.Money += hev.Money; rewards.Add(new KeyValuePair<string, int>("$", hev.Money)); }
+                heartsGain += 1;
+                Story.AddStat("heart_events");
             }
             else if ((side = SideContent.Talk(townId, sp, out sideHearts, rewards)) != null)
             {
