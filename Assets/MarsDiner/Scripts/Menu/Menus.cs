@@ -119,12 +119,38 @@ namespace MarsDiner
 #endif
     public static class Menus
     {
-        public const string Version = "v0.54";
+        public const string Version = "v0.55";
         /// <summary>子視窗用 ESC 關閉的那一幀，避免同一個 ESC 又把暫停選單關掉。</summary>
         public static int ClosedFrame = -1;
     }
 
-    /// <summary>主選單（背景是地表的 DivePhase Demo）。</summary>
+    /// <summary>讓背景圖蓋滿整個畫面（保持比例，多的裁掉）。</summary>
+    public class CoverBackdrop : MonoBehaviour
+    {
+        RectTransform rt, parent;
+        Image img;
+
+        void Start()
+        {
+            rt = (RectTransform)transform;
+            parent = (RectTransform)transform.parent;
+            img = GetComponent<Image>();
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+        }
+
+        void LateUpdate()
+        {
+            if (img == null || img.sprite == null || parent == null) return;
+            float iw = img.sprite.rect.width, ih = img.sprite.rect.height;
+            float pw = parent.rect.width, ph = parent.rect.height;
+            float k = Mathf.Max(pw / iw, ph / ih);
+            rt.sizeDelta = new Vector2(iw * k, ih * k);
+        }
+    }
+
+    /// <summary>主選單（v0.55 起背景是手繪的火星峽谷，前面是設計圖風格的面板）。</summary>
     public class MainMenu : MonoBehaviour
     {
         public Action<int> NewGame;
@@ -135,34 +161,92 @@ namespace MarsDiner
         void Start()
         {
             canvas = Ui.MakeCanvas(transform, 20);
+            // v0.55：照新設計圖，背景換成手繪的火星峽谷（蓋住後面的 3D 地表）
+            var bg = Ui.Image(canvas.transform, "title_bg", null, false);
+            bg.preserveAspect = false;
+            bg.raycastTarget = false;
+            Art.Tex("title_bg").filterMode = FilterMode.Bilinear;
+            bg.gameObject.AddComponent<CoverBackdrop>();
+            bg.transform.SetAsFirstSibling();
             Build();
+        }
+
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> sliced = new System.Collections.Generic.Dictionary<string, Sprite>();
+
+        /// <summary>主選單用的九宮格圖（每邊寬度不一樣，Art.UiSprite 只能設一樣的）。</summary>
+        static Sprite Sliced(string name, float l, float b, float r, float t, float ppu = 50f)
+        {
+            Sprite sp;
+            if (sliced.TryGetValue(name, out sp) && sp != null) return sp;
+            var tex = Art.Tex(name);
+            tex.filterMode = FilterMode.Point;
+            sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), ppu, 0, SpriteMeshType.FullRect, new Vector4(l, b, r, t));
+            sliced[name] = sp;
+            return sp;
+        }
+
+        /// <summary>把一般按鈕換成主選單風格。</summary>
+        static Button Style(Button b, string normal, string hover, Vector4 border, Sprite icon = null, float textRight = 50)
+        {
+            var img = b.GetComponent<Image>();
+            img.sprite = Sliced(normal, border.x, border.y, border.z, border.w);
+            img.type = Image.Type.Sliced;
+            var st = new SpriteState();
+            st.highlightedSprite = Sliced(hover, border.x, border.y, border.z, border.w);
+            st.selectedSprite = img.sprite;
+            st.pressedSprite = Sliced("title_btn_pressed", 4, 4, 4, 4);
+            st.disabledSprite = Sliced("title_btn_pressed", 4, 4, 4, 4);
+            b.spriteState = st;
+            if (icon != null)
+            {
+                var ic = Ui.Image(b.transform, "ui_white", Color.white, false);
+                ic.sprite = icon;
+                ic.raycastTarget = false;
+                Ui.Place(ic.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(22, 0), new Vector2(24, 24));
+                Ui.Stretch(Ui.ButtonText(b).rectTransform, 50, textRight, 4, 4); // 文字往右讓出圖示的位置
+            }
+            return b;
         }
 
         void Build()
         {
             if (panel != null) Destroy(panel);
-            var v = Ui.Panel(canvas.transform, 520, "ui_panel", 18, 9);
+            var v = Ui.Panel(canvas.transform, 540, "ui_panel", 26, 10);
+            var pimg = v.GetComponent<Image>();
+            pimg.sprite = Sliced("title_panel", 10, 10, 10, 10, 25f); // 4 倍像素：金屬邊框和四角的板子比較粗，接近設計圖
+            pimg.type = Image.Type.Sliced;
+            v.padding = new RectOffset(40, 40, 36, 30);
             panel = v.gameObject;
-            Ui.Place((RectTransform)v.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -50), new Vector2(520, 100));
-            var title = Ui.Label(v.transform, "火星餐館", 60, Ui.Yellow, false);
-            Ui.Outline(title, GameState.Hex("#5a1e10"), 4);
-            Ui.Label(v.transform, "MARS DINER", 24, Ui.Cyan, false);
-            Ui.Label(v.transform, "早上種田，白天出艙探勘挖礦，晚上經營殖民地餐館。", 22);
+            Ui.Place((RectTransform)v.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-30, -34), new Vector2(540, 100));
 
+            // 標題字（設計圖上的橘色發光字）
+            var trow = Ui.Row(v.transform, 0);
+            var logo = Ui.Image(trow.transform, "title_logo", null, false);
+            logo.raycastTarget = false;
+            Ui.Size(logo, 268, 77);
+            Ui.Size(Ui.Rect(trow.transform, "spacer"), -1, -1, 1);
+            Ui.Label(v.transform, "MARS DINER <color=#3d7da0>━━━ ‥‥</color>", 24, GameState.Hex("#5fd6ff"), false);
+            Ui.Label(v.transform, "早上種田，白天出艙探勘挖礦，晚上經營殖民地餐館。", 22);
+            Ui.Size(Ui.Rect(v.transform, "gap"), -1, 4);
+
+            var btn = new Vector4(4, 4, 4, 4);
             int latest = SaveSystem.Latest();
             if (latest >= 0)
             {
                 var s = SaveSystem.Peek(latest);
                 var c = Ui.Button(v.transform, "繼續遊戲（存檔 " + (latest + 1) + "・第 " + s.day + " 天）", () => LoadGame(latest), 28);
-                Ui.Size(c, -1, 56);
+                Style(c, "title_btn_main", "title_btn_hover", btn, Art.IconSprite("icon_save"), 12);
+                Ui.Size(c, -1, 58);
             }
-            Ui.Size(Ui.Button(v.transform, "新遊戲", () => SlotPanel.Open(canvas.transform, true, NewGame, Build), 28), -1, 52);
-            var load = Ui.Button(v.transform, "讀取存檔", () => SlotPanel.Open(canvas.transform, false, LoadGame, Build), 28);
+            Ui.Size(Style(Ui.Button(v.transform, "新遊戲", () => SlotPanel.Open(canvas.transform, true, NewGame, Build), 28), "title_btn", "title_btn_hover", btn), -1, 52);
+            var load = Style(Ui.Button(v.transform, "讀取存檔", () => SlotPanel.Open(canvas.transform, false, LoadGame, Build), 28), "title_btn", "title_btn_hover", btn);
             Ui.Size(load, -1, 52);
             if (latest < 0) Ui.SetInteractable(load, false);
-            Ui.Size(Ui.Button(v.transform, "設定", () => SettingsPanel.Open(canvas.transform, null), 28), -1, 52);
-            Ui.Size(Ui.Button(v.transform, "離開遊戲", Quit, 28, true), -1, 52);
-            Ui.Label(v.transform, "<color=#8a93a8>" + Menus.Version + "（Unity）</color>", 18, null, false, TextAnchor.MiddleRight);
+            Ui.Size(Style(Ui.Button(v.transform, "設定", () => SettingsPanel.Open(canvas.transform, null), 28), "title_btn", "title_btn_hover", btn, Art.IconSprite("icon_gear")), -1, 52);
+            var quit = Style(Ui.Button(v.transform, "離開遊戲", Quit, 28, true), "title_btn_red", "title_btn_red_hover", new Vector4(11, 3, 11, 3));
+            Ui.ButtonText(quit).color = GameState.Hex("#ffd8cc");
+            Ui.Size(quit, -1, 52);
+            Ui.Label(v.transform, "<color=#a8b2c4>" + Menus.Version + "（Unity）</color>", 18, null, false, TextAnchor.MiddleRight);
         }
 
         public static void Quit()
