@@ -139,7 +139,7 @@ namespace MarsDiner
         }
 
         // ================================================================ 居民委託與好感事件
-        public const int QuestHearts = 3, EventHearts = 6;
+        public const int QuestHearts = 3, EventHearts = 5; // v0.43：心事件改成 2／5／8 顆心，原本 6 顆心那段提前到 5 顆心
 
         static ResidentQuest Q(string item, int n, int money, string ask, string remind, string thanks, string[] ev, string evReward, int evN, string seed = null, int seedN = 0)
         {
@@ -158,13 +158,13 @@ namespace MarsDiner
                 "……支架快撐不住了。\n銅礦，5 個。可以的話。",
                 "銅礦。紅土層和冰窟層都有。",
                 "……謝了。你下去的時候，坑道會更安全。",
-                new[] { "……坐。", "以前在地球，我在礦坑救過一整班的人。\n後來就不太說話了。說話會想起很多事。", "這塊金礦是我第一天在火星挖到的。……給你。下面很危險，平安回來。" },
+                new[] { "……坐。", "以前在地球，礦坑塌了。整班的人……只有我一個出來。\n後來就不太說話了。說話會想起他們。", "這塊金礦是我第一天在火星挖到的。……給你。下面很危險，平安回來。" },
                 "gold", 2) },
             { "alien", Q("ice", 3, 100,
                 "咕嚕咕嚕！咕嚕的星球很熱很熱，好想吃冰冰！\n主廚可以給咕嚕 3 個冰晶嗎？",
                 "冰冰……咕嚕在等冰冰……（肚子咕嚕叫）",
                 "冰冰！！咕嚕最喜歡主廚了！這個亮亮的給你！",
-                new[] { "咕嚕想跟主廚說一個祕密。", "咕嚕其實是迷路才來火星的。可是吃了主廚的菜，咕嚕就不想回家了。\n這裡有好吃的，有朋友，咕嚕覺得這裡就是家。", "這是咕嚕星球的珍珠，咕嚕只有一顆……給主廚！" },
+                new[] { "咕嚕想跟主廚說一個祕密。", "村子裡的大家都說地表很可怕。可是有一天，風把主廚的菜香吹到了地底下。\n咕嚕忍不住，成了第一個敢爬上地表的族人。", "這裡有好吃的，有朋友。咕嚕覺得，這裡也是家。\n這是咕嚕家鄉的珍珠，咕嚕只有一顆……給主廚！" },
                 "pearl", 1) },
             { "farmer", Q("wheat", 4, 110,
                 "那個……如果不麻煩的話……\n我想用星麥做堆肥實驗，可以給我 4 份星麥嗎？",
@@ -188,7 +188,7 @@ namespace MarsDiner
                 "我在某顆星球吃過一種很甜的紅色果實……\n聽說小禾種的霜晶草莓很像。能幫我弄 2 顆嗎？",
                 "霜晶草莓……寒霜季和春分季才種得出來喔。",
                 "就是這個味道……謝謝你。讓我想起一個很久以前的朋友。",
-                new[] { "要聽個故事嗎？", "我去過四十七顆星球。每一顆我都只待到想念它之前就離開。\n可是火星……我已經在這裡待太久了。大概是因為你的餐館吧。", "這些是我從各個星球收集的種子。種下去，就像我把旅途留在這裡了。" },
+                new[] { "要聽個故事嗎？", "我去過十二顆星球。每一顆我都只待到想念它之前就離開。\n可是火星……我已經在這裡待太久了。大概是因為你的餐館吧。", "這些是我從各個星球收集的種子。種下去，就像我把旅途留在這裡了。" },
                 "$", 250, "tomato", 4) },
             { "officer", Q("meat", 3, 160,
                 "主廚。基地的緊急口糧不足。\n依規定，我需要 3 份甲殼肉入庫。",
@@ -211,6 +211,12 @@ namespace MarsDiner
         };
 
         public static bool QuestActive(string id) { return GameState.Flag("req_" + id) == 1; }
+
+        /// <summary>5 顆心事件可以看了（委託做完、好感夠、還沒看過）。</summary>
+        public static bool HeartEventDue(string id)
+        {
+            return Quests.ContainsKey(id) && GameState.Flag("req_" + id) == 2 && TownsfolkData.Hearts(id) >= EventHearts && GameState.Flag("hev_" + id) == 0;
+        }
 
         /// <summary>
         /// 對話時呼叫：回傳要插入的台詞（沒有就回傳 null）。會處理接委託、交委託、好感事件。
@@ -252,7 +258,7 @@ namespace MarsDiner
             {
                 F["hev_" + id] = 1;
                 string t6;
-                lines.Add(Cinematic.HeartCard(TownsfolkData.Get(id), h, TownsfolkData.SixTitles.TryGetValue(id, out t6) ? t6 : "心裡話"));
+                lines.Add(Cinematic.HeartCard(TownsfolkData.Get(id), h, TownsfolkData.FiveTitles.TryGetValue(id, out t6) ? t6 : "心裡話"));
                 foreach (var t in q.Event) lines.Add(new Line { Speaker = speaker, Text = t });
                 if (q.EventReward == "$") GameState.Money += q.EventRewardN;
                 else if (GameState.IsMineral(q.EventReward)) GameState.Minerals[q.EventReward] += q.EventRewardN;

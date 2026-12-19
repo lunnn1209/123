@@ -36,7 +36,7 @@ namespace MarsDiner
             {
                 if (def == null) return "";
                 int h = TownsfolkData.Hearts(townId);
-                bool hasNews = HasSpecialTalk() || TownsfolkData.DueHeartEvent(townId) != null;
+                bool hasNews = HasSpecialTalk() || TownsfolkData.HeartDue(townId);
                 return (hasNews ? "<color=#ffd24a>■</color> " : "") + "和" + def.Name + "聊天　<size=16><color=#ff8ab0>好感 " + h + "/" + TownsfolkData.MaxHearts + "</color></size>";
             }
         }
@@ -68,6 +68,12 @@ namespace MarsDiner
 
             // 沙塵暴：怕風沙的居民躲在室內；美食節：大家聚到廣場
             hidden = def != null && def.StaysInsideInStorm && DailyEvents.Is("dust_storm");
+            // v0.43：有心事件可以看時，頭上冒粉紅愛心
+            var hm = new GameObject("HeartMark");
+            hm.transform.SetParent(transform, false);
+            heartMark = hm.AddComponent<SpriteRenderer>();
+            heartMark.sprite = WorldArt.FromArt("ui_heart", false);
+            hm.SetActive(false);
             if (DailyEvents.Is("food_festival") && hasGather && def != null && def.Id != "miner")
             {
                 home = gather + Random.insideUnitCircle * 4f;
@@ -171,9 +177,29 @@ namespace MarsDiner
 
         // ================================================================ 動畫、自言自語
 
+        SpriteRenderer heartMark;
+        float heartCheckT;
+
+        void UpdateHeartMark()
+        {
+            if (heartMark == null) return;
+            heartCheckT -= Time.deltaTime;
+            if (heartCheckT <= 0)
+            {
+                heartCheckT = 0.5f;
+                bool due = !hidden && def != null && GameState.Flag("town_met_" + townId) > 0 && TownsfolkData.HeartDue(townId);
+                if (heartMark.gameObject.activeSelf != due) heartMark.gameObject.SetActive(due);
+            }
+            if (!heartMark.gameObject.activeSelf || body == null || body.sprite == null) return;
+            float top = body.sprite.bounds.max.y * body.transform.localScale.y + body.transform.localPosition.y;
+            heartMark.transform.localPosition = new Vector3(0, top + 0.4f + Mathf.Sin(Time.time * 4f) * 0.08f, 0);
+            heartMark.sortingOrder = body.sortingOrder + 5;
+        }
+
         void Update()
         {
             if (def == null || body == null) return;
+            UpdateHeartMark();
             if (hidden) return;
             t += Time.deltaTime;
             float bob;
@@ -256,12 +282,12 @@ namespace MarsDiner
             }
             else if ((hev = TownsfolkData.DueHeartEvent(townId)) != null)
             {
-                // v0.43 心事件（2 顆心、9 顆心；6 顆心的在 SideContent）
+                // v0.43 心事件（2 顆心、8 顆心；5 顆心的在 SideContent）
                 GameState.Flags["hev" + hev.Hearts + "_" + townId] = 1;
                 lines.Add(Cinematic.HeartCard(def, TownsfolkData.Hearts(townId), hev.Title));
-                foreach (var t in hev.Lines)
-                    lines.Add(t.StartsWith("N:") ? new Line { Speaker = null, Text = t.Substring(2) } : new Line { Speaker = sp, Text = t });
-                if (hev.Money > 0) { GameState.Money += hev.Money; rewards.Add(new KeyValuePair<string, int>("$", hev.Money)); }
+                lines.AddRange(TownsfolkData.EventLines(townId, hev.Lines));
+                if (hev.Keepsake != null) lines.Add(new Line { Text = "收到紀念品「" + Ui.Y(hev.Keepsake) + "」，已經掛上開墾紀錄牆。" });
+                if (townId == "farmer" && hev.Hearts >= 8) GameState.Flags["ancient_field"] = 1;
                 heartsGain += 1;
                 Story.AddStat("heart_events");
             }

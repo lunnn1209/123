@@ -115,6 +115,7 @@ namespace MarsDiner
             ApplyColony();
             DailyEvents.SetupWorld(map, map.transform);
             bounds = outdoorBounds = map.WorldBounds();
+            if (GameState.Flag("ancient_field") > 0) AddAncientField();
             farmAreas = map.GetComponentsInChildren<FarmArea>(true);
             interactables = map.GetComponentsInChildren<Interactable>(true);
             zones = map.GetComponentsInChildren<AreaZone>(true);
@@ -528,6 +529,43 @@ namespace MarsDiner
         }
 
         // ================================================================ 種田
+
+        /// <summary>v0.43：小禾 8 顆心「荒地的古田」——西邊荒地多一塊 6×4 的田（找一塊沒有牆、沒有石頭的空地）。</summary>
+        void AddAncientField()
+        {
+            const int W = 6, H = 4;
+            for (int y = 34; y <= 58; y++)
+                for (int x = 4; x <= 20; x++)
+                {
+                    bool ok = true;
+                    for (int dy = -1; dy <= H && ok; dy++)
+                        for (int dx = -1; dx <= W && ok; dx++)
+                        {
+                            var c = new Vector2Int(x + dx, y + dy);
+                            if (map.IsWall(c)) { ok = false; break; }
+                            foreach (var col in Physics2D.OverlapBoxAll(map.CellCenter(c), new Vector2(0.9f, 0.9f), 0f))
+                                if (col != null && !col.isTrigger && col.attachedRigidbody == null) { ok = false; break; }
+                        }
+                    if (!ok) continue;
+                    var go = new GameObject("AncientField");
+                    go.transform.SetParent(map.transform, false);
+                    go.transform.position = map.CellCenter(new Vector2Int(x, y)) - new Vector3(0.5f, 0.5f, 0);
+                    go.AddComponent<FarmArea>().size = new Vector2Int(W, H);
+                    // 四個角立一面小旗子當記號
+                    var flag = WorldArt.Get("Objects/flag");
+                    if (flag != null)
+                        foreach (var corner in new[] { new Vector2(-0.6f, -0.4f), new Vector2(W + 0.6f, -0.4f), new Vector2(-0.6f, H + 0.2f), new Vector2(W + 0.6f, H + 0.2f) })
+                        {
+                            var f = new GameObject("FieldFlag");
+                            f.transform.SetParent(go.transform, false);
+                            f.transform.localPosition = new Vector3(corner.x, corner.y, 0);
+                            var sr = f.AddComponent<SpriteRenderer>();
+                            sr.sprite = flag;
+                            sr.sortingOrder = WorldArt.Order(f.transform.position.y);
+                        }
+                    return;
+                }
+        }
 
         bool Tillable(Vector2Int c)
         {

@@ -21,8 +21,8 @@ namespace MarsDiner
     /// <summary>一段居民心事件。Lines 裡開頭是「N:」的是旁白，其他都是那位居民說的話。</summary>
     public class HeartEvent
     {
-        public int Hearts, Money;
-        public string Title;
+        public int Hearts, Gate;
+        public string Title, Keepsake;
         public string[] Lines;
     }
 
@@ -30,7 +30,7 @@ namespace MarsDiner
     /// 章節過場＋居民心事件（v0.43，吸引力改造第 5 項）。
     /// 章節開頭：黑邊電影框、章名、一句引子、這章登場人物的大頭像一個個滑上來。
     /// 章節結尾：「第 N 章　完」、這章的回顧、下一章預告。
-    /// 心事件：居民好感 2／6／9 顆心各一段劇情，開頭有粉紅色的心事件卡片。
+    /// 心事件：居民好感 2／5／8 顆心各一段劇情，開頭有粉紅色的心事件卡片。
     /// </summary>
     public static class Cinematic
     {

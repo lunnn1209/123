@@ -154,6 +154,13 @@ namespace MarsDiner.EditorTools
             Debug.Log("[MarsDiner] 每位居民好感 +2");
         }
 
+        [MenuItem("Mars Diner/Debug/Unlock Ancient Field (Replay Morning)", false, 112)]
+        static void DebugField()
+        {
+            MarsDiner.GameState.Flags["ancient_field"] = 1;
+            MarsDiner.GameManager.I.DebugRestartMorning();
+        }
+
         [MenuItem("Mars Diner/Debug/Preview Chapter Cards", false, 111)]
         static void DebugChapterCards()
         {
@@ -164,11 +171,10 @@ namespace MarsDiner.EditorTools
             var ev = MarsDiner.TownsfolkData.HeartEvents["chef"][0];
             var lines = new System.Collections.Generic.List<MarsDiner.Line>
             {
-                MarsDiner.Cinematic.ChapterEnd(ch), MarsDiner.Cinematic.ChapterStart(Mathf.Min(ch + 1, 10)),
                 MarsDiner.Cinematic.HeartCard(chef, 2, ev.Title),
             };
-            foreach (var t in ev.Lines)
-                lines.Add(t.StartsWith("N:") ? new MarsDiner.Line { Text = t.Substring(2) } : new MarsDiner.Line { Speaker = "town_chef", Text = t });
+            lines.AddRange(MarsDiner.TownsfolkData.EventLines("chef", ev.Lines));
+            lines.AddRange(MarsDiner.ChapterScenes.Replay(Mathf.Min(ch + 1, 10), false));
             MarsDiner.DialogueBox.Play(lines.ToArray(), null);
         }
 
@@ -192,6 +198,7 @@ namespace MarsDiner.EditorTools
         [MenuItem("Mars Diner/Debug/Toggle Dive Darkness", true)]
         [MenuItem("Mars Diner/Debug/Add 2 Hearts To Everyone", true)]
         [MenuItem("Mars Diner/Debug/Preview Chapter Cards", true)]
+        [MenuItem("Mars Diner/Debug/Unlock Ancient Field (Replay Morning)", true)]
         [MenuItem("Mars Diner/Debug/Skip 7 Days", true)]
         [MenuItem("Mars Diner/Debug/Add 100 Reputation", true)]
         [MenuItem("Mars Diner/Debug/Add 150 Colony XP (Replay Morning)", true)]

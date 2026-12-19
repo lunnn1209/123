@@ -102,6 +102,12 @@ namespace MarsDiner
                 Ui.Size(btn, 110, 44);
             }
 
+            // v0.43：居民 8 顆心事件送的紀念品
+            var keeps = TownsfolkData.Keepsakes();
+            Ui.Header(v.transform, "居民的紀念品　" + keeps.Count + " / 9", 24);
+            Ui.Label(v.transform, keeps.Count == 0 ? "<color=#8a93a8>和居民的好感到 8 顆心，會收到可以掛在牆上的紀念品。</color>"
+                                                  : string.Join("\n", keeps.ToArray()), 18);
+
             var go = Ui.Button(rt, "離開 [E]", Close, 24);
             Ui.Place((RectTransform)go.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(420, 50));
         }

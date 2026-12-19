@@ -218,12 +218,39 @@ namespace MarsDiner
             if (sum != "") Ui.Label(v.transform, sum, 18, Ui.Cyan, true, TextAnchor.MiddleCenter);
             Ui.Button(v.transform, "繼續遊戲", Close, 28);
             Ui.Button(v.transform, "火星生物圖鑑（" + Bestiary.KnownCount + "/" + Bestiary.All.Length + "）", () => BestiaryPanel.OpenStandalone(root.transform, false), 28);
+            if (ChapterScenes.CanReplay(1, false)) Ui.Button(v.transform, "回顧過場", OpenReplays, 28);
             Ui.Button(v.transform, "設定", () => SettingsPanel.Open(root.transform, () => Menus.ClosedFrame = Time.frameCount), 28);
             Ui.Button(v.transform, "回到主選單", () => Dialog.Confirm(root.transform,
                 "回到主選單？\n遊戲會在每天早上自動存檔，今天早上之後的進度不會保留。", "回到主選單", () => { Close(); GameManager.I.ShowTitle(); }), 28);
             Ui.Button(v.transform, "離開遊戲", () => Dialog.Confirm(root.transform,
                 "離開遊戲？\n今天早上之後的進度不會保留。", "離開", MainMenu.Quit), 28, true);
             Ui.Label(v.transform, "<color=#8a93a8>" + Ui.Key("ESC") + " 繼續</color>", 18, null, false, TextAnchor.MiddleCenter);
+        }
+
+        /// <summary>v0.43：回顧看過的章節過場。</summary>
+        void OpenReplays()
+        {
+            var shade = Ui.Image(root.transform, "ui_white", new Color(0.02f, 0.03f, 0.06f, 0.9f));
+            Ui.Stretch(shade.rectTransform);
+            shade.raycastTarget = true;
+            var go = shade.gameObject;
+            var v = Ui.CenterPanel(go.transform, 560);
+            Ui.Header(v.transform, "回顧過場");
+            for (int ch = 1; ch <= 10; ch++)
+            {
+                foreach (var end in new[] { false, true })
+                {
+                    if (!ChapterScenes.CanReplay(ch, end)) continue;
+                    int c = ch; bool e = end;
+                    string name = StoryData.ChapterNames[ch] + (end ? "　結尾" : "　開頭");
+                    Ui.Button(v.transform, name, () =>
+                    {
+                        Close();
+                        DialogueBox.Play(ChapterScenes.Replay(c, e), null);
+                    }, 22);
+                }
+            }
+            Ui.Button(v.transform, "返回", () => { Destroy(go); Menus.ClosedFrame = Time.frameCount; }, 22, true);
         }
 
         public void Close()
