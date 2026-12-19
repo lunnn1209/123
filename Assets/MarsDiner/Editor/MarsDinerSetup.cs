@@ -161,6 +161,18 @@ namespace MarsDiner.EditorTools
             MarsDiner.GameManager.I.DebugRestartMorning();
         }
 
+        [MenuItem("Mars Diner/Debug/Jump To Next Festival (Replay Morning)", false, 113)]
+        static void DebugFestival()
+        {
+            // v0.44：跳到下一個節慶的早上
+            for (int i = 1; i <= 56; i++)
+            {
+                MarsDiner.GameState.Day += 1;
+                if (MarsDiner.Calendar.Today != null) break;
+            }
+            MarsDiner.GameManager.I.DebugRestartMorning();
+        }
+
         [MenuItem("Mars Diner/Debug/Preview Chapter Cards", false, 111)]
         static void DebugChapterCards()
         {
@@ -198,6 +210,7 @@ namespace MarsDiner.EditorTools
         [MenuItem("Mars Diner/Debug/Toggle Dive Darkness", true)]
         [MenuItem("Mars Diner/Debug/Add 2 Hearts To Everyone", true)]
         [MenuItem("Mars Diner/Debug/Preview Chapter Cards", true)]
+        [MenuItem("Mars Diner/Debug/Jump To Next Festival (Replay Morning)", true)]
         [MenuItem("Mars Diner/Debug/Unlock Ancient Field (Replay Morning)", true)]
         [MenuItem("Mars Diner/Debug/Skip 7 Days", true)]
         [MenuItem("Mars Diner/Debug/Add 100 Reputation", true)]

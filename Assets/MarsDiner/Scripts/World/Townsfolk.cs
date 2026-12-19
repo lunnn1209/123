@@ -37,7 +37,9 @@ namespace MarsDiner
                 if (def == null) return "";
                 int h = TownsfolkData.Hearts(townId);
                 bool hasNews = HasSpecialTalk() || TownsfolkData.HeartDue(townId);
-                return (hasNews ? "<color=#ffd24a>■</color> " : "") + "和" + def.Name + "聊天　<size=16><color=#ff8ab0>好感 " + h + "/" + TownsfolkData.MaxHearts + "</color></size>";
+                return (hasNews ? "<color=#ffd24a>■</color> " : "") + "和" + def.Name + "聊天　<size=16><color=#ff8ab0>好感 " + h + "/" + TownsfolkData.MaxHearts + "</color>" +
+                       (Calendar.IsBirthday(townId) ? "　<color=#ff8ab0>今天生日！</color>" : "") +
+                       (Calendar.Tastes.ContainsKey(townId) ? (Calendar.GaveToday(townId) ? "　<color=#8a93a8>今天送過禮了</color>" : "　" + Ui.Key("Q") + " 送禮") : "") + "</size>";
             }
         }
 
@@ -241,6 +243,20 @@ namespace MarsDiner
             return false;
         }
 
+        /// <summary>v0.44：打開送禮選單，送完播居民的反應。</summary>
+        public void OpenGift(WorldPhase world)
+        {
+            if (def == null || !Calendar.Tastes.ContainsKey(townId)) return;
+            if (GameState.Flag("town_met_" + townId) == 0) { Interact(world); return; }
+            world.FacePlayerToward(transform.position);
+            if (Calendar.GaveToday(townId))
+            {
+                DialogueBox.Play(new[] { new Line { Speaker = "town_" + townId, Text = "今天已經收過你的禮物了，謝謝你。明天再說吧！" } }, null);
+                return;
+            }
+            GiftPanel.Open(world.transform, townId, lines => DialogueBox.Play(lines, null));
+        }
+
         public override void Interact(WorldPhase world)
         {
             world.FacePlayerToward(transform.position);
@@ -314,11 +330,19 @@ namespace MarsDiner
                 }
             }
 
-            // 每天第一次聊天：好感 +1
+            // 每天第一次聊天：好感 +1（v0.44：節慶當天再 +1；生日當天會先說一句）
             if (GameState.Flag("town_day_" + townId) != GameState.Day)
             {
                 GameState.Flags["town_day_" + townId] = GameState.Day;
                 heartsGain += 1;
+                var fes = Calendar.Today;
+                if (fes != null)
+                {
+                    heartsGain += 1;
+                    lines.Add(new Line { Speaker = sp, Text = fes.Name + "快樂！今天整個殖民地都好熱鬧。" });
+                }
+                if (Calendar.IsBirthday(townId))
+                    lines.Insert(0, new Line { Speaker = sp, Text = "其實……今天是我的生日。" + (Calendar.GaveToday(townId) ? "謝謝你的禮物。" : "嘿嘿，有點期待呢。") });
             }
             int before = TownsfolkData.Hearts(townId);
             if (heartsGain > 0) TownsfolkData.AddHearts(townId, heartsGain);

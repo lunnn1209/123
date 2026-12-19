@@ -292,7 +292,7 @@ namespace MarsDiner
             { "net", "電擊網：地底按 Q 朝滑鼠方向丟，活捉甲殼蟲＝2 塊極品甲殼肉。補給站有賣。" },
         };
 
-        static string IconOf(string id)
+        public static string IconOf(string id)
         {
             if (id.StartsWith("seed:")) return "seed_" + id.Substring(5);
             switch (id)

@@ -54,6 +54,7 @@ namespace MarsDiner
         public static bool TorchKeyPressed => P(Key.F);
         public static bool NetKeyPressed => P(Key.Q);
         public static bool BookPressed => P(Key.G);
+        public static bool CalendarPressed => P(Key.C);
         public static Vector2 MousePos => Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
 #else
         public static bool Left => Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow);
@@ -85,6 +86,7 @@ namespace MarsDiner
         public static bool TorchKeyPressed => Input.GetKeyDown(KeyCode.F);
         public static bool NetKeyPressed => Input.GetKeyDown(KeyCode.Q);
         public static bool BookPressed => Input.GetKeyDown(KeyCode.G);
+        public static bool CalendarPressed => Input.GetKeyDown(KeyCode.C);
         public static Vector2 MousePos => Input.mousePosition;
 #endif
     }

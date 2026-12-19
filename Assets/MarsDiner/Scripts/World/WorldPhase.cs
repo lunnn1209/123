@@ -214,6 +214,18 @@ namespace MarsDiner
                 }, null);
             }
 
+            // v0.44：節慶早上的說明＋行事曆介紹
+            if (GameState.Flag("tip_v44") == 0 && GameState.Flag("opening") > 0 && !DialogueBox.Active)
+            {
+                GameState.Flags["tip_v44"] = 1;
+                DialogueBox.Play(new[]
+                {
+                    new Line { Speaker = "kettle", Text = "主廚！小鍋做了一本" + Ui.Y("行事曆") + "，按 " + Ui.Key("C") + " 就能看。每一季都有一個節慶，還有大家的生日！" },
+                    new Line { Speaker = "kettle", Text = "走到居民旁邊按 " + Ui.Key("Q") + " 可以" + Ui.Y("送禮") + "。送對東西好感會大增，生日那天還會加倍喔！" },
+                }, null);
+            }
+            if (Calendar.Today != null && Calendar.PendingMorning) StartCoroutine(FestivalIntro());
+
             // 今天有隨機事件：第一次進來時播一段說明
             var ev = DailyEvents.Today;
             if (ev != null && GameState.Flag("event_seen") != GameState.Day && !DialogueBox.Active)
@@ -399,6 +411,19 @@ namespace MarsDiner
                 if (!shopPanel.activeSelf && Keys.MapPressed) { overlays.Toggle("map"); return; }
                 if (!shopPanel.activeSelf && Keys.InvPressed) { overlays.Toggle("inv"); return; }
             }
+            // v0.44 行事曆（C）、送禮（靠近居民按 Q）
+            if (!shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !CalendarPanel.IsOpen && !GiftPanel.IsOpen)
+            {
+                if (Keys.CalendarPressed) { CalendarPanel.Open(transform, true); moveInput = Vector2.zero; return; }
+                var tf = focus as Townsfolk;
+                if (Keys.NetKeyPressed && tf != null && tf.Available && !DialogueBox.Active)
+                {
+                    tf.OpenGift(this);
+                    moveInput = Vector2.zero;
+                    return;
+                }
+            }
+            if (GiftPanel.IsOpen || CalendarPanel.IsOpen) { moveInput = Vector2.zero; return; }
             // v0.41 火星生物圖鑑（G）
             if (Keys.BookPressed && !shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !BestiaryPanel.IsOpen)
             {
@@ -529,6 +554,22 @@ namespace MarsDiner
         }
 
         // ================================================================ 種田
+
+        /// <summary>v0.44：節慶早上的說明（等其他對話播完）。</summary>
+        IEnumerator FestivalIntro()
+        {
+            yield return null;
+            while (DialogueBox.Active || fading || cinematic) yield return null;
+            var fes = Calendar.Today;
+            if (fes == null || !Calendar.PendingMorning) yield break;
+            Calendar.PendingMorning = false;
+            Sfx.Play("levelup", 0.8f);
+            DialogueBox.Play(new[]
+            {
+                new Line { Text = "<size=34>" + fes.Name + "</size>\n\n" + fes.Desc },
+                new Line { Speaker = "kettle", Text = fes.Morning },
+            }, null);
+        }
 
         /// <summary>v0.43：小禾 8 顆心「荒地的古田」——西邊荒地多一塊 6×4 的田（找一塊沒有牆、沒有石頭的空地）。</summary>
         void AddAncientField()
@@ -960,7 +1001,7 @@ namespace MarsDiner
             UpdateBarks();
             UpdateEventFx();
             infoLabel.text = "第 " + GameState.Day + " 個火星日・早上　" + Ui.C(AreaDisplay(areaName)) +
-                             "\n<size=16>" + SideContent.SeasonText + "</size>" +
+                             "\n<size=16>" + SideContent.SeasonText + (Calendar.TodayLine() != "" ? "　" + Calendar.TodayLine() : "") + "</size>" +
                              "\n體力 " + Ui.Y(GameState.Energy + "") + "/" + GameState.MaxEnergy +
                              "　水壺 " + Ui.C(GameState.Water + "") + "/" + GameState.MaxWater + "　資金 " + Ui.Y("$" + GameState.Money) +
                              (DailyEvents.Today != null ? "\n今日事件：" + Ui.Y(DailyEvents.Today.Name) : "") +
