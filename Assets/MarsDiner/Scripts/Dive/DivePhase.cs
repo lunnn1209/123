@@ -1687,6 +1687,8 @@ namespace MarsDiner
                     else { Give(dropId, cr.Pos); if (di == 0) Give(dropId, cr.Pos); } // 主要食材活捉也是兩份
                 }
                 if (Bestiary.Record(sp, true) && firstNet == null) firstNet = sp;
+                var adopt = Ranch.TryAdopt(sp); // v0.48：可以養的帶回牧場
+                if (adopt != null) { Float(cr.Pos + Vector2.up * 1.4f, "→ 牧場", Ui.Cyan); ShowMsg(adopt, 2.5f); }
                 lastNet = sp;
                 caught++;
             }

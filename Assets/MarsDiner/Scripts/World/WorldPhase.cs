@@ -118,6 +118,8 @@ namespace MarsDiner
             if (GameState.Flag("ancient_field") > 0) AddAncientField();
             AddIceFishingSpot();
             farmAreas = map.GetComponentsInChildren<FarmArea>(true);
+            if (Ranch.Built) AddRanch();
+            farmAreas = map.GetComponentsInChildren<FarmArea>(true);
             interactables = map.GetComponentsInChildren<Interactable>(true);
             zones = map.GetComponentsInChildren<AreaZone>(true);
             rooms = map.GetComponentsInChildren<InteriorRoom>(true);
@@ -423,7 +425,7 @@ namespace MarsDiner
                 if (!shopPanel.activeSelf && Keys.InvPressed) { overlays.Toggle("inv"); return; }
             }
             // v0.44 行事曆（C）、送禮（靠近居民按 Q）
-            if (!shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !CalendarPanel.IsOpen && !GiftPanel.IsOpen)
+            if (!shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !CalendarPanel.IsOpen && !GiftPanel.IsOpen && !RanchPanel.IsOpen)
             {
                 if (Keys.CalendarPressed) { CalendarPanel.Open(transform, true); moveInput = Vector2.zero; return; }
                 if (Keys.SkillsPressed && !SkillsPanel.IsOpen) { SkillsPanel.Open(transform, true); moveInput = Vector2.zero; return; }
@@ -442,7 +444,7 @@ namespace MarsDiner
                     return;
                 }
             }
-            if (GiftPanel.IsOpen || CalendarPanel.IsOpen || SkillsPanel.IsOpen || FishingGame.IsOpen) { moveInput = Vector2.zero; UpdateUi(); return; }
+            if (GiftPanel.IsOpen || CalendarPanel.IsOpen || SkillsPanel.IsOpen || FishingGame.IsOpen || RanchPanel.IsOpen) { moveInput = Vector2.zero; UpdateUi(); return; }
             // v0.41 火星生物圖鑑（G）
             if (Keys.BookPressed && !shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !BestiaryPanel.IsOpen)
             {
@@ -583,6 +585,37 @@ namespace MarsDiner
             var spot = go.AddComponent<FishingSpot>();
             spot.place = "ice";
             spot.range = 1.8f;
+        }
+
+        /// <summary>v0.48：火星牧場——在西邊荒地找一塊 6×4 的空地圍起來（避開古田）。</summary>
+        void AddRanch()
+        {
+            const int W = 6, H = 4;
+            for (int y = 58; y >= 30; y--)
+                for (int x = 22; x >= 4; x--)
+                {
+                    bool ok = true;
+                    for (int dy = -1; dy <= H + 1 && ok; dy++)
+                        for (int dx = -1; dx <= W + 1 && ok; dx++)
+                        {
+                            var c = new Vector2Int(x + dx, y + dy);
+                            if (map.IsWall(c)) { ok = false; break; }
+                            if (farmAreas != null) foreach (var a in farmAreas) if (a != null && a.Contains(c)) { ok = false; break; }
+                            if (!ok) break;
+                            foreach (var col in Physics2D.OverlapBoxAll(map.CellCenter(c), new Vector2(0.9f, 0.9f), 0f))
+                                if (col != null && !col.isTrigger && col.attachedRigidbody == null) { ok = false; break; }
+                        }
+                    if (!ok) continue;
+                    var go = new GameObject("RanchPen");
+                    go.transform.SetParent(map.transform, false);
+                    go.transform.position = map.CellCenter(new Vector2Int(x, y)) - new Vector3(0.5f, 0.5f, 0);
+                    var pen = go.AddComponent<RanchPen>();
+                    pen.size = new Vector2Int(W, H);
+                    pen.interactOffset = new Vector2(W / 2f, -0.3f);
+                    pen.range = 1.8f;
+                    return;
+                }
+            Debug.LogWarning("[MarsDiner] 找不到放牧場的空地");
         }
 
         /// <summary>v0.46：甩竿釣魚，釣到放進冷藏庫。</summary>
@@ -890,6 +923,15 @@ namespace MarsDiner
             if (fade == null) return;
             fade.color = new Color(0.02f, 0.02f, 0.04f, Mathf.Clamp01(a));
             fade.gameObject.SetActive(a > 0.001f);
+        }
+
+        /// <summary>測試用：把玩家瞬移到某個互動物件旁邊。</summary>
+        public void DebugWarpTo<T>() where T : Interactable
+        {
+            var it = map != null ? map.GetComponentInChildren<T>() : null;
+            if (it == null) { ShowMsg("找不到 " + typeof(T).Name, 2f); return; }
+            player.transform.position = (Vector3)(it.Point + Vector2.down * 0.6f);
+            UpdateRoom();
         }
 
         /// <summary>依玩家位置判斷在哪個室內，切換鏡頭範圍與地區名稱。</summary>
@@ -1204,6 +1246,13 @@ namespace MarsDiner
             supply = null;
             // 剛蓋好的建築馬上出現在建地上
             if (map != null) foreach (var b in map.GetComponentsInChildren<BuildingSlot>()) b.Refresh();
+            // v0.48：剛蓋好的牧場馬上出現
+            if (map != null && Ranch.Built && map.GetComponentInChildren<RanchPen>(true) == null)
+            {
+                AddRanch();
+                interactables = map.GetComponentsInChildren<Interactable>(true);
+                ShowMsg("火星牧場蓋好了！在西邊荒地。到地底用電擊網活捉甲殼蟲、紅沙鼠、霜跳兔、螢光蛾，就會帶回牧場。", 5f);
+            }
             // v0.36：剛蓋好的房子馬上從鷹架變成建築，門也能進去
             if (map != null)
             {

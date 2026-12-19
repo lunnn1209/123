@@ -125,9 +125,13 @@ namespace MarsDiner
             new ItemDef { Id = "icefin", Name = "冰鰭魚", Color = Hex("#9fe6ff") },
             new ItemDef { Id = "shrimp", Name = "霜蝦", Color = Hex("#ffa0b0") },
             new ItemDef { Id = "cod", Name = "晶鱈", Color = Hex("#c8d8ff") },
+            // v0.48 火星牧場的產品（同樣只能加在最後面）
+            new ItemDef { Id = "marsegg", Name = "甲殼蟲蛋", Color = Hex("#f4e2b8") },
+            new ItemDef { Id = "marsmilk", Name = "沙鼠奶", Color = Hex("#fff6e8") },
+            new ItemDef { Id = "glowsilk", Name = "螢光絲", Color = Hex("#b8ffd0") },
         };
 
-        public static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "potato", "wheat", "tomato", "strawberry", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel", "redcarp", "trout", "koi", "icefin", "shrimp", "cod" };
+        public static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "potato", "wheat", "tomato", "strawberry", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel", "redcarp", "trout", "koi", "icefin", "shrimp", "cod", "marsegg", "marsmilk", "glowsilk" };
         public static readonly string[] MineralIds = { "iron", "copper", "titanium", "gold", "rare" };
 
         static Dictionary<string, int> Need(params object[] kv) { return N(kv); }
@@ -197,6 +201,15 @@ namespace MarsDiner
                 Unlock = () => Got("shrimp"), Hint = "在荒地冰池釣到霜蝦" },
             new RecipeDef { Id = "codpot", Name = "晶鱈雪花鍋", Icon = "dish_codpot", Needs = Need("cod", 1, "potato", 1, "fungus", 1), Price = 230, Color = Hex("#c8d8ff"),
                 Unlock = () => Got("cod"), Hint = "在荒地冰池釣到晶鱈（很稀有）" },
+            // ---- v0.48 牧場料理
+            new RecipeDef { Id = "omelet", Name = "火星番茄歐姆蛋", Icon = "dish_omelet", Needs = Need("marsegg", 1, "tomato", 1), Price = 90, Color = Hex("#ffd27a"),
+                Unlock = () => Got("marsegg"), Hint = "在火星牧場養火星甲殼蟲，收到甲殼蟲蛋" },
+            new RecipeDef { Id = "milkpudding", Name = "沙鼠奶布丁", Icon = "dish_milkpudding", Needs = Need("marsmilk", 1, "strawberry", 1), Price = 85, Color = Hex("#fff0d8"),
+                Unlock = () => Got("marsmilk"), Hint = "在火星牧場養紅沙鼠或霜跳兔，收到沙鼠奶" },
+            new RecipeDef { Id = "eggmilkcake", Name = "牧場蛋奶鬆餅", Icon = "dish_eggmilkcake", Needs = Need("marsegg", 1, "marsmilk", 1, "wheat", 1), Price = 170, Color = Hex("#ffe0a0"),
+                Unlock = () => Got("marsegg") && Got("marsmilk"), Hint = "牧場同時收到甲殼蟲蛋和沙鼠奶" },
+            new RecipeDef { Id = "glowcandy", Name = "螢光絲棉花糖", Icon = "dish_glowcandy", Needs = Need("glowsilk", 1, "jam", 1), Price = 140, Color = Hex("#b8ffd0"),
+                Unlock = () => Got("glowsilk"), Hint = "在火星牧場養螢光蛾，收到螢光絲" },
         };
 
         /// <summary>每晚菜單能放幾道（馬鈴薯泥不算）：3，蓋餐館擴建 +1，星際通訊塔 +1。</summary>
@@ -392,6 +405,8 @@ namespace MarsDiner
                 Needs = new Dictionary<string, int> { { "copper", 4 }, { "titanium", 3 } } },
             new BuildingDef { Id = "hydro", Name = "水耕溫室", Desc = "每天早上產出隨機作物 ×2", Cost = 260, House = "House_greenhouse_a", Chapter = 3,
                 Needs = new Dictionary<string, int> { { "iron", 5 }, { "copper", 4 }, { "titanium", 2 } } },
+            new BuildingDef { Id = "ranch", Name = "火星牧場", Desc = "地底活捉的生物可以養在這裡，每天產出蛋、奶、絲", Cost = 280, Chapter = 3,
+                Needs = new Dictionary<string, int> { { "iron", 6 }, { "copper", 4 }, { "titanium", 2 } } },
             new BuildingDef { Id = "school", Name = "生態學校", Desc = "給殖民地孩子上課的圓頂", Cost = 420, House = "House_greenhouse_b", Chapter = 5,
                 Needs = new Dictionary<string, int> { { "titanium", 4 }, { "gold", 3 } } },
             // ---- 建地格子上的小建築（原本就有）
