@@ -194,6 +194,12 @@ namespace MarsDiner.EditorTools
             if (w != null) w.DebugWarpTo<MarsDiner.RanchPen>();
         }
 
+        [MenuItem("Mars Diner/Debug/Unlock All Elevator Stops", false, 117)]
+        static void DebugElevator()
+        {
+            for (int i = 0; i < MarsDiner.Elevator.Count; i++) MarsDiner.GameState.Flags["el_" + i] = 1;
+        }
+
         [MenuItem("Mars Diner/Debug/Add 300 XP To All Skills", false, 114)]
         static void DebugSkills()
         {
@@ -240,6 +246,7 @@ namespace MarsDiner.EditorTools
         [MenuItem("Mars Diner/Debug/Add 300 XP To All Skills", true)]
         [MenuItem("Mars Diner/Debug/Fill Ranch (Replay Morning)", true)]
         [MenuItem("Mars Diner/Debug/Warp To Ranch", true)]
+        [MenuItem("Mars Diner/Debug/Unlock All Elevator Stops", true)]
         [MenuItem("Mars Diner/Debug/Jump To Next Festival (Replay Morning)", true)]
         [MenuItem("Mars Diner/Debug/Unlock Ancient Field (Replay Morning)", true)]
         [MenuItem("Mars Diner/Debug/Skip 7 Days", true)]

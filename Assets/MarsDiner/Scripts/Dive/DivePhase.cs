@@ -16,7 +16,7 @@ namespace MarsDiner
     // 靜態資料都是唯讀或在標題畫面手動重設，不需要 Unity 6.5+ 的自動清除
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 #endif
-    public class DivePhase : MonoBehaviour
+    public partial class DivePhase : MonoBehaviour
     {
         public const int COLS = 120; // v0.33 加寬（原本 64）
         public const int ROWS = 90;
@@ -277,6 +277,7 @@ namespace MarsDiner
             world.SetParent(transform, false);
 
             Generate();
+            CarveStations(); // v0.48+：地底中繼站
             PlaceDecor();
             BuildChunks();
             BuildBackdrop();
@@ -905,7 +906,7 @@ namespace MarsDiner
                 FollowCamera(new Vector3(9f, -SURF + 2.2f, 0), true);
                 return;
             }
-            if (ended || GameManager.Blocked || DiscoveryCard.Open || BestiaryPanel.IsOpen) return;
+            if (ended || GameManager.Blocked || DiscoveryCard.Open || BestiaryPanel.IsOpen || ElevatorPanel.IsOpen) return;
             if (Keys.BookPressed) { BestiaryPanel.OpenStandalone(transform); return; }
             float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
             time += dt;
@@ -965,6 +966,7 @@ namespace MarsDiner
             UpdateTorchInput();
             UpdateNetInput();
             UpdatePhotoInput();
+            UpdateStations();
             if (!torchTip && depthCells >= 4 && torches.Count == 0)
             {
                 torchTip = true;
@@ -1882,7 +1884,10 @@ namespace MarsDiner
             if (low && msgT <= 0 && !InAirlock()) { ShowMsg("氧氣不足！快回氣閘！", 1.5f); Sfx.Play("alarm", 0.6f, 1f, 3f); }
 
             if (InAirlock())
-                hintLabel.text = leftBase ? Ui.Key("E") + " 返回基地，結束今天的探勘" : "往右走出氣閘，開始探勘 →　" + Ui.Key("A/D") + " 移動";
+                hintLabel.text = (leftBase ? Ui.Key("E") + " 返回基地，結束今天的探勘" : "往右走出氣閘，開始探勘 →　" + Ui.Key("A/D") + " 移動") +
+                                 (Elevator.Unlocked > 0 ? "｜" + Ui.Key("T") + " 地底電梯" : "");
+            else if (StationAt() >= 0)
+                hintLabel.text = Ui.Key("T") + " 搭電梯（回氣閘或其他中繼站）";
             else if (jetting)
                 hintLabel.text = "噴射背包啟動中（耗氧 ×4）";
             else
