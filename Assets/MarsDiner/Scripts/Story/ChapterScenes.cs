@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace MarsDiner
 {
     /// <summary>
-    /// 章節開頭／結尾的大頭像過場（v0.43，照《火星餐館 過場與好感劇情大綱》）。
+    /// 章節開頭／結尾的大頭像過場（v0.43，照《火星餐館 過場與信任劇情大綱》）。
     /// 開頭：進入這章第一個任務前播（在章節卡片後面）。結尾：回報這章最後一個任務後播（結尾卡片「第 N 章　完」放在最後）。
     /// 播過的記在 Flags（cs_c&lt;N&gt;_start／cs_c&lt;N&gt;_end），讀檔不重播；暫停選單的「回顧過場」可以重看。
     /// 第 6～10 章的任務還沒做：台詞先放在這裡，等「40 小時實作階段 7」接上。
@@ -116,7 +116,7 @@ namespace MarsDiner
             { 2, new[]
                 {
                     N("那天晚上，殖民地辦了第一場慶功宴。餐館裡擠滿了人。"),
-                    L("kettle", "嗶！Marsgram 第一則貼文破一百個追蹤了！大家都在看火星的晚餐！"),
+                    L("kettle", "嗶！地球美食頻道說，第一場轉播破一百人在看了！大家都在看火星的晚餐！"),
                     L("lia", "主廚。殖民地的事交給我，你專心當主廚就好。"),
                     L("lia", "……謝謝你。在我來之前，你一個人把這裡撐起來了。"),
                     N("深夜，所有人都睡了。只有布洛克蹲在氣閘口，把耳朵貼在岩壁上。"),
@@ -232,7 +232,7 @@ namespace MarsDiner
             N("結局Ｃ　回到地表的人"),
         };
 
-        /// <summary>尾聲：一年後的餐館。好感 8 顆心以上的居民各有一句近況。</summary>
+        /// <summary>尾聲：一年後的餐館。信任 8 顆心以上的居民各有一句近況。</summary>
         public static readonly Dictionary<string, string> EpilogueLines = new Dictionary<string, string>
         {
             { "chef", "鍋巴在隔壁開了第二間餐館。每週一次，他還是會來找你比賽。" },

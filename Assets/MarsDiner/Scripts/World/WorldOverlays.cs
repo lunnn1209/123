@@ -245,7 +245,7 @@ namespace MarsDiner
 
         struct InvItem { public string Id, Name, Icon, Cat; public int Count; public Color Color; }
 
-        static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel", "redcarp", "trout", "koi", "icefin", "shrimp", "cod", "marsegg", "marsmilk", "glowsilk" };
+        static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel", "redcarp", "trout", "koi", "icefin", "shrimp", "cod", "marsegg", "marsmilk", "glowsilk", "scraps" };
         static readonly string[] CropIds = { "potato", "wheat", "tomato", "strawberry" };
         static readonly string[] OreIds = { "iron", "copper", "titanium", "gold", "rare" };
 
@@ -297,6 +297,7 @@ namespace MarsDiner
             { "cod", "晶鱈：冰池深處很稀有的透明鱈魚。做晶鱈雪花鍋。" },
             { "marsegg", "甲殼蟲蛋：牧場的火星甲殼蟲每天生的蛋。做歐姆蛋、蛋奶鬆餅。" },
             { "marsmilk", "沙鼠奶：牧場的紅沙鼠、霜跳兔擠的奶。做奶布丁、蛋奶鬆餅。" },
+            { "scraps", "廚餘：晚上營業剩下的邊角料。拿去地底生態艙餵生物，牠們最愛吃。" },
             { "glowsilk", "螢光絲：牧場的螢光蛾吐的絲，會微微發光。做螢光絲棉花糖。" },
             { "net", "電擊網：地底按 Q 朝滑鼠方向丟，活捉甲殼蟲＝2 塊極品甲殼肉。補給站有賣。" },
         };

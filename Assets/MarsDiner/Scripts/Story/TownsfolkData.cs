@@ -23,10 +23,10 @@ namespace MarsDiner
         // ---- 台詞
         public string Intro;                // 第一次說話
         public string[] Barks;              // 玩家經過時頭上冒出的話
-        public string[][] Talk;             // 按 E 對話：依好感分 3 段（0~2、3~6、7 以上）
+        public string[][] Talk;             // 按 E 對話：依信任分 3 段（0~2、3~6、7 以上）
         public Dictionary<string, string> EventTalk = new Dictionary<string, string>();  // 隨機事件當天說的話
         public Dictionary<string, string> EventBarks = new Dictionary<string, string>();
-        // ---- 好感 5 顆星時送的禮物
+        // ---- 信任 5 顆星時送的禮物
         public string GiftLine;
         public Dictionary<string, int> Gift;
     }
@@ -151,7 +151,7 @@ namespace MarsDiner
                     "power_outage", "嗶……電量……百分之……十二……我要省電……",
                     "supply_ship", "補給船！我幫忙搬了兩百箱！嗶！"),
                 EventBarks = E("food_festival", "訂單爆量！嗶嗶嗶！", "power_outage", "省電模式……嗶……"),
-                GiftLine = "嗶！好感度達標！特別配送：神秘禮物！",
+                GiftLine = "嗶！信任度達標！特別配送：神秘禮物！",
                 Gift = R("iron", 3, "copper", 2),
             },
             new TownsfolkDef
@@ -279,7 +279,7 @@ namespace MarsDiner
                 StoryData.Speakers["town_" + d.Id] = new[] { d.Title + "・" + d.Name, "World/Portraits/town_" + d.Id };
         }
 
-        // ---- 好感（存在 GameState.Flags，會跟著存檔）
+        // ---- 信任（存在 GameState.Flags，會跟著存檔）
         public static int Hearts(string id) { return GameState.Flag("town_fr_" + id); }
         public static void AddHearts(string id, int n) { GameState.Flags["town_fr_" + id] = UnityEngine.Mathf.Clamp(Hearts(id) + n, 0, MaxHearts); }
         public static int Tier(string id) { int h = Hearts(id); return h >= 7 ? 2 : (h >= 3 ? 1 : 0); }
@@ -300,7 +300,7 @@ namespace MarsDiner
         }
 
         /// <summary>
-        /// 2 顆心和 8 顆心的事件（照《火星餐館 過場與好感劇情大綱》）。5 顆心的在 SideContent。
+        /// 2 顆心和 8 顆心的事件（照《火星餐館 過場與信任劇情大綱》）。5 顆心的在 SideContent。
         /// Gate＝最早能觸發的章節；Keepsake＝送進開墾紀錄牆的紀念品。
         /// 台詞開頭「N:」是旁白、「@說話者:」是別人說的，其他都是這位居民說的。
         /// </summary>

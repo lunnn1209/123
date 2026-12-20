@@ -157,7 +157,7 @@ namespace MarsDiner
             };
         }
 
-        /// <summary>每天早上先到農場（星露谷式種田），再出發探勘。一天開始時自動存檔。</summary>
+        /// <summary>每天早上先到農場（種田），再出發探勘。一天開始時自動存檔。</summary>
         void StartFarm()
         {
             Kitchen.EnsureInit();
@@ -165,6 +165,8 @@ namespace MarsDiner
             // v0.37 介紹：先記下來再存檔，玩家同一天離開遊戲也不會再播一次
             Goals.Morning(); // v0.38：週評鑑結算＋今天的 3 個目標
             Calendar.Morning(); // v0.44：節慶禮物
+            Skills.Migrate();   // v0.58：舊存檔的專精換成徽章
+            Elevator.Migrate(); // v0.61：舊存檔的固定中繼站換成信標
             var wx = Weather.Today; // v0.51：先抽好今天的天氣（可能順便颳起沙塵暴事件）
             if (GameState.Flag("growth_v40") == 0) { GameState.Flags["growth_v40"] = 1; GameState.Flags["stage_seen"] = Goals.Stage; } // 舊存檔不補播升階演出
             if (GameState.Flag("tip_v38") == 0 && GameState.Flag("opening") > 0) { GameState.Flags["tip_v38"] = 1; Goals.PendingTip = true; }
@@ -203,9 +205,19 @@ namespace MarsDiner
             Story.AddStat("ore", bag.Where(kv => GameState.IsMineral(kv.Key)).Sum(kv => kv.Value));
             Story.Tick();
             var lines = new List<string>();
-            if (blackout) lines.Add(GameState.Day <= GameState.GraceDays
-                ? "<color=#ffd24a>氧氣耗盡！救援無人機把你拖回基地。新手保護期（前 " + GameState.GraceDays + " 天）東西不會掉；之後會掉一半，記得提早回氣閘。</color>"
-                : "<color=#ff6a5a>【警告】氧氣耗盡！救援無人機把你拖回基地，背包裡的東西掉了一半。</color>");
+            // v0.61：氧氣耗盡 → 救援費（看深度）＋隔天早上體力 -30，背包的東西保留
+            if (blackout)
+            {
+                if (GameState.Grace)
+                    lines.Add("<color=#ffd24a>氧氣耗盡！救援無人機把你拖回基地。新手保護期（前 " + GameState.GraceDays + " 天）免費救援；之後要付救援費，隔天也會比較累，記得提早回氣閘。</color>");
+                else
+                {
+                    int fee = Mathf.Min(GameState.Money, 40 + depth * 2);
+                    GameState.Money -= fee;
+                    GameState.Flags["rescued_day"] = GameState.Day;
+                    lines.Add("<color=#ff6a5a>【警告】氧氣耗盡！救援無人機把你拖回基地。救援費 $" + fee + "，明天早上體力 -30。背包的東西都保留。</color>");
+                }
+            }
             lines.Add("最深到達：地下 " + Ui.Y(depth + "") + " 公尺");
             var food = new Dictionary<string, int>();
             var minerals = new Dictionary<string, int>();
@@ -284,7 +296,7 @@ namespace MarsDiner
             Story.AddStat("income", income);
             Goals.AddXp(served / 3);
             Skills.AddXp("manage", income / 25); // v0.45 經營經驗
-            if (Skills.NightRepBonus > 0) GameState.Reputation += Skills.NightRepBonus; // 經營專精「名店」
+            if (Skills.NightRepBonus > 0) GameState.Reputation += Skills.NightRepBonus; // 經營徽章「名店」
             Story.Tick();
             var lines = new List<string>();
             lines.Add("服務客人：" + Ui.Y(served + "") + " 位　　等太久生氣離開：" + lost + " 位");
@@ -316,6 +328,7 @@ namespace MarsDiner
             GameState.Day += 1;
             GameState.AdvanceFarmDay(); // 過夜：有澆水的作物長大
             GameState.Energy += Furniture.EnergyBonus; // v0.52：家具舒適度，早上多一點體力
+            if (GameState.Flag("rescued_day") == GameState.Day - 1) GameState.Energy = Mathf.Max(20, GameState.Energy - 30); // v0.61 昨天被救援
             GameState.MorningGather();  // 採集員帶回食材
             Automation.Morning();       // v0.50：無人機、收成機器人
             DailyEvents.Roll();         // 抽今天的隨機事件

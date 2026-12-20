@@ -30,7 +30,7 @@ namespace MarsDiner
     /// 章節過場＋居民心事件（v0.43，吸引力改造第 5 項）。
     /// 章節開頭：黑邊電影框、章名、一句引子、這章登場人物的大頭像一個個滑上來。
     /// 章節結尾：「第 N 章　完」、這章的回顧、下一章預告。
-    /// 心事件：居民好感 2／5／8 顆心各一段劇情，開頭有粉紅色的心事件卡片。
+    /// 心事件：居民信任 2／5／8 顆心各一段劇情，開頭有粉紅色的心事件卡片。
     /// </summary>
     public static class Cinematic
     {
@@ -118,7 +118,7 @@ namespace MarsDiner
                 Card = new CardSpec
                 {
                     Kind = CardKind.Heart, Hearts = hearts,
-                    Kicker = "心事件　" + hearts + " 顆心",
+                    Kicker = "信任事件　信任 " + hearts,
                     Title = "〈" + title + "〉",
                     Sub = def.Title + "・" + def.Name,
                     Speakers = new[] { "town_" + def.Id },
@@ -278,7 +278,7 @@ namespace MarsDiner
             var sub = Label(spec.Sub, 22, Color.white, new Vector2(170, 10), new Vector2(560, 34));
             yield return FadeIn(sub, 0.3f, 0.85f);
 
-            // 心形：這次的好感數一顆顆亮起
+            // 心形：這次的信任數一顆顆亮起
             var hearts = new List<Image>();
             const int max = TownsfolkData.MaxHearts;
             float w = 34, g2 = 8, hx0 = 170 - (max - 1) * (w + g2) / 2f;

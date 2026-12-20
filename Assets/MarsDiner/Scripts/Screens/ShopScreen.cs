@@ -181,6 +181,24 @@ namespace MarsDiner
                 }
             }
 
+            // 中繼信標（v0.61）：在地底架設，之後可以直接傳送過去
+            if (depot)
+            {
+                var row = Ui.Row(left.transform, 8);
+                var l = Ui.Label(row.transform, "中繼信標　" + Ui.Y("$" + Elevator.Price) + "＋鐵礦 3、銅礦 2　持有 " + Ui.Y(Elevator.Items + "") + "　已架 " + Elevator.Count + "/" + Elevator.Max +
+                                 "\n<size=12>地底按 T 架在腳下（10 公尺以下），之後在氣閘按 T 就能直接傳送過去</size>", 18);
+                Ui.Size(l, -1, -1, 1);
+                var b = Ui.Button(row.transform, "買 1", () =>
+                {
+                    if (!Elevator.CanBuy) return;
+                    Elevator.Buy();
+                    Build();
+                    Toast("買了中繼信標 ×1");
+                }, 16);
+                Ui.SetInteractable(b, Elevator.CanBuy && Elevator.Items + Elevator.Count < Elevator.Max);
+                Ui.Size(b, 70, 36);
+            }
+
             // 電擊網（消耗品，v0.37）
             if (depot)
             {
@@ -276,7 +294,7 @@ namespace MarsDiner
                 if (GameState.GoalReached)
                     Ui.Label(right.transform, "所有建築完成，赤岩殖民地蓋好了！", 18, GameState.Hex("#8cff7a"));
                 else
-                    Ui.Label(right.transform, "<size=12>蓋好的建築會出現在殖民地的鷹架建地上（火星牧場在西邊荒地；機器人和無人機每天早上自動工作）。" + (later > 0 ? "還有 " + later + " 棟會在之後的章節解鎖。" : "") + "</size>", 18, Dim);
+                    Ui.Label(right.transform, "<size=12>蓋好的建築會出現在殖民地的鷹架建地上（地底生態艙在西邊荒地；機器人和無人機每天早上自動工作）。" + (later > 0 ? "還有 " + later + " 棟會在之後的章節解鎖。" : "") + "</size>", 18, Dim);
             }
 
             // ---------------------------------------------------------- 出發

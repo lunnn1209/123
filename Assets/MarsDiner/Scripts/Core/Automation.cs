@@ -6,7 +6,7 @@ namespace MarsDiner
 {
     /// <summary>
     /// 自動化後期設備（v0.50，P3）：在補給站「殖民地建設」蓋。
-    /// - 採礦無人機（drone）：每天早上帶回礦物，啟用的中繼站越深，帶回的礦越好。
+    /// - 採礦無人機（drone）：每天早上帶回礦物，架得越深的中繼信標，帶回的礦越好。
     /// - 自動收成機器人（harvestbot）：每天早上收成熟的作物，再幫有種東西的田澆水。
     /// - 自動送餐車（servebot，原本叫送餐機器人，跟居民叮咚撞名所以改名）：晚上出餐台有菜就自動送給客人（跟服務生分開算，可以一起用）。
     /// </summary>
@@ -26,10 +26,11 @@ namespace MarsDiner
             if (Drone)
             {
                 var got = new Dictionary<string, int> { { "iron", 3 }, { "copper", 2 } };
-                if (Elevator.Has(1)) got["titanium"] = 2;
-                if (Elevator.Has(3)) got["gold"] = 1;
-                if (Elevator.Has(4)) got["rare"] = 1;
-                if (Elevator.Has(5)) { got["gold"] = got.ContainsKey("gold") ? got["gold"] + 1 : 1; got["rare"] = got.ContainsKey("rare") ? got["rare"] + 1 : 1; }
+                int deep = Elevator.Deepest; // v0.61：看架得最深的中繼信標
+                if (deep >= 50) got["titanium"] = 2;
+                if (deep >= 100) got["gold"] = 1;
+                if (deep >= 125) got["rare"] = 1;
+                if (deep >= 150) { got["gold"] = got.ContainsKey("gold") ? got["gold"] + 1 : 1; got["rare"] = got.ContainsKey("rare") ? got["rare"] + 1 : 1; }
                 foreach (var kv in got) GameState.Minerals[kv.Key] += kv.Value;
                 lines.Add("採礦無人機帶回：" + GameState.ItemsText(got));
             }

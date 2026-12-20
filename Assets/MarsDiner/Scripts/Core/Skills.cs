@@ -11,9 +11,12 @@ namespace MarsDiner
     }
 
     /// <summary>
-    /// 技能等級＋專精（v0.45，P2）：農耕、探勘、料理、經營四項，各 Lv1～10。
-    /// 每級有小加成；升到 5 級和 10 級時，兩個專精二選一（按 K 打開技能畫面選）。
-    /// 旗標：skx_&lt;id&gt; 經驗、sk_&lt;id&gt;_5／sk_&lt;id&gt;_10 選了哪個專精（1 或 2）。
+    /// 技能等級（v0.45）＋殖民地徽章（v0.58，取代原本 5、10 級二選一的永久專精）：
+    /// 農耕、探勘、料理、經營四項，各 Lv1～10，每級有小加成。
+    /// 每項技能有 4 枚徽章，在 Lv.4、6、8、10 解鎖；徽章裝在「徽章欄」才有效果，隨時可以換。
+    /// 徽章欄一開始 1 格，四項技能等級加起來到 12、20、28 各多 1 格（最多 4 格）。
+    /// 旗標：skx_&lt;id&gt; 經驗、bdg_&lt;id&gt;_&lt;n&gt;＝1 裝著第 n 枚徽章、bdg_seen 看過的徽章數。
+    /// 舊存檔選過的專精（sk_&lt;id&gt;_5／10）第一次讀檔時自動換成徽章裝上。
     /// </summary>
     public static class Skills
     {
@@ -45,19 +48,48 @@ namespace MarsDiner
             while (lv < MaxLevel && xp >= XpAt[lv + 1]) lv++;
             return lv;
         }
-        public static int Spec(string id, int tier) { return GameState.Flag("sk_" + id + "_" + tier); }
-        public static bool Has(string id, int tier, int choice) { return Spec(id, tier) == choice; }
+        // ---- 徽章：每項技能 4 枚＝原本的 Lv5 二選一（第 1、2 枚）＋ Lv10 二選一（第 3、4 枚）
+        public static readonly int[] BadgeLevel = { 4, 6, 8, 10 };
+        public static string BadgeName(SkillDef s, int n) { return n < 2 ? s.Spec5Names[n] : s.Spec10Names[n - 2]; }
+        public static string BadgeDesc(SkillDef s, int n) { return n < 2 ? s.Spec5Desc[n] : s.Spec10Desc[n - 2]; }
+        public static bool Unlocked(string id, int n) { return Level(id) >= BadgeLevel[n]; }
+        public static bool Equipped(string id, int n) { return GameState.Flag("bdg_" + id + "_" + n) > 0; }
+        public static int TotalLevel { get { int t = 0; foreach (var s in All) t += Level(s.Id); return t; } }
+        public static int Slots { get { int t = TotalLevel; return 1 + (t >= 12 ? 1 : 0) + (t >= 20 ? 1 : 0) + (t >= 28 ? 1 : 0); } }
+        public static int UsedSlots { get { int u = 0; foreach (var s in All) for (int n = 0; n < 4; n++) if (Equipped(s.Id, n)) u++; return u; } }
+        public static int UnlockedCount { get { int u = 0; foreach (var s in All) for (int n = 0; n < 4; n++) if (Unlocked(s.Id, n)) u++; return u; } }
 
-        /// <summary>還沒選的專精（沒有就回傳 null）。</summary>
+        public static bool Toggle(string id, int n)
+        {
+            if (!Unlocked(id, n)) return false;
+            if (Equipped(id, n)) { GameState.Flags.Remove("bdg_" + id + "_" + n); return true; }
+            if (UsedSlots >= Slots) return false;
+            GameState.Flags["bdg_" + id + "_" + n] = 1;
+            return true;
+        }
+
+        /// <summary>舊存檔：選過的專精換成徽章裝上（裝得下的話）。</summary>
+        public static void Migrate()
+        {
+            if (GameState.Flag("bdg_migrated") > 0) return;
+            GameState.Flags["bdg_migrated"] = 1;
+            foreach (var s in All)
+                foreach (var tier in new[] { 5, 10 })
+                {
+                    int pick = GameState.Flag("sk_" + s.Id + "_" + tier);
+                    if (pick <= 0) continue;
+                    int n = (tier == 5 ? 0 : 2) + pick - 1;
+                    if (Unlocked(s.Id, n) && UsedSlots < Slots) GameState.Flags["bdg_" + s.Id + "_" + n] = 1;
+                }
+        }
+
+        /// <summary>舊的介面：tier 5／10、choice 1／2 對應到第幾枚徽章，回傳有沒有裝著。</summary>
+        public static bool Has(string id, int tier, int choice) { return Equipped(id, (tier == 5 ? 0 : 2) + choice - 1); }
+
+        /// <summary>有新解鎖、還沒去看的徽章（沒有就回傳 null）。</summary>
         public static string PendingChoice()
         {
-            foreach (var s in All)
-            {
-                int lv = Level(s.Id);
-                if (lv >= 5 && Spec(s.Id, 5) == 0) return s.Id;
-                if (lv >= 10 && Spec(s.Id, 10) == 0) return s.Id;
-            }
-            return null;
+            return UnlockedCount > GameState.Flag("bdg_seen") ? "badge" : null;
         }
 
         public static void AddXp(string id, int n)
@@ -69,7 +101,8 @@ namespace MarsDiner
             if (after > before)
             {
                 var s = Get(id);
-                Goals.JustDone = "技能升級：" + s.Name + " Lv." + after + (after == 5 || after == 10 ? "！按 " + Ui.Key("K") + " 選專精" : "！");
+                int nb = Array.IndexOf(BadgeLevel, after);
+                Goals.JustDone = "技能升級：" + s.Name + " Lv." + after + (nb >= 0 ? "！解鎖徽章「" + BadgeName(s, nb) + "」，按 " + Ui.Key("K") + " 裝備" : "！");
                 Sfx.Play("levelup", 0.8f, 1.1f);
             }
         }
@@ -140,7 +173,10 @@ namespace MarsDiner
             srt.pivot = new Vector2(0.5f, 0.5f);
             srt.anchoredPosition = new Vector2(0, 10);
             srt.sizeDelta = new Vector2(1000, 660);
-            Ui.Header(v.transform, "技能", 30);
+            Ui.Header(v.transform, "技能與殖民地徽章", 30);
+            GameState.Flags["bdg_seen"] = Skills.UnlockedCount;
+            Ui.Label(v.transform, "徽章欄 " + Ui.Y(Skills.UsedSlots + "／" + Skills.Slots) +
+                "　<size=15><color=#8a93a8>技能升到 Lv.4／6／8／10 解鎖徽章，裝上才有效果，隨時可以換搭配。四項技能等級加起來到 12、20、28 各多 1 格徽章欄（現在合計 Lv." + Skills.TotalLevel + "）。</color></size>", 20);
             foreach (var s in Skills.All)
             {
                 var sk = s;
@@ -154,38 +190,25 @@ namespace MarsDiner
                 cv.childForceExpandHeight = false;
                 cv.spacing = 4;
                 Ui.Label(card.transform, Ui.Y(s.Name + " Lv." + lv) + "　<size=16>經驗 " + bar + "　｜　" + s.PerLevel + "　｜　來源：" + s.Gains + "</size>", 20);
-                foreach (var tier in new[] { 5, 10 })
+                var row = Ui.Row(card.transform, 8, true);
+                for (int n = 0; n < 4; n++)
                 {
-                    int t = tier;
-                    var names = tier == 5 ? s.Spec5Names : s.Spec10Names;
-                    var descs = tier == 5 ? s.Spec5Desc : s.Spec10Desc;
-                    int pick = Skills.Spec(s.Id, tier);
-                    if (pick > 0)
+                    int nn = n;
+                    bool un = Skills.Unlocked(s.Id, n), eq = Skills.Equipped(s.Id, n);
+                    string label = un
+                        ? (eq ? "<color=#8cff7a>■ </color>" : "□ ") + Skills.BadgeName(s, n) + "\n<size=12>" + Skills.BadgeDesc(s, n) + "</size>"
+                        : "<color=#6a7488>Lv." + Skills.BadgeLevel[n] + " 解鎖\n<size=12>" + Skills.BadgeName(s, n) + "：" + Skills.BadgeDesc(s, n) + "</size></color>";
+                    var b = Ui.Button(row.transform, label, () =>
                     {
-                        Ui.Label(card.transform, "<size=16>Lv." + tier + " 專精：" + Ui.C(names[pick - 1]) + "（" + descs[pick - 1] + "）</size>", 16);
-                        continue;
-                    }
-                    if (lv < tier)
-                    {
-                        Ui.Label(card.transform, "<size=16><color=#8a93a8>Lv." + tier + " 專精二選一：" + names[0] + "（" + descs[0] + "）或 " + names[1] + "（" + descs[1] + "）</color></size>", 16);
-                        continue;
-                    }
-                    var row = Ui.Row(card.transform, 10);
-                    Ui.Label(row.transform, "<color=#ffd24a>選 Lv." + tier + " 專精：</color>", 18);
-                    for (int c = 1; c <= 2; c++)
-                    {
-                        int ch = c;
-                        var b = Ui.Button(row.transform, names[c - 1] + "：" + descs[c - 1], () =>
-                        {
-                            GameState.Flags["sk_" + sk.Id + "_" + t] = ch;
-                            Sfx.Play("goal");
-                            Build();
-                        }, 16);
-                        Ui.Size(b, 380, 40);
-                    }
+                        if (Skills.Toggle(sk.Id, nn)) Sfx.Play("goal", 0.7f, 1.2f);
+                        else Sfx.Play("angry", 0.4f, 1.2f);
+                        Build();
+                    }, 15);
+                    Ui.Size(b, -1, 58);
+                    if (!un) Ui.SetInteractable(b, false);
                 }
             }
-            Ui.Label(v.transform, "<color=#8a93a8>" + Ui.Key("K") + " / " + Ui.Key("ESC") + " 關閉　專精選了就不能改</color>", 16, null, false, TextAnchor.MiddleCenter);
+            Ui.Label(v.transform, "<color=#8a93a8>" + Ui.Key("K") + " / " + Ui.Key("ESC") + " 關閉　點徽章裝上或卸下（徽章欄滿了要先卸下一個）</color>", 16, null, false, TextAnchor.MiddleCenter);
         }
 
         void Update()

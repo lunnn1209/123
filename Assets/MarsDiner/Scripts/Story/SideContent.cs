@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace MarsDiner
 {
-    /// <summary>居民委託（好感 3 顆心觸發）＋好感事件（6 顆心觸發）。</summary>
+    /// <summary>居民委託（信任 3 顆心觸發）＋信任事件（6 顆心觸發）。</summary>
     public class ResidentQuest
     {
         public string Item;
@@ -12,13 +12,13 @@ namespace MarsDiner
         public string Ask, Remind, Thanks;
         public string Seed;  // 額外送的種子（可為 null）
         public int SeedN;
-        public string[] Event; // 好感事件的對話（說話者都是本人）
-        public string EventReward; // 好感事件的禮物（物品 id，"$" = 資金）
+        public string[] Event; // 信任事件的對話（說話者都是本人）
+        public string EventReward; // 信任事件的禮物（物品 id，"$" = 資金）
         public int EventRewardN;
     }
 
     /// <summary>
-    /// v0.16 支線內容：火星季節、每週補給船訂單、居民委託與好感事件。
+    /// v0.16 支線內容：火星季節、每週補給船訂單、居民委託與信任事件。
     /// 進度全部存在 GameState.Flags，所以存檔格式不用改。
     /// </summary>
 #if UNITY_6000_5_OR_NEWER
@@ -138,7 +138,7 @@ namespace MarsDiner
             return money;
         }
 
-        // ================================================================ 居民委託與好感事件
+        // ================================================================ 居民委託與信任事件
         public const int QuestHearts = 3, EventHearts = 5; // v0.43：心事件改成 2／5／8 顆心，原本 6 顆心那段提前到 5 顆心
 
         static ResidentQuest Q(string item, int n, int money, string ask, string remind, string thanks, string[] ev, string evReward, int evN, string seed = null, int seedN = 0)
@@ -212,14 +212,14 @@ namespace MarsDiner
 
         public static bool QuestActive(string id) { return GameState.Flag("req_" + id) == 1; }
 
-        /// <summary>5 顆心事件可以看了（委託做完、好感夠、還沒看過）。</summary>
+        /// <summary>5 顆心事件可以看了（委託做完、信任夠、還沒看過）。</summary>
         public static bool HeartEventDue(string id)
         {
             return Quests.ContainsKey(id) && GameState.Flag("req_" + id) == 2 && TownsfolkData.Hearts(id) >= EventHearts && GameState.Flag("hev_" + id) == 0;
         }
 
         /// <summary>
-        /// 對話時呼叫：回傳要插入的台詞（沒有就回傳 null）。會處理接委託、交委託、好感事件。
+        /// 對話時呼叫：回傳要插入的台詞（沒有就回傳 null）。會處理接委託、交委託、信任事件。
         /// </summary>
         public static List<Line> Talk(string id, string speaker, out int hearts, List<KeyValuePair<string, int>> rewards)
         {

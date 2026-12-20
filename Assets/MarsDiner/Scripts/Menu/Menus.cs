@@ -119,7 +119,7 @@ namespace MarsDiner
 #endif
     public static class Menus
     {
-        public const string Version = "v0.56";
+        public const string Version = "v0.62";
         /// <summary>子視窗用 ESC 關閉的那一幀，避免同一個 ESC 又把暫停選單關掉。</summary>
         public static int ClosedFrame = -1;
     }
@@ -304,10 +304,10 @@ namespace MarsDiner
             // v0.47：功能按鈕兩個一排；v0.56：其餘按鈕也兩個一排，新邊框比較粗，整個選單才放得進畫面
             var r1 = Ui.Row(v.transform, 8, true);
             Ui.Button(r1.transform, "生物圖鑑 " + Bestiary.KnownCount + "/" + Bestiary.All.Length, () => BestiaryPanel.OpenStandalone(root.transform, false), 22);
-            Ui.Button(r1.transform, "Marsgram " + Marsgram.Followers, () => MarsgramPanel.Open(root.transform), 22);
+            Ui.Button(r1.transform, "地球研究院 " + Marsgram.Followers, () => MarsgramPanel.Open(root.transform), 22);
             var r2 = Ui.Row(v.transform, 8, true);
             Ui.Button(r2.transform, "行事曆", () => CalendarPanel.Open(root.transform, false), 22);
-            Ui.Button(r2.transform, "技能" + (Skills.PendingChoice() != null ? "<color=#ffd24a>（可選專精）</color>" : ""), () => SkillsPanel.Open(root.transform, false), 22);
+            Ui.Button(r2.transform, "技能" + (Skills.PendingChoice() != null ? "<color=#ffd24a>（新徽章）</color>" : ""), () => SkillsPanel.Open(root.transform, false), 22);
             var r3 = Ui.Row(v.transform, 8, true);
             if (ChapterScenes.CanReplay(1, false)) Ui.Button(r3.transform, "回顧過場", OpenReplays, 22);
             Ui.Button(r3.transform, "設定", () => SettingsPanel.Open(root.transform, () => Menus.ClosedFrame = Time.frameCount), 22);

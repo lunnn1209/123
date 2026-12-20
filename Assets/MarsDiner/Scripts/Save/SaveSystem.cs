@@ -37,7 +37,7 @@ namespace MarsDiner
 
     /// <summary>
     /// 3 個存檔欄位，存在 Application.persistentDataPath/save_0~2.json。
-    /// 每天早上到農場時自動存檔（星露谷式：一天開始時存）。
+    /// 每天早上到農場時自動存檔（一天開始時存）。
     /// </summary>
 #if UNITY_6000_5_OR_NEWER
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]

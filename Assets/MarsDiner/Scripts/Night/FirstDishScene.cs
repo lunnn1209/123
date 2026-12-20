@@ -5,8 +5,8 @@ using UnityEngine.UI;
 namespace MarsDiner
 {
     /// <summary>
-    /// 第一道料理過場（v0.42，吸引力改造第 4 項，像潛水員戴夫的新菜特寫）：
-    /// 一道菜第一次端上桌，畫面停住 → 料理彈出特寫 → 客人誇張反應 → 星星一顆顆亮起 → 上 Marsgram 拿獎金。
+    /// 第一道料理過場（v0.42，吸引力改造第 4 項）：
+    /// 一道菜第一次端上桌，畫面停住 → 料理彈出特寫 → 客人誇張反應 → 星星一顆顆亮起 → 地球美食頻道轉播、拿話題獎金。
     /// 開著時晚上的時間停住。用統計 dish_&lt;id&gt; 判斷是不是第一次，所以舊存檔賣過的菜不會再播。
     /// </summary>
     public class FirstDishScene : MonoBehaviour
@@ -63,10 +63,10 @@ namespace MarsDiner
             s.Robot = robot;
             s.Stars = Mathf.Clamp(3 + (ratio > 0.5f ? 1 : 0) + (prime || hot ? 1 : 0) + (Skills.StarChef ? 1 : 0), 3, 5);
             s.Likes = s.Stars * 37 + Random.Range(5, 60) + GameState.Stars * 20;
-            s.Bonus = (s.Stars * 10 + dish.Price / 4) * (Skills.StarChef ? 2 : 1); // v0.45 料理專精「名廚」
+            s.Bonus = (s.Stars * 10 + dish.Price / 4) * (Skills.StarChef ? 2 : 1); // v0.45 料理徽章「名廚」
             GameState.Money += s.Bonus;
             GameState.Reputation += s.Stars >= 5 ? 2 : 1;
-            Marsgram.AddFollowers(s.Likes / 8); // v0.47：貼上 Marsgram 也會漲追蹤
+            Marsgram.AddFollowers(s.Likes / 8); // v0.62：美食頻道轉播也會漲地球支援度
             Goals.AddXp(5);
         }
 
@@ -159,7 +159,7 @@ namespace MarsDiner
             }
             yield return Wait(0.3f);
 
-            var post = Ui.Label(cv.transform, "客人把這道菜貼上 Marsgram！　讚 " + Ui.Y("+" + Likes) + "　追蹤 +" + (Likes / 8) + "　話題獎金 " + Ui.Y("$" + Bonus) + "　聲望 +" + (Stars >= 5 ? 2 : 1),
+            var post = Ui.Label(cv.transform, "地球美食頻道轉播！　觀看 " + Ui.Y("+" + Likes) + "　地球支援度 +" + (Likes / 8) + "　話題獎金 " + Ui.Y("$" + Bonus) + "　聲望 +" + (Stars >= 5 ? 2 : 1),
                                 22, null, false, TextAnchor.MiddleCenter);
             Ui.Place(post.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -240), new Vector2(1100, 40));
             Sfx.Play("goal");

@@ -194,10 +194,10 @@ namespace MarsDiner.EditorTools
             if (w != null) w.DebugWarpTo<MarsDiner.RanchPen>();
         }
 
-        [MenuItem("Mars Diner/Debug/Unlock All Elevator Stops", false, 117)]
+        [MenuItem("Mars Diner/Debug/Give 4 Relay Beacons", false, 117)]
         static void DebugElevator()
         {
-            for (int i = 0; i < MarsDiner.Elevator.Count; i++) MarsDiner.GameState.Flags["el_" + i] = 1;
+            MarsDiner.Elevator.Items += 4; // v0.61：改成給 4 個中繼信標
         }
 
         [MenuItem("Mars Diner/Debug/Build Automation (Replay Morning)", false, 118)]
@@ -216,6 +216,20 @@ namespace MarsDiner.EditorTools
             MarsDiner.GameState.Flags["wx_day"] = MarsDiner.GameState.Day;
             MarsDiner.DailyEvents.Force(w == MarsDiner.Weather.Dust ? 0 : -1);
             MarsDiner.GameManager.I.DebugRestartMorning();
+        }
+
+        [MenuItem("Mars Diner/Debug/Test Fishing", false, 120)]
+        static void DebugFishing()
+        {
+            var w = Object.FindAnyObjectByType<MarsDiner.WorldPhase>();
+            if (w != null) MarsDiner.FishingGame.Open(w.transform, MarsDiner.Fishing.Fish[0], f => Debug.Log("[MarsDiner] 釣魚結果：" + (f == null ? "跑掉" : f.Name)));
+        }
+
+        [MenuItem("Mars Diner/Debug/Test Hometown Dish (Chef)", false, 121)]
+        static void DebugHomeDish()
+        {
+            var w = Object.FindAnyObjectByType<MarsDiner.WorldPhase>();
+            if (w != null) MarsDiner.GiftPanel.Open(w.transform, "chef", lines => MarsDiner.DialogueBox.Play(lines, null));
         }
 
         [MenuItem("Mars Diner/Debug/Add 300 XP To All Skills", false, 114)]
@@ -264,9 +278,11 @@ namespace MarsDiner.EditorTools
         [MenuItem("Mars Diner/Debug/Add 300 XP To All Skills", true)]
         [MenuItem("Mars Diner/Debug/Fill Ranch (Replay Morning)", true)]
         [MenuItem("Mars Diner/Debug/Warp To Ranch", true)]
-        [MenuItem("Mars Diner/Debug/Unlock All Elevator Stops", true)]
+        [MenuItem("Mars Diner/Debug/Give 4 Relay Beacons", true)]
         [MenuItem("Mars Diner/Debug/Build Automation (Replay Morning)", true)]
         [MenuItem("Mars Diner/Debug/Next Weather (Replay Morning)", true)]
+        [MenuItem("Mars Diner/Debug/Test Fishing", true)]
+        [MenuItem("Mars Diner/Debug/Test Hometown Dish (Chef)", true)]
         [MenuItem("Mars Diner/Debug/Jump To Next Festival (Replay Morning)", true)]
         [MenuItem("Mars Diner/Debug/Unlock Ancient Field (Replay Morning)", true)]
         [MenuItem("Mars Diner/Debug/Skip 7 Days", true)]

@@ -7,7 +7,7 @@ namespace MarsDiner
     /// 殖民地居民：在家附近隨機走動，玩家經過會自言自語（頭上冒對話框），按 E 可以聊天。
     /// 走路方式、範圍、多愛講話都由 TownsfolkData 裡的個性決定；
     /// 在 Unity 裡可以拖動物件改「家」的位置，radiusOverride &gt; 0 可以改閒晃範圍。
-    /// 每天第一次聊天好感 +1，好感 5 會收到禮物。
+    /// 每天第一次聊天信任 +1，信任 5 會收到禮物。
     /// </summary>
     public class Townsfolk : Interactable
     {
@@ -37,9 +37,9 @@ namespace MarsDiner
                 if (def == null) return "";
                 int h = TownsfolkData.Hearts(townId);
                 bool hasNews = HasSpecialTalk() || TownsfolkData.HeartDue(townId);
-                return (hasNews ? "<color=#ffd24a>■</color> " : "") + "和" + def.Name + "聊天　<size=16><color=#ff8ab0>好感 " + h + "/" + TownsfolkData.MaxHearts + "</color>" +
-                       (Calendar.IsBirthday(townId) ? "　<color=#ff8ab0>今天生日！</color>" : "") +
-                       (Calendar.Tastes.ContainsKey(townId) ? (Calendar.GaveToday(townId) ? "　<color=#8a93a8>今天送過禮了</color>" : "　" + Ui.Key("Q") + " 送禮") : "") + "</size>";
+                return (hasNews ? "<color=#ffd24a>■</color> " : "") + "和" + def.Name + "聊天　<size=16><color=#ff8ab0>信任 " + h + "/" + TownsfolkData.MaxHearts + "</color>" +
+                       (Calendar.IsBirthday(townId) ? "　<color=#ff8ab0>今天是登陸紀念日！</color>" : "") +
+                       (Calendar.Tastes.ContainsKey(townId) ? (Calendar.GaveToday(townId) ? "　<color=#8a93a8>今天請過飯了</color>" : "　" + Ui.Key("Q") + " 請吃飯") : "") + "</size>";
             }
         }
 
@@ -243,7 +243,7 @@ namespace MarsDiner
             return false;
         }
 
-        /// <summary>v0.44：打開送禮選單，送完播居民的反應。</summary>
+        /// <summary>v0.59：打開「請吃飯」選單，吃完播居民的反應。</summary>
         public void OpenGift(WorldPhase world)
         {
             if (def == null || !Calendar.Tastes.ContainsKey(townId)) return;
@@ -251,7 +251,7 @@ namespace MarsDiner
             world.FacePlayerToward(transform.position);
             if (Calendar.GaveToday(townId))
             {
-                DialogueBox.Play(new[] { new Line { Speaker = "town_" + townId, Text = "今天已經收過你的禮物了，謝謝你。明天再說吧！" } }, null);
+                DialogueBox.Play(new[] { new Line { Speaker = "town_" + townId, Text = "今天已經吃過你做的菜了，好飽！明天再說吧！" } }, null);
                 return;
             }
             GiftPanel.Open(world.transform, townId, lines => DialogueBox.Play(lines, null));
@@ -330,7 +330,7 @@ namespace MarsDiner
                 }
             }
 
-            // 每天第一次聊天：好感 +1（v0.44：節慶當天再 +1；生日當天會先說一句）
+            // 每天第一次聊天：信任 +1（v0.44：節慶當天再 +1；生日當天會先說一句）
             if (GameState.Flag("town_day_" + townId) != GameState.Day)
             {
                 GameState.Flags["town_day_" + townId] = GameState.Day;
@@ -342,7 +342,15 @@ namespace MarsDiner
                     lines.Add(new Line { Speaker = sp, Text = fes.Name + "快樂！今天整個殖民地都好熱鬧。" });
                 }
                 if (Calendar.IsBirthday(townId))
-                    lines.Insert(0, new Line { Speaker = sp, Text = "其實……今天是我的生日。" + (Calendar.GaveToday(townId) ? "謝謝你的禮物。" : "嘿嘿，有點期待呢。") });
+                    lines.Insert(0, new Line { Speaker = sp, Text = "今天是我登陸火星的紀念日。" + (Calendar.GaveToday(townId) ? "謝謝你今天請我吃飯。" : "好想吃點家鄉的味道啊……") });
+                // v0.59：信任到 2，會說出自己想念的家鄉菜
+                GiftTaste gt;
+                if (Calendar.Tastes.TryGetValue(townId, out gt) && GameState.Flag("homehint_" + townId) == 0 && TownsfolkData.Hearts(townId) + heartsGain >= 2)
+                {
+                    GameState.Flags["homehint_" + townId] = 1;
+                    lines.Add(new Line { Speaker = sp, Text = "我的家鄉是" + gt.HomeTown + "。……好久沒吃到" + Calendar.HomeDishName(townId) + "了，好想念那個味道。" });
+                    lines.Add(new Line { Text = def.Name + "的家鄉菜是" + Ui.Y(Calendar.HomeDishName(townId)) + "！做好之後靠近按 " + Ui.Key("Q") + " 請他吃，信任會大增。" });
+                }
             }
             int before = TownsfolkData.Hearts(townId);
             if (heartsGain > 0) TownsfolkData.AddHearts(townId, heartsGain);
@@ -355,12 +363,12 @@ namespace MarsDiner
                 foreach (var kv in def.Gift) Give(kv.Key, kv.Value, rewards);
             }
             if (after > before && (before < 3 && after >= 3 || before < 7 && after >= 7))
-                lines.Add(new Line { Speaker = null, Text = "你和" + def.Name + "變得更熟了。（好感 " + after + "/" + TownsfolkData.MaxHearts + "）" });
+                lines.Add(new Line { Speaker = null, Text = "你和" + def.Name + "變得更熟了。（信任 " + after + "/" + TownsfolkData.MaxHearts + "）" });
 
             Vector3 at = transform.position + Vector3.up * 2.2f;
             DialogueBox.Play(lines.ToArray(), () =>
             {
-                if (after > before) world.Float(at, "好感 +" + (after - before), GameState.Hex("#ff8ab0"));
+                if (after > before) world.Float(at, "信任 +" + (after - before), GameState.Hex("#ff8ab0"));
                 for (int i = 0; i < rewards.Count; i++)
                 {
                     var r = rewards[i];

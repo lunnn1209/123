@@ -129,9 +129,11 @@ namespace MarsDiner
             new ItemDef { Id = "marsegg", Name = "甲殼蟲蛋", Color = Hex("#f4e2b8") },
             new ItemDef { Id = "marsmilk", Name = "沙鼠奶", Color = Hex("#fff6e8") },
             new ItemDef { Id = "glowsilk", Name = "螢光絲", Color = Hex("#b8ffd0") },
+            // v0.60 餐館的廚餘（拿去餵地底生態艙的生物）
+            new ItemDef { Id = "scraps", Name = "廚餘", Color = Hex("#a08a60") },
         };
 
-        public static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "potato", "wheat", "tomato", "strawberry", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel", "redcarp", "trout", "koi", "icefin", "shrimp", "cod", "marsegg", "marsmilk", "glowsilk" };
+        public static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "potato", "wheat", "tomato", "strawberry", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel", "redcarp", "trout", "koi", "icefin", "shrimp", "cod", "marsegg", "marsmilk", "glowsilk", "scraps" };
         public static readonly string[] MineralIds = { "iron", "copper", "titanium", "gold", "rare" };
 
         static Dictionary<string, int> Need(params object[] kv) { return N(kv); }
@@ -140,7 +142,7 @@ namespace MarsDiner
 
         /// <summary>
         /// 食譜（v0.14）：馬鈴薯泥免費、不佔菜單；其他 13 道要解鎖。
-        /// 解鎖來源：採集／打倒甲殼蟲、居民好感、蓋建築、下到更深的地層。
+        /// 解鎖來源：採集／打倒甲殼蟲、居民信任、蓋建築、下到更深的地層。
         /// </summary>
         public static readonly RecipeDef[] Recipes =
         {
@@ -151,15 +153,15 @@ namespace MarsDiner
             new RecipeDef { Id = "grill", Name = "甲殼燒", Icon = "dish_grill", Needs = Need("meat", 1, "ice", 1), Price = 30, Color = Hex("#f28c4d"),
                 Unlock = () => Got("meat"), Hint = "取得甲殼肉" },
             new RecipeDef { Id = "risotto", Name = "菇菇燉飯", Icon = "dish_risotto", Needs = Need("fungus", 2, "wheat", 1), Price = 35, Color = Hex("#e8c890"),
-                Unlock = () => Heart("chef") >= 2, Hint = "鍋巴好感 2" },
+                Unlock = () => Heart("chef") >= 2, Hint = "鍋巴信任 2" },
             new RecipeDef { Id = "stew", Name = "番茄甲殼燉", Icon = "dish_stew", Needs = Need("tomato", 1, "meat", 1), Price = 40, Color = Hex("#ff6a4a"),
-                Unlock = () => Heart("farmer") >= 2, Hint = "小禾好感 2" },
+                Unlock = () => Heart("farmer") >= 2, Hint = "小禾信任 2" },
             new RecipeDef { Id = "soup", Name = "星光濃湯", Icon = "dish_soup", Needs = Need("microbe", 1, "fungus", 1, "meat", 1), Price = 55, Color = Hex("#73ffa6"),
                 Unlock = () => Has("greenhouse"), Hint = "蓋好溫室" },
             new RecipeDef { Id = "parfait", Name = "霜晶草莓聖代", Icon = "dish_parfait", Needs = Need("strawberry", 1, "ice", 1), Price = 60, Color = Hex("#ff9ac0"),
                 Unlock = () => Has("icemaker"), Hint = "蓋好製冰廠" },
             new RecipeDef { Id = "salad", Name = "微光沙拉", Icon = "dish_salad", Needs = Need("microbe", 1, "tomato", 1, "potato", 1), Price = 65, Color = Hex("#9dff7a"),
-                Unlock = () => Heart("scientist") >= 3, Hint = "艾克斯博士好感 3" },
+                Unlock = () => Heart("scientist") >= 3, Hint = "艾克斯博士信任 3" },
             new RecipeDef { Id = "flatbread", Name = "熔岩烤餅", Icon = "dish_flatbread", Needs = Need("pepper", 1, "wheat", 2), Price = 80, Color = Hex("#ff8a3a"),
                 Unlock = () => Got("pepper"), Hint = "在熔岩層採到熔岩辣椒" },
             new RecipeDef { Id = "duo", Name = "冰火雙拼", Icon = "dish_duo", Needs = Need("pepper", 1, "ice", 2, "meat", 1), Price = 105, Color = Hex("#8ad8ff"),
@@ -203,13 +205,13 @@ namespace MarsDiner
                 Unlock = () => Got("cod"), Hint = "在荒地冰池釣到晶鱈（很稀有）" },
             // ---- v0.48 牧場料理
             new RecipeDef { Id = "omelet", Name = "火星番茄歐姆蛋", Icon = "dish_omelet", Needs = Need("marsegg", 1, "tomato", 1), Price = 90, Color = Hex("#ffd27a"),
-                Unlock = () => Got("marsegg"), Hint = "在火星牧場養火星甲殼蟲，收到甲殼蟲蛋" },
+                Unlock = () => Got("marsegg"), Hint = "在地底生態艙養火星甲殼蟲，收到甲殼蟲蛋" },
             new RecipeDef { Id = "milkpudding", Name = "沙鼠奶布丁", Icon = "dish_milkpudding", Needs = Need("marsmilk", 1, "strawberry", 1), Price = 85, Color = Hex("#fff0d8"),
-                Unlock = () => Got("marsmilk"), Hint = "在火星牧場養紅沙鼠或霜跳兔，收到沙鼠奶" },
-            new RecipeDef { Id = "eggmilkcake", Name = "牧場蛋奶鬆餅", Icon = "dish_eggmilkcake", Needs = Need("marsegg", 1, "marsmilk", 1, "wheat", 1), Price = 170, Color = Hex("#ffe0a0"),
-                Unlock = () => Got("marsegg") && Got("marsmilk"), Hint = "牧場同時收到甲殼蟲蛋和沙鼠奶" },
+                Unlock = () => Got("marsmilk"), Hint = "在地底生態艙養紅沙鼠或霜跳兔，收到沙鼠奶" },
+            new RecipeDef { Id = "eggmilkcake", Name = "地底蛋奶鬆餅", Icon = "dish_eggmilkcake", Needs = Need("marsegg", 1, "marsmilk", 1, "wheat", 1), Price = 170, Color = Hex("#ffe0a0"),
+                Unlock = () => Got("marsegg") && Got("marsmilk"), Hint = "生態艙同時收到甲殼蟲蛋和沙鼠奶" },
             new RecipeDef { Id = "glowcandy", Name = "螢光絲棉花糖", Icon = "dish_glowcandy", Needs = Need("glowsilk", 1, "jam", 1), Price = 140, Color = Hex("#b8ffd0"),
-                Unlock = () => Got("glowsilk"), Hint = "在火星牧場養螢光蛾，收到螢光絲" },
+                Unlock = () => Got("glowsilk"), Hint = "在地底生態艙養螢光蛾，收到螢光絲" },
         };
 
         /// <summary>每晚菜單能放幾道（馬鈴薯泥不算）：3，蓋餐館擴建 +1，星際通訊塔 +1。</summary>
@@ -230,7 +232,7 @@ namespace MarsDiner
 
         public const int MashMax = 12;
 
-        // ------------------------------------------------------------ 農場（星露谷式）
+        // ------------------------------------------------------------ 農場
         public static readonly CropDef[] Crops =
         {
             new CropDef { Id = "wheat", Name = "星麥", SeedName = "星麥種子", SeedPrice = 10, Days = 2, Regrow = 0, Yield = 2 },
@@ -405,7 +407,7 @@ namespace MarsDiner
                 Needs = new Dictionary<string, int> { { "copper", 4 }, { "titanium", 3 } } },
             new BuildingDef { Id = "hydro", Name = "水耕溫室", Desc = "每天早上產出隨機作物 ×2", Cost = 260, House = "House_greenhouse_a", Chapter = 3,
                 Needs = new Dictionary<string, int> { { "iron", 5 }, { "copper", 4 }, { "titanium", 2 } } },
-            new BuildingDef { Id = "ranch", Name = "火星牧場", Desc = "地底活捉的生物可以養在這裡，每天產出蛋、奶、絲", Cost = 280, Chapter = 3,
+            new BuildingDef { Id = "ranch", Name = "地底生態艙", Desc = "養地底活捉的生物，用餐館的廚餘餵牠們，每天產出蛋、奶、絲", Cost = 280, Chapter = 3,
                 Needs = new Dictionary<string, int> { { "iron", 6 }, { "copper", 4 }, { "titanium", 2 } } },
             new BuildingDef { Id = "school", Name = "生態學校", Desc = "給殖民地孩子上課的圓頂", Cost = 420, House = "House_greenhouse_b", Chapter = 5,
                 Needs = new Dictionary<string, int> { { "titanium", 4 }, { "gold", 3 } } },
@@ -425,7 +427,7 @@ namespace MarsDiner
             // ---- v0.50 自動化後期設備
             new BuildingDef { Id = "harvestbot", Name = "自動收成機器人", Desc = "每天早上收成熟的作物，並幫有種東西的田澆水", Cost = 700, Chapter = 3,
                 Needs = new Dictionary<string, int> { { "iron", 6 }, { "copper", 4 }, { "titanium", 3 } } },
-            new BuildingDef { Id = "drone", Name = "採礦無人機", Desc = "每天早上帶回礦物；啟用越深的中繼站，帶回的礦越好", Cost = 900, Chapter = 4,
+            new BuildingDef { Id = "drone", Name = "採礦無人機", Desc = "每天早上帶回礦物；架得越深的中繼信標，帶回的礦越好", Cost = 900, Chapter = 4,
                 Needs = new Dictionary<string, int> { { "copper", 4 }, { "titanium", 4 }, { "gold", 2 } } },
             new BuildingDef { Id = "servebot", Name = "自動送餐車", Desc = "軌道小車：晚上出餐台有菜就自動送給客人（可以跟服務生一起用）", Cost = 800, Chapter = 4,
                 Needs = new Dictionary<string, int> { { "copper", 6 }, { "titanium", 3 }, { "gold", 1 } } },
@@ -467,7 +469,7 @@ namespace MarsDiner
             PlayTime = 0;
             Flags = new Dictionary<string, int> { { "beacons", 2 }, { "torches", 20 }, { "torch_init", 1 }, { "farm_gh", 1 }, { "colony_v36", 1 }, { "nets", 5 }, { "net_init", 1 } }; // 開局送 2 個返回信標、20 支火把
             Farm = new Dictionary<Vector2Int, FarmTile>();
-            // 像星露谷一樣，開局送一些種子
+            // 開局送一些種子
             Seeds = new Dictionary<string, int> { { "wheat", 4 }, { "potato", 6 }, { "tomato", 0 }, { "strawberry", 0 } };
             Sprinklers = 0;
             Energy = MaxEnergy;
@@ -689,7 +691,7 @@ namespace MarsDiner
             return string.IsNullOrEmpty(b.Requires) || Has(b.Requires);
         }
 
-        /// <summary>v0.45：經營專精「精打細算」蓋建築 -15%。</summary>
+        /// <summary>v0.45：經營徽章「精打細算」蓋建築 -15%。</summary>
         public static int BuildPrice(BuildingDef b) { return Mathf.RoundToInt(b.Cost * Skills.BuildMult); }
 
         public static bool CanBuild(string id)

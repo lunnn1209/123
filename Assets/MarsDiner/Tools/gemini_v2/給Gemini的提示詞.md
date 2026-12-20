@@ -10,7 +10,7 @@
 
 ```
 You are redrawing game sprites for "Mars Diner", a cozy 2.5D management game set in a Mars colony
-(Dave the Diver meets Stardew Valley). I am attaching a reference SPRITE SHEET.
+(cozy Mars colony life sim: greenhouse farming, underground exploration, and a night diner). I am attaching a reference SPRITE SHEET.
 
 STRICT LAYOUT RULES:
 - Output ONE image with EXACTLY the same grid as the reference: same number of columns and rows,
@@ -75,7 +75,7 @@ Sheet: 4 columns x 2 rows. Each cell is ONE square block face texture that must 
 ## sheet_05_crops（作物四階段＋農地）
 
 ```
-Sheet: 4 columns x 5 rows, top-down 3/4 view like Stardew Valley crops.
+Sheet: 4 columns x 5 rows, top-down 3/4 view, cozy pixel-art crops.
 Row 1: wheat growth stages 0-3 (seedling -> golden ripe wheat). Row 2: potato stages 0-3.
 Row 3: tomato stages 0-3 (last one with red tomatoes). Row 4: strawberry stages 0-3 (last one with frost-sparkle strawberries).
 Row 5: 17 dry Mars soil tile, 18 tilled soil tile, 19 watered (darker, wet) tilled soil tile, 20 round habitat porthole window.
@@ -104,7 +104,7 @@ Sheet: 4 columns x 4 rows (last 2 cells empty — keep them empty magenta).
 ## sheet_08_world_characters（開放世界的人物，俯視）
 
 ```
-Sheet: 6 columns x 5 rows. Top-down RPG characters (Stardew Valley style, 3/4 view), full body, standing on the cell bottom.
+Sheet: 6 columns x 5 rows. Top-down RPG characters (cozy pixel-art style, 3/4 view), full body, standing on the cell bottom.
 Keep EXACTLY the same character, outfit colors and frame order as the reference; walking frames must line up
 (same height, feet at the same baseline). Labels: npc_*_0/1 are 2-frame idle animations; player_down/side/up_0-2
 are 3-frame walk cycles facing down / right / up; town_* are 10 colony residents (chef, miner, alien, farmer, bot,
@@ -122,7 +122,7 @@ Head-and-shoulders, friendly expressions, soft background-free cutout on magenta
 ## sheet_10_world_props（開放世界的小道具，俯視）
 
 ```
-Sheet: 8 columns x 6 rows. Top-down 3/4 view props for a Mars colony town, Stardew Valley style.
+Sheet: 8 columns x 6 rows. Top-down 3/4 view props for a Mars colony town, cozy pixel-art style.
 Redraw every prop in its cell with the same object type, footprint and orientation (furniture, crates, lamps,
 plants, rover, drone, signs, forage items, tool rack, water tank, etc. — see the labels).
 Objects stand on the cell bottom; keep a consistent top-left light and a small contact shadow ON the object, not on the background.

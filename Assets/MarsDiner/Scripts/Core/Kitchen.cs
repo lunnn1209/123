@@ -11,7 +11,7 @@ namespace MarsDiner
         public int InCount, OutCount, Days;
     }
 
-    /// <summary>開墾紀錄牆的一組收集項目（v0.37，像星露谷的社區中心收集包）。</summary>
+    /// <summary>開墾紀錄牆的一組收集項目（v0.37）。</summary>
     public class BundleDef
     {
         public string Id, Name, Desc, RewardText;

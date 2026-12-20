@@ -725,6 +725,8 @@ namespace MarsDiner
                 }
             }
             Kitchen.ReturnPrime();
+            // v0.60：每出 3 份菜留下 1 份廚餘，給地底生態艙的生物吃
+            if (served > 0) GameState.Storage["scraps"] += Mathf.Max(1, served / 3);
             if (finished != null) finished(income, tips, served, lost, refunded);
         }
     }

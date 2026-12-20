@@ -10,7 +10,7 @@ using UnityEngine.UI;
 namespace MarsDiner
 {
     /// <summary>
-    /// 早上的開放世界（正上方俯視，像星露谷）：農場、殖民地小鎮、荒地、地底氣閘。
+    /// 早上的開放世界（正上方俯視）：農場、殖民地小鎮、荒地、地底氣閘。
     /// 地圖本身是 Resources/World/WorldMap.prefab，在 Unity 編輯器裡用 Tilemap 和拖拉物件編輯；
     /// 這個類別只負責：玩家移動、鏡頭、種田、互動（按 E）、HUD。
     /// 世界座標：1 格 = 1 單位，x 往右、y 往上。
@@ -224,8 +224,8 @@ namespace MarsDiner
                 GameState.Flags["tip_v44"] = 1;
                 DialogueBox.Play(new[]
                 {
-                    new Line { Speaker = "kettle", Text = "主廚！小鍋做了一本" + Ui.Y("行事曆") + "，按 " + Ui.Key("C") + " 就能看。每一季都有一個節慶，還有大家的生日！" },
-                    new Line { Speaker = "kettle", Text = "走到居民旁邊按 " + Ui.Key("Q") + " 可以" + Ui.Y("送禮") + "。送對東西好感會大增，生日那天還會加倍喔！" },
+                    new Line { Speaker = "kettle", Text = "主廚！小鍋做了一本" + Ui.Y("行事曆") + "，按 " + Ui.Key("C") + " 就能看。每一季都有一個節慶，還有大家登陸火星的紀念日！" },
+                    new Line { Speaker = "kettle", Text = "走到居民旁邊按 " + Ui.Key("Q") + " 可以" + Ui.Y("請他吃一道菜") + "。每個人都想念地球的家鄉菜，做對了信任會大增，登陸紀念日還會加倍喔！" },
                 }, null);
             }
             if (Calendar.Today != null && Calendar.PendingMorning) StartCoroutine(FestivalIntro());
@@ -244,7 +244,7 @@ namespace MarsDiner
                 DialogueBox.Play(new[]
                 {
                     new Line { Speaker = "kettle", Text = "主廚！你的四項" + Ui.Y("技能") + "：農耕、探勘、料理、經營，做越多就越厲害，按 " + Ui.Key("K") + " 可以看。" },
-                    new Line { Speaker = "kettle", Text = "升到 5 級和 10 級的時候，可以選一個" + Ui.Y("專精") + "。要選哪一個，主廚自己決定喔！" },
+                    new Line { Speaker = "kettle", Text = "升到 4、6、8、10 級會拿到" + Ui.Y("殖民地徽章") + "，裝在徽章欄才有效果，隨時可以換搭配喔！" },
                 }, null);
             }
 
@@ -433,7 +433,7 @@ namespace MarsDiner
                 if (!shopPanel.activeSelf && Keys.MapPressed) { overlays.Toggle("map"); return; }
                 if (!shopPanel.activeSelf && Keys.InvPressed) { overlays.Toggle("inv"); return; }
             }
-            // v0.44 行事曆（C）、送禮（靠近居民按 Q）
+            // v0.44 行事曆（C）；v0.59 請吃飯（靠近居民按 Q）
             if (!shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !CalendarPanel.IsOpen && !GiftPanel.IsOpen && !RanchPanel.IsOpen && !FurniturePanel.IsOpen && placingDef < 0)
             {
                 if (Keys.CalendarPressed) { CalendarPanel.Open(transform, true); moveInput = Vector2.zero; return; }
@@ -790,7 +790,7 @@ namespace MarsDiner
             var t = GameState.FarmAt(target) ?? new FarmTile();
             var at = map.CellCenter(target) + Vector3.up * 0.8f;
 
-            // 成熟的作物：用什麼工具都能收成（跟星露谷一樣）
+            // 成熟的作物：用什麼工具都能收成
             if (GameState.IsMature(t))
             {
                 var c = GameState.Crop(t.Crop);
@@ -857,7 +857,7 @@ namespace MarsDiner
 
         bool Spend(int energy)
         {
-            energy = Mathf.CeilToInt(energy * Skills.FarmEnergyMult); // v0.45 農耕專精「省力」
+            energy = Mathf.CeilToInt(energy * Skills.FarmEnergyMult); // v0.45 農耕徽章「省力」
             if (GameState.Energy < energy)
             {
                 ShowMsg("太累了⋯⋯體力用完，明天再繼續吧（可以直接去氣閘出發探勘）", 2.5f);
@@ -1279,7 +1279,7 @@ namespace MarsDiner
             {
                 AddRanch();
                 interactables = map.GetComponentsInChildren<Interactable>(true);
-                ShowMsg("火星牧場蓋好了！在西邊荒地。到地底用電擊網活捉甲殼蟲、紅沙鼠、霜跳兔、螢光蛾，就會帶回牧場。", 5f);
+                ShowMsg("地底生態艙蓋好了！在西邊荒地。到地底用電擊網活捉甲殼蟲、紅沙鼠、霜跳兔、螢光蛾，就會帶回生態艙。", 5f);
             }
             // v0.36：剛蓋好的房子馬上從鷹架變成建築，門也能進去
             if (map != null)

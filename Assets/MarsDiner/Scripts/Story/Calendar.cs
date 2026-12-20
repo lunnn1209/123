@@ -12,19 +12,21 @@ namespace MarsDiner
         public int Season, Day;
     }
 
-    /// <summary>一位居民的生日與送禮喜好。</summary>
+    /// <summary>一位居民的登陸紀念日、家鄉菜和口味（v0.59，取代原本的生日與送禮喜好）。</summary>
     public class GiftTaste
     {
-        public int Season, Day;
-        public string[] Loves, Likes, Dislikes;
-        public string LoveLine, LikeLine, NeutralLine, DislikeLine;
+        public int Season, Day;           // 登陸火星紀念日
+        public string HomeDish, HomeTown; // 家鄉菜（料理 id）、家鄉
+        public string Fav, Dislike;       // 喜歡／不合的口味
+        public string LoveLine, LikeLine, NeutralLine, DislikeLine; // 家鄉菜／喜歡／普通／不合口味時說的話
     }
 
     /// <summary>
-    /// 行事曆（v0.44，P2）：每季一個固定節慶、居民生日、送禮。
-    /// 節慶當天沒有隨機事件，有自己的效果；和居民第一次聊天好感多 +1。
-    /// 送禮：靠近居民按 Q，每人每天一次。最愛 +2、喜歡 +1、普通 0、討厭 -1；生日當天加倍。
-    /// 旗標：fes_got_&lt;day&gt; 節慶禮物領過、gift_day_&lt;id&gt; 今天送過、gk_&lt;id&gt;_&lt;item&gt; 知道的喜好（1 最愛／2 喜歡／3 討厭）。
+    /// 行事曆（v0.44）：每季一個固定節慶、居民的登陸紀念日。
+    /// 節慶當天沒有隨機事件，有自己的效果；和居民第一次聊天信任多 +1。
+    /// 家鄉菜（v0.59）：靠近居民按 Q 請他吃一道菜（用冷藏庫的食材現做），每人每天一次。
+    /// 每位居民都有一道想念的地球家鄉菜（+3）、喜歡的口味（+2）、不合的口味（0），其他 +1；登陸紀念日加倍。
+    /// 旗標：fes_got_&lt;day&gt; 節慶禮物領過、gift_day_&lt;id&gt; 今天請過、fk_&lt;id&gt;_&lt;口味&gt; 知道的口味、home_&lt;id&gt; 吃過家鄉菜。
     /// </summary>
     public static class Calendar
     {
@@ -75,42 +77,68 @@ namespace MarsDiner
             }
         }
 
-        // ================================================================ 生日與送禮
+        // ================================================================ 家鄉菜與登陸紀念日（v0.59）
 
-        static GiftTaste T(int season, int day, string loves, string likes, string dislikes, string love, string like, string neutral, string dislike)
+        static GiftTaste T(int season, int day, string home, string town, string fav, string dislike, string homeLine, string favLine, string neutral, string dislikeLine)
         {
             return new GiftTaste
             {
-                Season = season, Day = day,
-                Loves = loves.Split(' '), Likes = likes.Split(' '), Dislikes = dislikes.Split(' '),
-                LoveLine = love, LikeLine = like, NeutralLine = neutral, DislikeLine = dislike,
+                Season = season, Day = day, HomeDish = home, HomeTown = town, Fav = fav, Dislike = dislike,
+                LoveLine = homeLine, LikeLine = favLine, NeutralLine = neutral, DislikeLine = dislikeLine,
             };
         }
 
         public static readonly Dictionary<string, GiftTaste> Tastes = new Dictionary<string, GiftTaste>
         {
-            { "chef", T(1, 5, "fungus pepper sundried", "meat wheat jam pickle", "iron copper",
-                "這、這是……頂級食材！哼，我會好好用的。……謝了。", "還不錯嘛。我收下了。", "喔。……放那邊吧。", "給廚師礦石？你是要我炒石頭嗎？") },
-            { "miner", T(3, 3, "gold meat", "copper titanium potato", "strawberry jam",
-                "……好東西。謝了。", "……嗯。用得到。", "……嗯。", "……太甜了。") },
-            { "alien", T(2, 11, "ice jam strawberry", "potato tomato wheat meat fungus", "pepper",
-                "咕嚕咕嚕咕嚕！！這是咕嚕最最最喜歡的！咕嚕要跳舞了咕嚕！", "好吃的咕嚕！謝謝主廚咕嚕！", "咕嚕？咕嚕收下了咕嚕。", "辣辣辣辣——！咕嚕的舌頭著火了咕嚕！") },
-            { "farmer", T(0, 4, "strawberry tomato pickle", "wheat potato microbe", "meat iron",
-                "哇……好漂亮。我會好好珍惜的，謝謝你。", "謝謝你，我很喜歡。", "謝謝。你人真好。", "啊……這個，我可能用不太到……對不起。") },
-            { "bot", T(0, 12, "copper iron titanium", "rare gold", "ice jam",
-                "嗶嗶嗶嗶！！新零件！叮咚的開心值破表了！嗶！", "嗶！謝謝主廚！叮咚收下了！", "嗶？叮咚會把它好好歸檔的。", "嗶……黏黏的、冰冰的……叮咚的齒輪不喜歡。") },
-            { "mechanic", T(2, 2, "titanium rare", "copper iron gold", "strawberry jam",
-                "……你怎麼知道我正缺這個？算你識貨。", "嗯，用得上。謝了。", "……喔。收下了。", "甜的？我又不是小孩子。") },
-            { "traveler", T(1, 13, "strawberry rare pearl", "tomato sundried ice", "iron",
-                "這個……讓我想起一個很遠的地方。謝謝你，朋友。", "謝謝。旅人收到禮物，總是很開心的。", "謝謝，我會帶著它。", "鐵礦啊……背在身上有點重呢。") },
-            { "officer", T(3, 9, "meat potato", "wheat ice", "pepper jam",
-                "……這份禮物完全符合我的喜好。依規定我必須說：謝謝你。", "收到。這不算違規。", "已登記。", "這個……不在我的營養標準裡。") },
-            { "scientist", T(1, 2, "microbe pearl rare", "fungus ice jellyfin", "potato",
-                "太棒了太棒了！這是樣本！完美的樣本！我愛你主廚！不對，我愛這個樣本！", "有意思！我拿去分析看看！", "嗯嗯，謝謝！", "馬鈴薯……馬鈴薯沒有什麼好研究的啦。") },
-            { "kid", T(0, 10, "tomato jam strawberry copper", "ice wheat", "pepper pickle",
-                "哇啊啊啊！是我最喜歡的！主廚最好了！", "謝謝主廚！", "嗯？謝謝……", "嗚……好辣好酸……我不要啦！") },
+            { "chef", T(1, 5, "hotpot", "地球・重慶", "辣", "甜",
+                "……這味道。麻、辣、燙，跟我老家巷口那鍋一模一樣。可惡，眼睛進沙了。……謝了。", "夠辣！你這手藝，可以來我的廚房幫忙。", "嗯，能吃。廚師請廚師吃飯，有意思。", "甜的……我的舌頭只認得辣。") },
+            { "miner", T(3, 3, "stew", "地球・魯爾礦區", "肉", "甜",
+                "……番茄燉肉。我爸下礦前，我媽都煮這個。……謝了。", "……有肉。好。", "……嗯。吃飽了。", "……太甜。") },
+            { "alien", T(2, 11, "parfait", "咕嚕星・冰之海", "冰涼", "辣",
+                "咕嚕咕嚕咕嚕！！冰冰甜甜的！跟咕嚕的家鄉一樣冷冷的！咕嚕要跳舞了咕嚕！", "冰涼的咕嚕！好吃咕嚕！", "咕嚕？咕嚕吃完了咕嚕。", "辣辣辣辣——！咕嚕的舌頭著火了咕嚕！") },
+            { "farmer", T(0, 4, "risotto", "地球・台東池上", "田園", "肉",
+                "這是……菇菇燉飯。小時候，阿嬤收割完都會煮。我……我好想她。謝謝你。", "是溫室的味道！好溫柔。", "謝謝你，很好吃。", "肉……我還是比較喜歡蔬菜。對不起。") },
+            { "bot", T(0, 12, "bread", "地球・橫濱機器人工廠", "冰涼", "辣",
+                "嗶嗶嗶！原廠測試用的星麥麵包！叮咚出廠第一天就是端這道！懷舊指數破表！嗶！", "嗶！冰冰的，散熱效果良好！", "嗶？已記錄：好吃。", "嗶……核心溫度上升！辣度超出規格！") },
+            { "mechanic", T(2, 2, "fries", "地球・底特律", "肉", "冰涼",
+                "薯條！工廠午休的味道。你怎麼知道的？……算你厲害。", "有肉，有力氣。謝了。", "……喔。吃了。", "冰的？我的手已經夠冷了。") },
+            { "traveler", T(1, 13, "ramen", "地球・札幌", "海味", "辣",
+                "拉麵……雪夜裡的那一碗。我走過好多星球，還是這碗最好吃。謝謝你，朋友。", "海的味道。旅人最喜歡了。", "謝謝，我會記得這一餐。", "好辣……旅人的胃有點受不了呢。") },
+            { "officer", T(3, 9, "donburi", "地球・釜山", "肉", "甜",
+                "……醃菇丼。我母親的醃菜就是這個味道。依規定我必須保持冷靜。……謝謝你。", "蛋白質充足。收到。", "已用餐，已登記。", "這個……不在我的營養標準裡。") },
+            { "scientist", T(1, 2, "soup", "地球・日內瓦", "海味", "田園",
+                "星光濃湯！我在實驗室熬夜時，媽媽寄來的湯就是這個顏色！我要把它寫進論文致謝！", "有意思！這是什麼生物的味道？我要分析！", "嗯嗯，謝謝！", "馬鈴薯……蔬菜沒有什麼好研究的啦。") },
+            { "kid", T(0, 10, "pancake", "火星・赤岩殖民地（在這裡出生！）", "甜", "辣",
+                "果醬鬆餅！我出生那天，大家就是吃這個慶祝的！主廚最好了！", "甜甜的！謝謝主廚！", "嗯？謝謝……", "嗚……好辣……我不要啦！") },
         };
 
+        /// <summary>料理的口味（看食材）：辣、甜、海味、肉、冰涼、田園。</summary>
+        public static List<string> Flavors(RecipeDef r)
+        {
+            var f = new List<string>();
+            foreach (var k in r.Needs.Keys)
+            {
+                string t = null;
+                switch (k)
+                {
+                    case "pepper": case "lizardtail": t = "辣"; break;
+                    case "jam": case "strawberry": case "marsmilk": case "glowsilk": t = "甜"; break;
+                    case "pearl": case "jellyfin": case "eel": case "claw":
+                    case "redcarp": case "trout": case "koi": case "icefin": case "shrimp": case "cod": t = "海味"; break;
+                    case "meat": case "loin": case "frogleg": case "marsegg": t = "肉"; break;
+                    case "ice": t = "冰涼"; break;
+                    default: t = "田園"; break;
+                }
+                if (!f.Contains(t)) f.Add(t);
+            }
+            if (f.Count == 0) f.Add("田園");
+            return f;
+        }
+
+        public static RecipeDef Recipe(string id) { return GameState.Recipes.FirstOrDefault(r => r.Id == id); }
+        public static string HomeDishName(string id) { var r = Recipe(Tastes[id].HomeDish); return r != null ? r.Name : "？"; }
+
+        /// <summary>登陸紀念日（他／她踏上火星的那一天，每年都會過）。</summary>
         public static bool IsBirthday(string id)
         {
             GiftTaste t;
@@ -130,58 +158,55 @@ namespace MarsDiner
 
         public static bool GaveToday(string id) { return GameState.Flag("gift_day_" + id) == GameState.Day; }
 
-        /// <summary>1 最愛、2 喜歡、3 討厭、0 普通。</summary>
-        public static int TasteOf(string id, string item)
+        public static bool CanCook(RecipeDef r)
         {
-            GiftTaste t;
-            if (!Tastes.TryGetValue(id, out t)) return 0;
-            if (t.Loves.Contains(item)) return 1;
-            if (t.Likes.Contains(item)) return 2;
-            if (t.Dislikes.Contains(item)) return 3;
-            return 0;
+            return r.Needs.Count > 0 && r.Needs.All(kv => GameState.Storage[kv.Key] >= kv.Value);
         }
 
-        /// <summary>送一個禮物：扣東西、加好感、記住喜好，回傳要播的對話。</summary>
-        public static Line[] Give(string id, string item)
+        /// <summary>請居民吃一道菜：扣食材、加信任、記住口味，回傳要播的對話。</summary>
+        public static Line[] Give(string id, string recipeId)
         {
-            if (GameState.IsMineral(item)) GameState.Minerals[item] -= 1; else GameState.Storage[item] -= 1;
+            var r = Recipe(recipeId);
+            foreach (var kv in r.Needs) GameState.Storage[kv.Key] -= kv.Value;
             GameState.Flags["gift_day_" + id] = GameState.Day;
-            int taste = TasteOf(id, item);
-            if (taste > 0) GameState.Flags["gk_" + id + "_" + item] = taste;
-            int delta = taste == 1 ? 2 : taste == 2 ? 1 : taste == 3 ? -1 : 0;
-            bool bday = IsBirthday(id);
-            if (bday) delta *= 2;
+            var t = Tastes[id];
+            var fl = Flavors(r);
+            bool home = recipeId == t.HomeDish;
+            bool fav = fl.Contains(t.Fav), bad = fl.Contains(t.Dislike);
+            foreach (var x in fl) if (x == t.Fav || x == t.Dislike) GameState.Flags["fk_" + id + "_" + x] = x == t.Fav ? 1 : 3;
+            int delta = home ? 3 : bad ? 0 : fav ? 2 : 1;
+            bool anniv = IsBirthday(id);
+            if (anniv) delta *= 2;
             int before = TownsfolkData.Hearts(id);
             TownsfolkData.AddHearts(id, delta);
             Story.AddStat("gifts");
-            var t = Tastes[id];
+            if (home && GameState.Flag("home_" + id) == 0) { GameState.Flags["home_" + id] = 1; Story.AddStat("homedish"); }
             var def = TownsfolkData.Get(id);
             var lines = new List<Line>();
             string sp = "town_" + id;
-            if (bday) lines.Add(new Line { Speaker = sp, Text = "這是……生日禮物？你記得今天是我的生日！" });
-            lines.Add(new Line { Speaker = sp, Text = taste == 1 ? t.LoveLine : taste == 2 ? t.LikeLine : taste == 3 ? t.DislikeLine : t.NeutralLine });
-            string tag = taste == 1 ? Ui.Y("最愛") : taste == 2 ? Ui.C("喜歡") : taste == 3 ? "<color=#ff7a6a>討厭</color>" : "普通";
+            if (anniv) lines.Add(new Line { Speaker = sp, Text = "今天是我登陸火星的紀念日……你特地做飯給我？" });
+            lines.Add(new Line { Speaker = sp, Text = home ? t.LoveLine : bad ? t.DislikeLine : fav ? t.LikeLine : t.NeutralLine });
+            string tag = home ? "<color=#ffd24a>家鄉菜！</color>" : bad ? "<color=#ff7a6a>不合口味</color>" : fav ? Ui.C("喜歡的口味") : "普通";
             int after = TownsfolkData.Hearts(id);
-            lines.Add(new Line { Text = "送給" + def.Name + "：" + GameState.ItemName(item) + "（" + tag + "）　好感 " + before + " → " + after + (bday ? "　<color=#ff8ab0>生日加倍！</color>" : "") });
-            Sfx.Play(taste == 1 ? "goal" : taste == 3 ? "angry" : "coin");
+            lines.Add(new Line { Text = "請" + def.Name + "吃了" + r.Name + "（" + tag + "）　信任 " + before + " → " + after + (anniv ? "　<color=#ff8ab0>登陸紀念日加倍！</color>" : "") });
+            Sfx.Play(home ? "levelup" : fav ? "goal" : bad ? "angry" : "coin");
             return lines.ToArray();
         }
 
-        /// <summary>已經知道的喜好（送過才知道）。</summary>
+        /// <summary>已經知道的口味（請吃過才知道）。</summary>
         public static string KnownTastes(string id)
         {
-            var parts = new List<string>();
-            foreach (var it in GameState.Items)
-            {
-                int k = GameState.Flag("gk_" + id + "_" + it.Id);
-                if (k == 1) parts.Add(Ui.Y(it.Name));
-                else if (k == 2) parts.Add(Ui.C(it.Name));
-                else if (k == 3) parts.Add("<color=#ff7a6a>" + it.Name + "</color>");
-            }
-            return parts.Count == 0 ? "<color=#8a93a8>（還不知道）</color>" : string.Join("、", parts.ToArray());
+            var t = Tastes[id];
+            string fav = GameState.Flag("fk_" + id + "_" + t.Fav) > 0 ? Ui.C("愛吃" + t.Fav) : "<color=#8a93a8>愛吃？</color>";
+            string bad = GameState.Flag("fk_" + id + "_" + t.Dislike) > 0 ? "<color=#ff7a6a>怕" + t.Dislike + "</color>" : "<color=#8a93a8>怕？</color>";
+            string home = GameState.Flag("home_" + id) > 0 ? Ui.Y("家鄉菜：" + HomeDishName(id)) : "<color=#8a93a8>家鄉菜：多聊聊就知道</color>";
+            return fav + "　" + bad + "　" + home;
         }
 
-        /// <summary>今天的節慶／生日一行字（給畫面左上角）。</summary>
+        /// <summary>家鄉菜什麼時候會講出來：信任 2 以上就會在聊天時提到。</summary>
+        public static bool HomeRevealed(string id) { return GameState.Flag("home_" + id) > 0 || TownsfolkData.Hearts(id) >= 2; }
+
+        /// <summary>今天的節慶／登陸紀念日一行字（給畫面左上角）。</summary>
         public static string TodayLine()
         {
             var parts = new List<string>();
@@ -190,14 +215,15 @@ namespace MarsDiner
             foreach (var id in BirthdaysOn(SideContent.Season, SideContent.DayInSeason))
             {
                 var d = TownsfolkData.Get(id);
-                if (d != null && Colony.Arrived(id)) parts.Add("<color=#ff8ab0>" + d.Name + "生日</color>");
+                if (d != null && Colony.Arrived(id)) parts.Add("<color=#ff8ab0>" + d.Name + "登陸紀念日</color>");
             }
             return string.Join("　", parts.ToArray());
         }
     }
 
-    /// <summary>送禮選單：列出冷藏庫和礦物倉庫裡有的東西。</summary>
+    /// <summary>請吃飯選單：列出現在食材夠做的料理（家鄉菜排最前面）。</summary>
     public class GiftPanel : MonoBehaviour
+
     {
         public static bool IsOpen;
         string townId;
@@ -231,29 +257,31 @@ namespace MarsDiner
             srt.pivot = new Vector2(0.5f, 0.5f);
             srt.anchoredPosition = new Vector2(0, 10);
             srt.sizeDelta = new Vector2(900, 600);
-            Ui.Header(v.transform, "送禮給" + def.Name + (Calendar.IsBirthday(townId) ? "　<color=#ff8ab0>今天生日！好感加倍</color>" : ""), 28);
-            Ui.Label(v.transform, "好感 " + TownsfolkData.Hearts(townId) + "/" + TownsfolkData.MaxHearts + "　已知喜好：" + Calendar.KnownTastes(townId) +
-                                  "\n<size=14>最愛 +2、喜歡 +1、普通 0、討厭 -1；每人每天可以送一次。</size>", 18);
-            var items = GameState.Items.Where(it => SideContent.Have(it.Id) > 0).ToList();
-            if (items.Count == 0) Ui.Label(v.transform, "冷藏庫和礦物倉庫都是空的。", 20, Ui.Cyan);
-            for (int i = 0; i < items.Count; i += 3)
+            var t = Calendar.Tastes[townId];
+            Ui.Header(v.transform, "請" + def.Name + "吃一道菜" + (Calendar.IsBirthday(townId) ? "　<color=#ff8ab0>今天是登陸紀念日！信任加倍</color>" : ""), 28);
+            Ui.Label(v.transform, "信任 " + TownsfolkData.Hearts(townId) + "/" + TownsfolkData.MaxHearts + "　家鄉：" + t.HomeTown + "\n" + Calendar.KnownTastes(townId) +
+                                  "\n<size=14>家鄉菜 +3、喜歡的口味 +2、普通 +1、不合口味 0；每人每天請一次，會用掉冷藏庫的食材。</size>", 18);
+            var dishes = GameState.Recipes.Where(r => r.Unlocked && Calendar.CanCook(r))
+                .OrderByDescending(r => r.Id == t.HomeDish && Calendar.HomeRevealed(townId)).ThenByDescending(r => r.Price).ToList();
+            if (dishes.Count == 0) Ui.Label(v.transform, "冷藏庫的食材不夠做任何一道菜。", 20, Ui.Cyan);
+            for (int i = 0; i < dishes.Count; i += 3)
             {
                 var row = Ui.Row(v.transform, 10);
-                for (int k = i; k < Mathf.Min(i + 3, items.Count); k++)
+                for (int k = i; k < Mathf.Min(i + 3, dishes.Count); k++)
                 {
-                    var it = items[k];
-                    int known = GameState.Flag("gk_" + townId + "_" + it.Id);
-                    var b = Ui.Button(row.transform, it.Name + " ×" + SideContent.Have(it.Id) +
-                                      (known == 1 ? "　<color=#ffd24a>最愛</color>" : known == 2 ? "　<color=#73e6ff>喜歡</color>" : known == 3 ? "　<color=#ff7a6a>討厭</color>" : ""), () =>
+                    var r = dishes[k];
+                    bool home = r.Id == t.HomeDish && Calendar.HomeRevealed(townId);
+                    var b = Ui.Button(row.transform, (home ? "<color=#ffd24a>★家鄉菜 </color>" : "") + r.Name +
+                                      "\n<size=13><color=#9ab4cc>" + string.Join("・", Calendar.Flavors(r).ToArray()) + "</color></size>", () =>
                     {
-                        var lines = Calendar.Give(townId, it.Id);
+                        var lines = Calendar.Give(townId, r.Id);
                         Close();
                         if (onGive != null) onGive(lines);
-                    }, 18);
-                    Ui.Size(b, 280, 46);
+                    }, 17);
+                    Ui.Size(b, 280, 56);
                 }
             }
-            Ui.Button(v.transform, "不送了（ESC）", Close, 20, true);
+            Ui.Button(v.transform, "下次再說（ESC）", Close, 20, true);
         }
 
         void Update()
@@ -270,7 +298,7 @@ namespace MarsDiner
         void OnDestroy() { IsOpen = false; ShopScreen.WorldOpen = false; }
     }
 
-    /// <summary>行事曆畫面（C 鍵或暫停選單）：這一季 14 天，標出節慶和生日；下面列四季節慶和居民的生日、已知喜好。</summary>
+    /// <summary>行事曆畫面（C 鍵或暫停選單）：這一季 14 天，標出節慶和登陸紀念日；下面列四季節慶和居民的家鄉菜線索。</summary>
     public class CalendarPanel : MonoBehaviour
     {
         public static bool IsOpen;
@@ -322,7 +350,7 @@ namespace MarsDiner
                     Ui.Label(cell.transform, d == today ? "<color=#ffd24a>" + d + "　今天</color>" : (d < today ? "<color=#8a93a8>" + d + "</color>" : d + ""), 18);
                     string body = "";
                     if (f != null) body += "<color=#ffd24a>" + f.Name + "</color>\n";
-                    foreach (var id in bd) body += "<color=#ff8ab0>" + TownsfolkData.Get(id).Name + "生日</color>\n";
+                    foreach (var id in bd) body += "<color=#ff8ab0>" + TownsfolkData.Get(id).Name + "登陸日</color>\n";
                     Ui.Label(cell.transform, "<size=14>" + body.TrimEnd('\n') + "</size>", 14);
                 }
             }
@@ -330,11 +358,11 @@ namespace MarsDiner
             Ui.Label(v.transform, "四季節慶", 22, Ui.Yellow);
             foreach (var f in Calendar.Festivals)
                 Ui.Label(v.transform, SideContent.SeasonNames[f.Season] + " 第 " + f.Day + " 天　" + Ui.Y(f.Name) + "　<size=16>" + f.Desc + "</size>", 18);
-            Ui.Label(v.transform, "居民的生日與喜好（靠近居民按 " + Ui.Key("Q") + " 送禮，生日當天好感加倍）", 22, Ui.Yellow);
+            Ui.Label(v.transform, "居民的登陸紀念日與口味（靠近居民按 " + Ui.Key("Q") + " 請他吃一道菜，登陸紀念日當天信任加倍）", 22, Ui.Yellow);
             foreach (var d in TownsfolkData.All)
             {
                 if (!Colony.Arrived(d.Id)) continue;
-                Ui.Label(v.transform, d.Name + "　<size=16>生日 " + Calendar.BirthdayText(d.Id) + "　已知喜好：" + Calendar.KnownTastes(d.Id) + "</size>", 18);
+                Ui.Label(v.transform, d.Name + "　<size=16>登陸紀念日 " + Calendar.BirthdayText(d.Id) + "　家鄉：" + Calendar.Tastes[d.Id].HomeTown + "　" + Calendar.KnownTastes(d.Id) + "</size>", 18);
             }
             Ui.Label(v.transform, "<color=#8a93a8>" + Ui.Key("C") + " / " + Ui.Key("ESC") + " 關閉</color>", 16, null, false, TextAnchor.MiddleCenter);
         }

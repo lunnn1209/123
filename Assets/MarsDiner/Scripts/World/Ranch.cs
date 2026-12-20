@@ -8,13 +8,15 @@ namespace MarsDiner
     /// <summary>牧場可以養的生物：活捉後帶回來，每天產出一種材料。</summary>
     public class RanchAnimal
     {
-        public string Species, Product, ProductName, Sprite, Line;
+        public string Species, Product, ProductName, Sprite, Line, Food;
     }
 
     /// <summary>
-    /// 火星牧場（v0.48，P3）：在補給站蓋「火星牧場」之後，地底用電擊網活捉可以馴養的生物，就會帶回牧場（最多 6 隻）。
-    /// 每天早上產出材料，到牧場按 E 收；每天摸摸牠們，開心度 6 以上產量多一半。
-    /// 旗標：rn_&lt;id&gt; 隻數、rh_&lt;id&gt; 開心度 0～10、rp_&lt;id&gt; 最後摸摸的日子、rk_&lt;id&gt; 待收的產品。
+    /// 地底生態艙（v0.48 加入，v0.60 改版）：在補給站蓋「地底生態艙」之後，地底用電擊網活捉可以馴養的生物，就會帶回來（最多 6 隻）。
+    /// 每天早上產出材料，到生態艙按 E 收。
+    /// 跟餐館連在一起：晚上營業會產生「廚餘」，拿廚餘餵牠們活力 +2；沒廚餘也可以用牠們愛吃的食材餵（活力 +1）。
+    /// 當天有餵的才會全量生產（沒餵只產一半），活力 6 以上再多一半。
+    /// 旗標：rn_&lt;id&gt; 隻數、rh_&lt;id&gt; 活力 0～10、rp_&lt;id&gt; 最後餵食的日子、rk_&lt;id&gt; 待收的產品。
     /// </summary>
     public static class Ranch
     {
@@ -22,10 +24,10 @@ namespace MarsDiner
 
         public static readonly RanchAnimal[] Animals =
         {
-            new RanchAnimal { Species = "crawler", Product = "marsegg", ProductName = "甲殼蟲蛋", Sprite = "crawler", Line = "甲殼蟲在乾草堆裡生了蛋。" },
-            new RanchAnimal { Species = "sandmouse", Product = "marsmilk", ProductName = "沙鼠奶", Sprite = "sandmouse", Line = "紅沙鼠喝飽水，擠得出香濃的奶。" },
-            new RanchAnimal { Species = "frosthare", Product = "marsmilk", ProductName = "沙鼠奶", Sprite = "frosthare", Line = "霜跳兔的奶冰冰涼涼的。" },
-            new RanchAnimal { Species = "glowmoth", Product = "glowsilk", ProductName = "螢光絲", Sprite = "glowmoth", Line = "螢光蛾吐出會發亮的絲。" },
+            new RanchAnimal { Species = "crawler", Product = "marsegg", ProductName = "甲殼蟲蛋", Sprite = "crawler", Line = "甲殼蟲在乾草堆裡生了蛋。", Food = "fungus" },
+            new RanchAnimal { Species = "sandmouse", Product = "marsmilk", ProductName = "沙鼠奶", Sprite = "sandmouse", Line = "紅沙鼠喝飽水，擠得出香濃的奶。", Food = "potato" },
+            new RanchAnimal { Species = "frosthare", Product = "marsmilk", ProductName = "沙鼠奶", Sprite = "frosthare", Line = "霜跳兔的奶冰冰涼涼的。", Food = "ice" },
+            new RanchAnimal { Species = "glowmoth", Product = "glowsilk", ProductName = "螢光絲", Sprite = "glowmoth", Line = "螢光蛾吐出會發亮的絲。", Food = "microbe" },
         };
 
         public static bool Built { get { return GameState.Has("ranch"); } }
@@ -47,10 +49,10 @@ namespace MarsDiner
             GameState.Flags["rn_" + sp.Id] = Count(sp.Id) + 1;
             if (first && Happy(sp.Id) == 0) GameState.Flags["rh_" + sp.Id] = 3;
             Story.AddStat("ranch_adopt");
-            return sp.Name + "帶回牧場了（" + Total + "/" + Capacity + "）";
+            return sp.Name + "帶回生態艙了（" + Total + "/" + Capacity + "）";
         }
 
-        /// <summary>過夜：產出材料（待收最多 3 天份），沒摸摸的開心度 -1。</summary>
+        /// <summary>過夜：產出材料（待收最多 3 天份）；沒餵的只產一半、活力 -1。</summary>
         public static void AdvanceDay()
         {
             if (!Built) return;
@@ -58,11 +60,10 @@ namespace MarsDiner
             {
                 int n = Count(a.Species);
                 if (n == 0) continue;
-                int make = n + (Happy(a.Species) >= 6 ? (n + 1) / 2 : 0);
+                bool fed = GameState.Flag("rp_" + a.Species) == GameState.Day; // Day 還沒 +1，是「今天」
+                int make = fed ? n + (Happy(a.Species) >= 6 ? (n + 1) / 2 : 0) : n / 2;
                 GameState.Flags["rk_" + a.Species] = Mathf.Min(Pending(a.Species) + make, (n + (n + 1) / 2) * 3);
-                // 前一天（Day 還沒 +1 之前）沒摸摸就不開心
-                if (GameState.Flag("rp_" + a.Species) != GameState.Day)
-                    GameState.Flags["rh_" + a.Species] = Mathf.Max(0, Happy(a.Species) - 1);
+                if (!fed) GameState.Flags["rh_" + a.Species] = Mathf.Max(0, Happy(a.Species) - 1);
             }
         }
 
@@ -74,12 +75,20 @@ namespace MarsDiner
             GameState.Flags["rn_" + sp] = n - 1; // 還沒收的產品留著，照樣可以收
         }
 
-        public static void Pet(string sp)
+        /// <summary>餵食：先用廚餘（活力 +2），沒有就用牠愛吃的食材（活力 +1）。回傳用了什麼（null＝沒東西可以餵）。</summary>
+        public static string Feed(string sp)
         {
-            if (PettedToday(sp)) return;
+            if (PettedToday(sp)) return null;
+            var a = Get(sp);
+            int gain;
+            string used;
+            if (GameState.Storage["scraps"] > 0) { GameState.Storage["scraps"] -= 1; gain = 2; used = "廚餘"; }
+            else if (GameState.Storage[a.Food] > 0) { GameState.Storage[a.Food] -= 1; gain = 1; used = GameState.ItemName(a.Food); }
+            else return null;
             GameState.Flags["rp_" + sp] = GameState.Day;
-            GameState.Flags["rh_" + sp] = Mathf.Min(10, Happy(sp) + 1);
+            GameState.Flags["rh_" + sp] = Mathf.Min(10, Happy(sp) + gain);
             Skills.AddXp("farm", 2);
+            return used;
         }
 
         /// <summary>收全部待收的產品，回傳收到的文字。</summary>
@@ -116,7 +125,7 @@ namespace MarsDiner
             get
             {
                 int k = Ranch.PendingTotal;
-                return "火星牧場（" + Ranch.Total + "/" + Ranch.Capacity + " 隻）" + (k > 0 ? "　<color=#ffd24a>有 " + k + " 個產品可以收</color>" : "");
+                return "地底生態艙（" + Ranch.Total + "/" + Ranch.Capacity + " 隻）" + (k > 0 ? "　<color=#ffd24a>有 " + k + " 個產品可以收</color>" : "");
             }
         }
 
@@ -216,7 +225,7 @@ namespace MarsDiner
         }
     }
 
-    /// <summary>牧場畫面：收產品、摸摸每一種動物。</summary>
+    /// <summary>生態艙畫面：收產品、餵每一種動物。</summary>
     public class RanchPanel : MonoBehaviour
     {
         public static bool IsOpen;
@@ -257,9 +266,9 @@ namespace MarsDiner
             srt.pivot = new Vector2(0.5f, 0.5f);
             srt.anchoredPosition = new Vector2(0, 10);
             srt.sizeDelta = new Vector2(780, 640);
-            Ui.Header(v.transform, "火星牧場　" + Ranch.Total + "/" + Ranch.Capacity + " 隻", 28);
+            Ui.Header(v.transform, "地底生態艙　廚餘 " + GameState.Storage["scraps"] + "　｜　" + Ranch.Total + "/" + Ranch.Capacity + " 隻", 28);
             if (Ranch.Total == 0)
-                Ui.Label(v.transform, "牧場還空空的。\n到地底用" + Ui.Y("電擊網") + "（" + Ui.Key("Q") + "）活捉" + Ui.Y("火星甲殼蟲、紅沙鼠、霜跳兔、螢光蛾") + "，就會自動帶回來。", 18, null, false, TextAnchor.MiddleCenter);
+                Ui.Label(v.transform, "生態艙還空空的。\n到地底用" + Ui.Y("電擊網") + "（" + Ui.Key("Q") + "）活捉" + Ui.Y("火星甲殼蟲、紅沙鼠、霜跳兔、螢光蛾") + "，就會自動帶回生態艙。", 18, null, false, TextAnchor.MiddleCenter);
             int k = Ranch.PendingTotal;
             var cb = Ui.Button(v.transform, k > 0 ? "收產品（" + k + " 個）" : "今天的產品收完了", Collect, 22, true);
             Ui.SetInteractable(cb, k > 0);
@@ -276,17 +285,24 @@ namespace MarsDiner
                 Ui.Size(ic.rectTransform, 56, 36);
                 int h = Ranch.Happy(a.Species);
                 var info = Ui.Label(row.transform, sp.Name + " ×" + n + "　" + Ranch.Hearts(h) +
-                    "\n<size=14>每天產出 " + Ui.Y(a.ProductName) + "　" + (h >= 6 ? "<color=#8cff7a>很開心：產量 +50%</color>" : "<color=#8a93a8>開心度 6 以上產量 +50%</color>") + "</size>", 18);
+                    "\n<size=14>產出 " + Ui.Y(a.ProductName) + "　愛吃 " + GameState.ItemName(a.Food) + "（有 " + GameState.Storage[a.Food] + "）　" + (h >= 6 ? "<color=#8cff7a>活力充沛：產量 +50%</color>" : "<color=#8a93a8>活力 6 以上產量 +50%</color>") + "</size>", 18);
                 Ui.Size(info.rectTransform, -1, -1, 1);
                 bool petted = Ranch.PettedToday(a.Species);
                 string id = a.Species;
-                var pb = Ui.Button(row.transform, petted ? "摸過了" : "摸摸", () => { Ranch.Pet(id); Sfx.Play("goal", 0.6f, 1.4f); msg = sp.Name + "開心地蹭了蹭你。"; Build(); }, 18);
-                Ui.SetInteractable(pb, !petted);
+                bool canFeed = GameState.Storage["scraps"] > 0 || GameState.Storage[a.Food] > 0;
+                var pb = Ui.Button(row.transform, petted ? "餵過了" : "餵食", () =>
+                {
+                    var used = Ranch.Feed(id);
+                    Sfx.Play("goal", 0.6f, 1.4f);
+                    msg = used == null ? "沒有可以餵的東西。" : sp.Name + "吃了" + used + "，看起來很有精神。";
+                    Build();
+                }, 18);
+                Ui.SetInteractable(pb, !petted && canFeed);
                 Ui.Size(pb, 88, 44);
                 var rb = Ui.Button(row.transform, "放生", () => { Ranch.Release(id); Sfx.Play("click", 0.7f, 0.8f); msg = "放生了一隻" + sp.Name + "，牠慢慢走回地底。"; if (pen != null) pen.Refresh(); Build(); }, 16);
                 Ui.Size(rb, 72, 44);
             }
-            Ui.Label(v.transform, "<size=14><color=#8a93a8>每天摸摸一次開心度 +1，沒摸會 -1。產品放著最多存 3 天。蛋、奶、絲可以做新料理。牧場滿了就不會再帶動物回來，想換別種可以先放生。</color></size>", 14);
+            Ui.Label(v.transform, "<size=14><color=#8a93a8>晚上營業會產生廚餘，每天餵一次：廚餘活力 +2、愛吃的食材活力 +1；沒餵只產一半、活力 -1。產品放著最多存 3 天。生態艙滿了就不會再帶動物回來，想換別種可以先放生。</color></size>", 14);
             Ui.Button(v.transform, "離開（ESC）", Close, 20, true);
         }
 

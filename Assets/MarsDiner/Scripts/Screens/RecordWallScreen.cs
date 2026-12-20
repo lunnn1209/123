@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace MarsDiner
 {
     /// <summary>
-    /// 開墾紀錄牆（v0.37，像星露谷的社區中心）：在你家牆上。
+    /// 開墾紀錄牆（v0.37）：在你家牆上。
     /// 每一組列出要交的東西（綠＝夠、紅＝不夠），交齊就拿獎勵（加工機、菜單格、道具、錢）。
     /// </summary>
     public class RecordWallScreen : MonoBehaviour
@@ -105,7 +105,7 @@ namespace MarsDiner
             // v0.43：居民 8 顆心事件送的紀念品
             var keeps = TownsfolkData.Keepsakes();
             Ui.Header(v.transform, "居民的紀念品　" + keeps.Count + " / 9", 24);
-            Ui.Label(v.transform, keeps.Count == 0 ? "<color=#8a93a8>和居民的好感到 8 顆心，會收到可以掛在牆上的紀念品。</color>"
+            Ui.Label(v.transform, keeps.Count == 0 ? "<color=#8a93a8>和居民的信任到 8，會收到可以掛在牆上的紀念品。</color>"
                                                   : string.Join("\n", keeps.ToArray()), 18);
 
             var go = Ui.Button(rt, "離開 [E]", Close, 24);

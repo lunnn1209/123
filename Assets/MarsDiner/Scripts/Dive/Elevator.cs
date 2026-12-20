@@ -1,24 +1,58 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace MarsDiner
 {
     /// <summary>
-    /// 地底電梯／中繼站（v0.49，P3）：每 25 公尺有一座古老的中繼站（25～150 公尺共 6 座）。
-    /// 挖到中繼站裡面就啟用（旗標 el_&lt;i&gt;），之後在氣閘或任何已啟用的中繼站按 T 就能直接搭電梯過去，深層不用從頭挖。
-    /// 每次下潛，每座中繼站可以補一次氧氣（補到 60%）。
+    /// 中繼信標（v0.49 加入，v0.61 改版：不再每 25 公尺固定一站）：
+    /// 在補給站買「中繼信標」，下潛時在想要的位置按 T 架設（10 公尺以下、最多 4 座），會挖出一個小平台。
+    /// 之後在氣閘或任何信標按 T 就能直接過去。地形每天會變，但信標的位置會保留，每次下潛都會重新挖好平台。
+    /// 每次下潛，每座信標可以補一次氧氣（補到 60%）。
+    /// 旗標：eb_n 架了幾座、eb_&lt;i&gt; 位置（列×1000＋行）、beacon_items 身上有幾個信標。
     /// </summary>
     public static class Elevator
     {
-        public const int Count = 6;
-        public const int X0 = 3, X1 = 9; // 中繼站的橫向範圍（格）
-        public static int Depth(int i) { return 25 * (i + 1); }
-        public static int Row(int i) { return DivePhase.SURF + Depth(i) / DivePhase.METERS_PER_TILE; }
-        public static bool Has(int i) { return GameState.Flag("el_" + i) > 0; }
-        public static int Unlocked { get { int n = 0; for (int i = 0; i < Count; i++) if (Has(i)) n++; return n; } }
-        public static string Name(int i) { return "中繼站 " + Depth(i) + " 公尺（" + DivePhase.LAYERS[DivePhase.LayerAt(Depth(i))].Name + "）"; }
+        public const int Max = 4, W = 7; // 最多幾座、平台寬度
+        public const int Price = 150;
+        public static readonly Dictionary<string, int> Needs = new Dictionary<string, int> { { "iron", 3 }, { "copper", 2 } };
+        public static int Count { get { return GameState.Flag("eb_n"); } }
+        public static int Items { get { return GameState.Flag("beacon_items"); } set { GameState.Flags["beacon_items"] = value; } }
+        public static int Row(int i) { return GameState.Flag("eb_" + i) / 1000; }
+        public static int X0(int i) { return GameState.Flag("eb_" + i) % 1000; }
+        public static int Depth(int i) { return (Row(i) - DivePhase.SURF) * DivePhase.METERS_PER_TILE; }
+        public static bool Has(int i) { return i < Count; }
+        public static int Unlocked { get { return Count; } }
+        public static int Deepest { get { int d = 0; for (int i = 0; i < Count; i++) d = Mathf.Max(d, Depth(i)); return d; } }
+        public static string Name(int i) { return "中繼信標 " + (i + 1) + "（" + Depth(i) + " 公尺・" + DivePhase.LAYERS[DivePhase.LayerAt(Depth(i))].Name + "）"; }
+
+        public static void Add(int row, int x0)
+        {
+            int n = Count;
+            GameState.Flags["eb_" + n] = row * 1000 + x0;
+            GameState.Flags["eb_n"] = n + 1;
+        }
+
+        /// <summary>舊存檔（v0.49～v0.60 固定中繼站）：啟用過幾站就退幾個信標。</summary>
+        public static void Migrate()
+        {
+            if (GameState.Flag("eb_migrated") > 0) return;
+            GameState.Flags["eb_migrated"] = 1;
+            int n = 0;
+            for (int i = 0; i < 6; i++) if (GameState.Flag("el_" + i) > 0) n++;
+            if (n > 0) Items += Mathf.Min(Max, n);
+        }
+
+        public static bool CanBuy { get { return GameState.Money >= Price && Needs.All(kv => GameState.Minerals[kv.Key] >= kv.Value); } }
+        public static void Buy()
+        {
+            if (!CanBuy) return;
+            GameState.Money -= Price;
+            foreach (var kv in Needs) GameState.Minerals[kv.Key] -= kv.Value;
+            Items += 1;
+        }
     }
 
     public partial class DivePhase
@@ -27,47 +61,48 @@ namespace MarsDiner
         readonly List<Light> stationLights = new List<Light>();
         int lastStation = -2;
 
-        /// <summary>挖出 6 座中繼站：3 格高的空間＋金屬地板，牆上一塊會發光的電梯面板。</summary>
+        /// <summary>每次下潛：在每座信標的位置挖出平台（3 格高＋金屬地板＋發光面板）。</summary>
         void CarveStations()
         {
-            for (int i = 0; i < Elevator.Count; i++)
-            {
-                int r = Elevator.Row(i);
-                if (r >= ROWS - 2) continue;
-                for (int x = Elevator.X0; x <= Elevator.X1; x++)
-                {
-                    for (int y = r - 3; y < r; y++) grid[y * COLS + x] = EMPTY;
-                    grid[r * COLS + x] = BEDROCK;
-                }
-                crawlers.RemoveAll(c =>
-                {
-                    bool inside = c.Pos.x >= Elevator.X0 - 1 && c.Pos.x <= Elevator.X1 + 1 && c.Pos.y >= r - 4 && c.Pos.y <= r;
-                    if (inside && c.Sq != null) Destroy(c.Sq.gameObject);
-                    return inside;
-                });
-                pickups.RemoveAll(p => p.Cell.x >= Elevator.X0 && p.Cell.x <= Elevator.X1 && p.Cell.y >= r - 3 && p.Cell.y <= r);
-                var on = Elevator.Has(i);
-                var col = on ? GameState.Hex("#7dffb0") : GameState.Hex("#6a7088");
-                var st = new GameObject("station_" + i).transform;
-                st.SetParent(world, false);
-                st.localPosition = new Vector3((Elevator.X0 + Elevator.X1 + 1) / 2f, -r, 0);
-                Art.Box(st, new Vector3(0, 1.4f, 0.9f), new Vector3(1.2f, 1.6f, 0.1f), Art.Solid(GameState.Hex("#3a3f4c"), 0.5f, 0.6f), "panel");
-                Art.Box(st, new Vector3(0, 1.6f, 0.84f), new Vector3(0.8f, 0.5f, 0.05f), Art.Glow(null, col, on ? 2.4f : 0.6f, false), "screen");
-                Art.Box(st, new Vector3(-2.6f, 1.5f, 0.9f), new Vector3(0.15f, 3f, 0.15f), Art.Solid(GameState.Hex("#7c8394"), 0.45f, 0.5f), "rail_l");
-                Art.Box(st, new Vector3(2.6f, 1.5f, 0.9f), new Vector3(0.15f, 3f, 0.15f), Art.Solid(GameState.Hex("#7c8394"), 0.45f, 0.5f), "rail_r");
-                stationLights.Add(Art.PointLight(st, new Vector3(0, 2.2f, -0.8f), col, on ? 5f : 1.5f, 1.2f));
-            }
+            for (int i = 0; i < Elevator.Count; i++) CarveStation(i, false);
         }
 
-        /// <summary>玩家在哪一座中繼站裡（-1＝不在）。</summary>
+        void CarveStation(int i, bool live)
+        {
+            int r = Elevator.Row(i), x0 = Elevator.X0(i);
+            if (r >= ROWS - 2 || r < SURF + 2) return;
+            for (int x = x0; x < x0 + Elevator.W && x < COLS - 1; x++)
+            {
+                for (int y = r - 3; y < r; y++) { grid[y * COLS + x] = EMPTY; if (live) MarkDirty(x, y); }
+                grid[r * COLS + x] = BEDROCK;
+                if (live) MarkDirty(x, r);
+            }
+            crawlers.RemoveAll(c =>
+            {
+                bool inside = c.Pos.x >= x0 - 1 && c.Pos.x <= x0 + Elevator.W && c.Pos.y >= r - 4 && c.Pos.y <= r;
+                if (inside && c.Sq != null) Destroy(c.Sq.gameObject);
+                return inside;
+            });
+            pickups.RemoveAll(p => p.Cell.x >= x0 && p.Cell.x < x0 + Elevator.W && p.Cell.y >= r - 3 && p.Cell.y <= r);
+            var col = GameState.Hex("#7dffb0");
+            var st = new GameObject("beacon_" + i).transform;
+            st.SetParent(world, false);
+            st.localPosition = new Vector3(x0 + Elevator.W / 2f, -r, 0);
+            Art.Box(st, new Vector3(0, 1.4f, 0.9f), new Vector3(1.2f, 1.6f, 0.1f), Art.Solid(GameState.Hex("#3a3f4c"), 0.5f, 0.6f), "panel");
+            Art.Box(st, new Vector3(0, 1.6f, 0.84f), new Vector3(0.8f, 0.5f, 0.05f), Art.Glow(null, col, 2.4f, false), "screen");
+            Art.Box(st, new Vector3(0, 2.8f, 0.9f), new Vector3(0.12f, 0.9f, 0.12f), Art.Solid(GameState.Hex("#7c8394"), 0.45f, 0.5f), "mast");
+            Art.Box(st, new Vector3(0, 3.25f, 0.9f), new Vector3(0.3f, 0.3f, 0.3f), Art.Glow(null, col, 3f, false), "lamp");
+            stationLights.Add(Art.PointLight(st, new Vector3(0, 2.2f, -0.8f), col, 5f, 1.2f));
+        }
+
+        /// <summary>玩家在哪一座信標的平台上（-1＝不在）。</summary>
         int StationAt()
         {
             var c = pPos + P_SIZE / 2;
-            if (c.x < Elevator.X0 || c.x > Elevator.X1 + 1) return -1;
             for (int i = 0; i < Elevator.Count; i++)
             {
-                int r = Elevator.Row(i);
-                if (c.y >= r - 3.2f && c.y <= r) return i;
+                int r = Elevator.Row(i), x0 = Elevator.X0(i);
+                if (c.x >= x0 && c.x <= x0 + Elevator.W && c.y >= r - 3.2f && c.y <= r) return i;
             }
             return -1;
         }
@@ -75,44 +110,55 @@ namespace MarsDiner
         void UpdateStations()
         {
             int s = StationAt();
-            if (s != lastStation && s >= 0)
+            if (s != lastStation && s >= 0 && !stationRefilled.Contains(s) && oxygen < MaxOxy * 0.6f)
             {
-                if (!Elevator.Has(s))
-                {
-                    GameState.Flags["el_" + s] = 1;
-                    Sfx.Play("levelup", 0.8f);
-                    ShowMsg("啟用了" + Ui.Y(Elevator.Name(s)) + "！之後在氣閘按 " + Ui.Key("T") + " 就能直接搭電梯下來。", 4f);
-                    Goals.AddXp(15);
-                    if (s < stationLights.Count && stationLights[s] != null) { stationLights[s].color = GameState.Hex("#7dffb0"); stationLights[s].intensity = 5f; }
-                }
-                if (!stationRefilled.Contains(s) && oxygen < MaxOxy * 0.6f)
-                {
-                    stationRefilled.Add(s);
-                    oxygen = MaxOxy * 0.6f;
-                    Sfx.Play("ding", 0.8f, 1.2f);
-                    Float(pPos + Vector2.up * 0.2f, "中繼站補氧 → 60%", Ui.Cyan);
-                }
+                stationRefilled.Add(s);
+                oxygen = MaxOxy * 0.6f;
+                Sfx.Play("ding", 0.8f, 1.2f);
+                Float(pPos + Vector2.up * 0.2f, "信標補氧 → 60%", Ui.Cyan);
             }
             lastStation = s;
             if (!Keys.ElevatorPressed) return;
             bool atAirlock = InAirlock();
-            if (!atAirlock && s < 0) return;
-            if (Elevator.Unlocked == 0) { ShowMsg("還沒有啟用任何中繼站。往下挖，每 25 公尺有一座。", 2.5f); return; }
+            if (!atAirlock && s < 0) { TryDeployBeacon(); return; }
+            if (Elevator.Count == 0) { ShowMsg("還沒有架設任何中繼信標。到補給站買信標，在地底按 " + Ui.Key("T") + " 架設。", 3f); return; }
             ElevatorPanel.Open(transform, atAirlock ? -1 : s, TeleportTo);
         }
 
-        /// <summary>搭電梯：-1＝回氣閘，其他＝第 i 座中繼站。</summary>
+        /// <summary>在玩家腳下架設一座信標，挖出平台。</summary>
+        void TryDeployBeacon()
+        {
+            int depthM = Mathf.FloorToInt(pPos.y + P_SIZE.y - SURF) * METERS_PER_TILE;
+            if (Elevator.Items <= 0) { ShowMsg("身上沒有中繼信標。到補給站買（$" + Elevator.Price + "＋鐵礦 3、銅礦 2）。", 3f); return; }
+            if (depthM < 10) { ShowMsg("太淺了，至少要在地下 10 公尺才能架信標。", 2.5f); return; }
+            if (Elevator.Count >= Elevator.Max) { ShowMsg("信標最多架 " + Elevator.Max + " 座。", 2.5f); return; }
+            int r = Mathf.FloorToInt(pPos.y + P_SIZE.y + 0.05f);
+            int x0 = Mathf.Clamp(Mathf.FloorToInt(pPos.x + P_SIZE.x / 2) - Elevator.W / 2, 1, COLS - 1 - Elevator.W);
+            for (int i = 0; i < Elevator.Count; i++)
+                if (Mathf.Abs(Elevator.Row(i) - r) < 5 && Mathf.Abs(Elevator.X0(i) - x0) < Elevator.W + 2) { ShowMsg("離其他信標太近了。", 2f); return; }
+            Elevator.Items -= 1;
+            Elevator.Add(r, x0);
+            CarveStation(Elevator.Count - 1, true);
+            pPos = new Vector2(pPos.x, r - P_SIZE.y - 0.01f);
+            pVel = Vector2.zero;
+            lastStation = StationAt();
+            Sfx.Play("levelup", 0.8f);
+            Goals.AddXp(10);
+            ShowMsg("架好了" + Ui.Y(Elevator.Name(Elevator.Count - 1)) + "！之後在氣閘按 " + Ui.Key("T") + " 就能直接過來。", 4f);
+        }
+
+        /// <summary>傳送：-1＝回氣閘，其他＝第 i 座信標。</summary>
         void TeleportTo(int i)
         {
             Sfx.Play("jet", 0.7f, 0.8f);
             if (i < 0) pPos = new Vector2(4f, SURF - P_SIZE.y - 0.01f);
-            else pPos = new Vector2((Elevator.X0 + Elevator.X1) / 2f, Elevator.Row(i) - P_SIZE.y - 0.01f);
+            else pPos = new Vector2(Elevator.X0(i) + Elevator.W / 2f, Elevator.Row(i) - P_SIZE.y - 0.01f);
             pVel = Vector2.zero;
             leftBase = true;
             invuln = 1.5f;
             lastStation = StationAt();
             SnapCamera();
-            ShowMsg(i < 0 ? "電梯回到地表氣閘。" : "抵達" + Elevator.Name(i) + "。" + LAYERS[LayerAt(Elevator.Depth(i))].Warn, 3f);
+            ShowMsg(i < 0 ? "傳送回地表氣閘。" : "抵達" + Elevator.Name(i) + "。" + LAYERS[LayerAt(Elevator.Depth(i))].Warn, 3f);
         }
     }
 
@@ -149,10 +195,10 @@ namespace MarsDiner
             srt.pivot = new Vector2(0.5f, 0.5f);
             srt.anchoredPosition = Vector2.zero;
             srt.sizeDelta = new Vector2(560, 560);
-            Ui.Header(v.transform, "地底電梯", 28);
+            Ui.Header(v.transform, "中繼信標傳送", 28);
             Ui.Label(v.transform, "<size=14>目前位置：" + (from < 0 ? "地表氣閘" : Elevator.Name(from)) + "　｜　按數字鍵或點按鈕</size>", 14, null, false, TextAnchor.MiddleCenter);
             if (from >= 0) stops.Add(-1);
-            for (int i = 0; i < Elevator.Count; i++) if (Elevator.Has(i) && i != from) stops.Add(i);
+            for (int i = 0; i < Elevator.Count; i++) if (i != from) stops.Add(i);
             for (int k = 0; k < stops.Count; k++)
             {
                 int s = stops[k];

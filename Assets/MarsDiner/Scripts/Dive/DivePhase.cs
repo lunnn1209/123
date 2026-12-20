@@ -1175,7 +1175,7 @@ namespace MarsDiner
                         if (GameState.IsMineral(drop))
                         {
                             Skills.AddXp("explore", 1); // v0.45 探勘經驗
-                            if (Rand() < Skills.ExtraOreChance) Give(drop, hitCell); // 探勘專精「礦工」
+                            if (Rand() < Skills.ExtraOreChance) Give(drop, hitCell); // 探勘徽章「礦工」
                         }
                     }
                 }
@@ -1363,11 +1363,7 @@ namespace MarsDiner
             if (tutPanel != null && GameState.Flag("tut_dive") >= 4) GameState.Flags["tut_dive"] = TUT_DONE; // 回到基地就算學會了
             laser.enabled = laserLight.enabled = false;
             var b = new Dictionary<string, int>(bag);
-            if (blackout && !GameState.Grace)
-            {
-                foreach (var k in new List<string>(b.Keys)) b[k] = b[k] / 2;
-                primeCaught /= 2;
-            }
+            // v0.61：氧氣用完不再掉東西，改成付救援費＋隔天體力變少（在 GameManager 結算）
             int meatBack;
             b.TryGetValue("meat", out meatBack);
             Kitchen.DivePrime = Mathf.Min(primeCaught, meatBack);
@@ -1692,7 +1688,7 @@ namespace MarsDiner
                 }
                 if (Bestiary.Record(sp, true) && firstNet == null) firstNet = sp;
                 var adopt = Ranch.TryAdopt(sp); // v0.48：可以養的帶回牧場
-                if (adopt != null) { Float(cr.Pos + Vector2.up * 1.4f, "→ 牧場", Ui.Cyan); ShowMsg(adopt, 2.5f); }
+                if (adopt != null) { Float(cr.Pos + Vector2.up * 1.4f, "→ 生態艙", Ui.Cyan); ShowMsg(adopt, 2.5f); }
                 lastNet = sp;
                 caught++;
             }
@@ -1834,7 +1830,7 @@ namespace MarsDiner
                 "教學 1/5｜往右走出氣閘　" + Ui.Key("D"),
                 "教學 2/5｜按住 " + Ui.Key("滑鼠左鍵") + " 對準方塊挖掘，往下挖到 6 公尺",
                 "教學 3/5｜挖到礦石或撿到素材，會自動收進背包",
-                "教學 4/5｜注意左上角的氧氣！用完會被拖回去，東西掉一半",
+                "教學 4/5｜注意左上角的氧氣！用完會叫救援無人機，要付救援費",
                 "教學 5/5｜回到氣閘按 " + Ui.Key("E") + " 收工，或在任何地方按 " + Ui.Key("R") + " 用返回信標",
             };
             tutLabel.text = st < text.Length ? text[st] : "";
@@ -1887,9 +1883,9 @@ namespace MarsDiner
 
             if (InAirlock())
                 hintLabel.text = (leftBase ? Ui.Key("E") + " 返回基地，結束今天的探勘" : "往右走出氣閘，開始探勘 →　" + Ui.Key("A/D") + " 移動") +
-                                 (Elevator.Unlocked > 0 ? "｜" + Ui.Key("T") + " 地底電梯" : "");
+                                 (Elevator.Count > 0 ? "｜" + Ui.Key("T") + " 信標傳送" : "");
             else if (StationAt() >= 0)
-                hintLabel.text = Ui.Key("T") + " 搭電梯（回氣閘或其他中繼站）";
+                hintLabel.text = Ui.Key("T") + " 傳送（回氣閘或其他信標）";
             else if (jetting)
                 hintLabel.text = "噴射背包啟動中（耗氧 ×4）";
             else
