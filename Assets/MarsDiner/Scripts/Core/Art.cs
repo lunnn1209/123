@@ -57,13 +57,23 @@ namespace MarsDiner
         }
 
         /// <summary>UI 用的九宮格圖：PPU 50，在 1280x720 畫布上邊框是 2 倍像素。</summary>
+        /// <summary>v0.56：新風格 UI 圖的九宮格邊寬（左、下、右、上），沒列的用呼叫時給的 border。</summary>
+        static readonly Dictionary<string, Vector4> UiBorders = new Dictionary<string, Vector4>
+        {
+            { "ui_panel", new Vector4(8, 8, 8, 8) },
+            { "ui_btn_danger", new Vector4(11, 3, 11, 3) },
+            { "ui_btn_danger_hover", new Vector4(11, 3, 11, 3) },
+        };
+
         public static Sprite UiSprite(string name, int border = 4)
         {
             Sprite s;
             if (sprites.TryGetValue(name, out s) && s != null) return s;
             var t = Tex(name);
+            Vector4 b4;
+            if (border == 0 || !UiBorders.TryGetValue(name, out b4)) b4 = new Vector4(border, border, border, border);
             s = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 50f, 0,
-                SpriteMeshType.FullRect, new Vector4(border, border, border, border));
+                SpriteMeshType.FullRect, b4);
             sprites[name] = s;
             return s;
         }

@@ -119,7 +119,7 @@ namespace MarsDiner
 #endif
     public static class Menus
     {
-        public const string Version = "v0.55";
+        public const string Version = "v0.56";
         /// <summary>子視窗用 ESC 關閉的那一幀，避免同一個 ESC 又把暫停選單關掉。</summary>
         public static int ClosedFrame = -1;
     }
@@ -294,26 +294,28 @@ namespace MarsDiner
             Ui.Stretch(shade.rectTransform);
             shade.raycastTarget = true;
             root = shade.gameObject;
-            var v = Ui.CenterPanel(root.transform, 480);
+            var v = Ui.CenterPanel(root.transform, 580);
             Ui.Header(v.transform, "暫停");
             Ui.Label(v.transform, "第 " + Ui.Y(GameState.Day + "") + " 個火星日　存檔 " + (GameState.Slot + 1) +
-                                  "\n遊玩時間 " + SaveSystem.FormatTime(GameState.PlayTime), 22, null, true, TextAnchor.MiddleCenter);
+                                  "　遊玩時間 " + SaveSystem.FormatTime(GameState.PlayTime), 22, null, true, TextAnchor.MiddleCenter);
             var sum = Story.Summary();
             if (sum != "") Ui.Label(v.transform, sum, 18, Ui.Cyan, true, TextAnchor.MiddleCenter);
             Ui.Button(v.transform, "繼續遊戲", Close, 28);
-            // v0.47：功能按鈕兩個一排，避免暫停選單太長
+            // v0.47：功能按鈕兩個一排；v0.56：其餘按鈕也兩個一排，新邊框比較粗，整個選單才放得進畫面
             var r1 = Ui.Row(v.transform, 8, true);
             Ui.Button(r1.transform, "生物圖鑑 " + Bestiary.KnownCount + "/" + Bestiary.All.Length, () => BestiaryPanel.OpenStandalone(root.transform, false), 22);
             Ui.Button(r1.transform, "Marsgram " + Marsgram.Followers, () => MarsgramPanel.Open(root.transform), 22);
             var r2 = Ui.Row(v.transform, 8, true);
             Ui.Button(r2.transform, "行事曆", () => CalendarPanel.Open(root.transform, false), 22);
             Ui.Button(r2.transform, "技能" + (Skills.PendingChoice() != null ? "<color=#ffd24a>（可選專精）</color>" : ""), () => SkillsPanel.Open(root.transform, false), 22);
-            if (ChapterScenes.CanReplay(1, false)) Ui.Button(v.transform, "回顧過場", OpenReplays, 22);
-            Ui.Button(v.transform, "設定", () => SettingsPanel.Open(root.transform, () => Menus.ClosedFrame = Time.frameCount), 28);
-            Ui.Button(v.transform, "回到主選單", () => Dialog.Confirm(root.transform,
-                "回到主選單？\n遊戲會在每天早上自動存檔，今天早上之後的進度不會保留。", "回到主選單", () => { Close(); GameManager.I.ShowTitle(); }), 28);
-            Ui.Button(v.transform, "離開遊戲", () => Dialog.Confirm(root.transform,
-                "離開遊戲？\n今天早上之後的進度不會保留。", "離開", MainMenu.Quit), 28, true);
+            var r3 = Ui.Row(v.transform, 8, true);
+            if (ChapterScenes.CanReplay(1, false)) Ui.Button(r3.transform, "回顧過場", OpenReplays, 22);
+            Ui.Button(r3.transform, "設定", () => SettingsPanel.Open(root.transform, () => Menus.ClosedFrame = Time.frameCount), 22);
+            var r4 = Ui.Row(v.transform, 8, true);
+            Ui.Button(r4.transform, "回到主選單", () => Dialog.Confirm(root.transform,
+                "回到主選單？\n遊戲會在每天早上自動存檔，今天早上之後的進度不會保留。", "回到主選單", () => { Close(); GameManager.I.ShowTitle(); }), 22);
+            Ui.Button(r4.transform, "離開遊戲", () => Dialog.Confirm(root.transform,
+                "離開遊戲？\n今天早上之後的進度不會保留。", "離開", MainMenu.Quit), 22, true);
             Ui.Label(v.transform, "<color=#8a93a8>" + Ui.Key("ESC") + " 繼續</color>", 18, null, false, TextAnchor.MiddleCenter);
         }
 
