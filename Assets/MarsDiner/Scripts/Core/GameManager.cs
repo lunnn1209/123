@@ -161,6 +161,7 @@ namespace MarsDiner
         void StartFarm()
         {
             Kitchen.EnsureInit();
+            Story.Migrate(); // v0.64：第 1～4 章插入 Boss 任務，舊存檔換算任務位置
             if (GameState.Flag("trend") == 0) Kitchen.RollTrend();
             // v0.37 介紹：先記下來再存檔，玩家同一天離開遊戲也不會再播一次
             Goals.Morning(); // v0.38：週評鑑結算＋今天的 3 個目標

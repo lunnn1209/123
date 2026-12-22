@@ -139,6 +139,17 @@ namespace MarsDiner
             },
             new QuestDef
             {
+                Id = "c1_worm", Chapter = 1, Title = "地底的震動", Desc = "打倒紅土層（15～30 公尺）的沙蟲幼體",
+                Goal = Goal.Stat, Key = "boss_sandworm", Target = 1, RewardMoney = 120, RewardItems = R("iron", 4),
+                Intro = new[]
+                {
+                    L("kettle", "嗶……主廚，小鍋的感測器一直在跳。地底有很大的東西在動，就在紅土層下半段。"),
+                    L("kettle", "宿舍的地基要打在那附近。牠會鑽進土裡，從腳下冒出來——地面在震動的時候趕快走開！"),
+                },
+                Done = new[] { L("kettle", "震動停了！主廚好厲害！現在可以放心蓋宿舍了。") },
+            },
+            new QuestDef
+            {
                 Id = "c1_dorms", Chapter = 1, Title = "等待移民船", Desc = "蓋好 2 間宿舍（宿舍 A、宿舍 B）",
                 Goal = Goal.Build, Key = "dorm2", RewardMoney = 80,
                 Intro = new[] { L("kettle", "宿舍的建地在殖民地東北角。兩間都蓋好，就能通知地球派移民船來了！") },
@@ -174,6 +185,17 @@ namespace MarsDiner
                     L("lia", "我們需要水和氧氣。淺層沒什麼冰，得往深處去。記得升級氧氣罐。"),
                 },
                 Done = new[] { L("lia", "六十公尺……以前的探勘無人機從沒下去那麼深過。你是主廚還是探險家啊？") },
+            },
+            new QuestDef
+            {
+                Id = "c2_crab", Chapter = 2, Title = "冰窟的守門員", Desc = "打倒冰窟層（50～70 公尺）的冰甲蟹",
+                Goal = Goal.Stat, Key = "boss_icecrab", Target = 1, RewardMoney = 150, RewardItems = R("ice", 6),
+                Intro = new[]
+                {
+                    L("lia", "布洛克回報，冰窟下半段有一隻大螃蟹，把通往冰脈的路堵住了。"),
+                    L("lia", "牠正面有一層冰甲，雷射打不穿。等牠衝過頭、停下來喘氣的時候，從背後打。"),
+                },
+                Done = new[] { L("lia", "冰脈打通了。製冰廠的水，就從那裡來。……謝謝你，主廚。") },
             },
             new QuestDef
             {
@@ -248,6 +270,17 @@ namespace MarsDiner
             },
             new QuestDef
             {
+                Id = "c3_spore", Chapter = 3, Title = "菌洞的母巢", Desc = "打倒菌洞層（90～110 公尺）的孢子母巢",
+                Goal = Goal.Stat, Key = "boss_sporequeen", Target = 1, RewardMoney = 180, RewardItems = R("microbe", 4),
+                Intro = new[]
+                {
+                    L("mira", "訊號附近的孢子蟲越來越多，全都從同一個方向來——菌洞層下半段有一個母巢。"),
+                    L("mira", "母巢本身不會動，但會一直孵出孢子蟲。先清掉小的，再集中打它。"),
+                },
+                Done = new[] { L("mira", "母巢枯萎之後，訊號更清楚了。……它不是在攻擊我們，它是在保護什麼。") },
+            },
+            new QuestDef
+            {
                 Id = "c3_rare", Chapter = 3, Title = "紫色結晶", Desc = "帶回稀土結晶 3 個",
                 Goal = Goal.Stat, Key = "got_rare", Target = 3, RewardMoney = 200,
                 Intro = new[] { L("mira", "稀土結晶通常只出現在最深的地層。能帶幾個回來給我分析嗎？") },
@@ -290,6 +323,17 @@ namespace MarsDiner
                 Goal = Goal.Stat, Key = "dish_soup", Target = 4, RewardMoney = 200,
                 Intro = new[] { L("gray", "甜點不錯。但一家餐館的靈魂在湯裡。給我你們最好的湯。") },
                 Done = new[] { L("gray", "這湯在發光？……而且喝下去，心跳好像變得很平靜。\n我需要一點時間寫報告。") },
+            },
+            new QuestDef
+            {
+                Id = "c4_wyrm", Chapter = 4, Title = "熔岩裡的龍", Desc = "打倒熔岩層（125～140 公尺）的熔岩蠕龍",
+                Goal = Goal.Stat, Key = "boss_lavawyrm", Target = 1, RewardMoney = 250, RewardItems = R("pepper", 6),
+                Intro = new[]
+                {
+                    L("ade", "葛雷想吃熔岩辣椒，可是熔岩層下半段住著一隻蠕龍，採集隊都不敢下去。"),
+                    L("ade", "牠會吐火球，受傷了還會潛進岩漿換位置。火球用跳的躲開，太空衣記得升到 Lv3！"),
+                },
+                Done = new[] { L("ade", "蠕龍沉下去了！牠守著的地方長滿了辣椒……葛雷今晚有得吃了。") },
             },
             new QuestDef
             {
@@ -651,6 +695,21 @@ namespace MarsDiner
                 Done = new[] { N("晚宴結束了。可是沒有人想走。") },
             },
 
+        };
+
+        /// <summary>v0.63 的任務順序（v0.64 在第 1～4 章插入 Boss 任務前）。舊存檔用這個換算任務位置。</summary>
+        public static readonly string[] QuestIdsV63 =
+        {
+            "c1_diner", "c1_serve", "c1_farm", "c1_harvest", "c1_supply", "c1_mine", "c1_dorms",
+            "c2_command", "c2_depth", "c2_icemaker", "c2_rep", "c2_dorm3", "c2_o2",
+            "c3_workshop", "c3_lab", "c3_microbe", "c3_depth", "c3_rare", "c3_refinery",
+            "c4_expand", "c4_parfait", "c4_soup", "c4_rep", "c4_tower",
+            "c5_school", "c5_bottom", "c5_guardian", "c5_rare", "c5_feast",
+            "c6_rover", "c6_lake", "c6_prawn", "c6_eel", "c6_duel",
+            "c7_temple", "c7_relic", "c7_mech", "c7_village", "c7_fest",
+            "c8_spice", "c8_olympus", "c8_drone", "c8_ray", "c8_duel",
+            "c9_stock", "c9_canyon", "c9_eye", "c9_relief",
+            "c10_core", "c10_shadow", "c10_last", "c10_banquet",
         };
 
         /// <summary>v0.63：結局前的抉擇改在第 10 章（三選一，寫進 Flags["ending10"]）。台詞放在 ChapterScenes.End[10]。</summary>

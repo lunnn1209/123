@@ -230,22 +230,23 @@ namespace MarsDiner
             c.Sp = new Species
             {
                 Id = sp.Id, Name = sp.Name, Sprite = sp.Sprite, Move = sp.Move, Hp = sp.Hp, Weight = 0, Boss = true, Drops = sp.Drops,
+                BossAi = sp.BossAi, Minion = sp.Minion, FacesRight = sp.FacesRight, BossWidth = sp.BossWidth, Phases = sp.Phases,
                 Speed = sp.Speed * (1f + 0.4f * stage), Damage = sp.Damage + 4f * stage, LayerMin = sp.LayerMin, LayerMax = sp.LayerMax,
             };
             c.Damage = c.Sp.Damage;
             shake = 0.7f;
             Sfx.Play("angry", 1f, 0.6f);
-            ShowMsg(sp.Name + "進入第 " + (stage + 1) + " 階段！" + (stage == 1 ? "牠分裂出了小影子！" : "牠瘋狂地衝撞！"), 3.5f);
+            ShowMsg(sp.Name + "進入第 " + (stage + 1) + " 階段！" + (sp.Id == "shadow" ? (stage == 1 ? "牠分裂出了小影子！" : "牠瘋狂地衝撞！") : "牠暴怒了，變得更快更痛！"), 3.5f);
             // 叫兩隻這一層的小怪出來
             int cx = Mathf.FloorToInt(c.Pos.x), cy = Mathf.FloorToInt(c.Pos.y);
             int made = 0;
             for (int r = 2; r < 8 && made < 2; r++)
                 for (int s = -1; s <= 1 && made < 2; s += 2)
                 {
-                    var minion = Bestiary.Get("abysseel");
+                    var minion = Bestiary.Get(sp.Minion) ?? Bestiary.Get("abysseel");
                     int x = cx + r * s, y = cy;
                     if (x < 1 || x >= COLS - 1 || !CanPlace(minion, x, y)) continue;
-                    crawlers.Add(MakeCreature(minion, x, y));
+                    pendingSpawn.Add(MakeCreature(minion, x, y));
                     made++;
                 }
         }

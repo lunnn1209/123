@@ -341,6 +341,21 @@ namespace MarsDiner
             Set("qstate", 0);
         }
 
+        /// <summary>
+        /// v0.64：任務清單在第 1～4 章插入了 Boss 任務，舊存檔的任務位置照任務 id 換算回來。
+        /// 已經走過的章節不補 Boss 任務；Boss 還是會出現在地底，打倒一次就不再出現。
+        /// </summary>
+        public static void Migrate()
+        {
+            if (GameState.Flag("qver") >= 2) return;
+            GameState.Flags["qver"] = 2;
+            int old = Index;
+            if (old <= 0) return;
+            var ids = StoryData.QuestIdsV63;
+            int now = old >= ids.Length ? Quests.Length : Array.FindIndex(Quests, q => q.Id == ids[old]);
+            if (now >= 0 && now != old) Set("quest", now);
+        }
+
         /// <summary>除錯用：跳到下一章的第一個任務（還沒接）。</summary>
         public static void DebugNextChapter()
         {

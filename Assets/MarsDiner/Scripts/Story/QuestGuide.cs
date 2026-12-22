@@ -57,7 +57,7 @@ namespace MarsDiner
         static string Kind(QuestDef q)
         {
             if (q.Goal == Goal.Build) return "build";
-            if (q.Site != null) return "dive"; // v0.63 潛點任務
+            if (q.Site != null || q.Key.StartsWith("boss_")) return "dive"; // v0.63 潛點任務、v0.64 地層 Boss
             switch (q.Key)
             {
                 case "harvested": return "farm";
@@ -105,6 +105,11 @@ namespace MarsDiner
                 if (q.Key == "got_q_drone") return go + "，無人機在 110 公尺以下，會發光";
                 if (q.Key.StartsWith("got_")) return go + "，地上撿" + GameState.ItemName(q.Key.Substring(4));
                 return go + "，一路往下挖";
+            }
+            if (q.Key.StartsWith("boss_"))
+            {
+                var b = Bestiary.Get(q.Key.Substring(5));
+                return "出南門搭接駁探測車到赤岩地底，" + q.Desc.Replace("打倒", "找到").Replace("的" + b.Name, "") + "的" + b.Name + "。" + b.BossTip;
             }
             if (q.Goal == Goal.Have) return "把" + (q.Key == "money" ? "錢" : GameState.ItemName(q.Key)) + "湊到 " + q.Target + " 個就完成（會直接交出去）";
             if (q.Night != null || q.NightServed || q.Key == "duel1" || q.Key == "duel2" || q.Key == "banquet")

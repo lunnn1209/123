@@ -93,6 +93,11 @@ namespace MarsDiner
             public bool Hidden;
             public float T, Scared, Phase;
             public Vector2 Home;
+            // v0.64 Boss 行為
+            public bool Burrowed, Seen;
+            public float AiT, ShotT;
+            public int AiState;
+            public Vector2 Target;
         }
 
         /// <summary>v0.41：依種類做一隻生物，放在格子 (x, y)（地面型站在下一格上，飛行型浮在格子中間）。</summary>
@@ -250,9 +255,8 @@ namespace MarsDiner
 
         public void DebugWarpToBoss()
         {
-            Crawler boss = null;
-            foreach (var c in crawlers) if (c.Boss) { boss = c; break; }
-            if (boss == null) { ShowMsg("（除錯）這次沒有生成守護巨獸。", 2f); return; }
+            Crawler boss = NextBossForWarp();
+            if (boss == null) { ShowMsg("（除錯）這次沒有生成 Boss。", 2f); return; }
             int bx = Mathf.FloorToInt(boss.Pos.x), by = Mathf.FloorToInt(boss.Pos.y + boss.Size.y);
             for (int x = bx - 6; x <= bx - 1; x++)
                 for (int y = by - 3; y < by; y++)
@@ -576,6 +580,7 @@ namespace MarsDiner
 
             // 最深處的 Boss（v0.63：每個潛點不同）
             SpawnBoss();
+            SpawnLayerBosses(); // v0.64 第 1～4 章
             PlaceQuestItems();
 
             // 遺落的補給箱（v0.33）：藏在洞穴地上，碰到就打開
@@ -919,6 +924,7 @@ namespace MarsDiner
             UpdateLaser(dt);
             UpdateMineBar();
             UpdateCrawlers(dt);
+            UpdateShots(dt);
             UpdateBossUi();
             CollectPickups();
             foreach (var c in dirty) c.Rebuild();
@@ -1070,6 +1076,7 @@ namespace MarsDiner
                 var pt = origin + dv * d;
                 foreach (var c in crawlers)
                 {
+                    if (c.Burrowed) continue; // 鑽進土裡的 Boss 打不到
                     var r = new Rect(c.Pos - new Vector2(0.1f, 0.1f), c.Size + new Vector2(0.2f, 0.2f));
                     if (r.Contains(pt)) { hitCr = c; break; }
                 }
@@ -1087,7 +1094,7 @@ namespace MarsDiner
             float power = GameState.DrillPower;
             if (hitCr != null)
             {
-                hitCr.Hp -= power * 2.2f * dt;
+                hitCr.Hp -= power * 2.2f * dt * (hitCr.Boss ? BossDamageMul(hitCr, origin) : 1f);
                 if (hitCr.Boss) CheckBossStage(hitCr);
                 hitCr.Hurt = 0.1f;
                 hitCr.Hidden = false;
@@ -1185,6 +1192,7 @@ namespace MarsDiner
 
         void UpdateCrawlers(float dt)
         {
+            FlushPendingSpawns();
             var pc = pPos + P_SIZE / 2;
             foreach (var c in crawlers)
             {
@@ -1196,7 +1204,8 @@ namespace MarsDiner
                 c.Scared -= dt;
                 c.T -= dt;
                 bool floor, wall;
-                switch (sp.Move)
+                if (c.Boss && BossSp(c).BossAi != null) BossMove(c, dt, dist, dx, toward); // v0.64 地層 Boss
+                else switch (sp.Move)
                 {
                     case Move.Fly:
                     {
@@ -1282,7 +1291,7 @@ namespace MarsDiner
                     }
                 }
                 c.Hurt -= dt;
-                if (c.Damage > 0 && !c.Hidden && invuln <= 0 && new Rect(c.Pos, c.Size).Overlaps(new Rect(pPos, P_SIZE)))
+                if (c.Damage > 0 && !c.Hidden && !c.Burrowed && invuln <= 0 && new Rect(c.Pos, c.Size).Overlaps(new Rect(pPos, P_SIZE)))
                 {
                     // 太空衣 Lv5 以上（耐性 >100）會減少受到的傷害
                     float dmg = c.Damage * (1f - Mathf.Clamp01((GameState.SuitRating - 100) / 300f));
@@ -1402,8 +1411,9 @@ namespace MarsDiner
                 {
                     // 巨獸原圖朝左（v0.63：每隻 Boss 自己的圖和大小）
                     var bsp = BossSp(c);
+                    c.Sq.gameObject.SetActive(!c.Burrowed);
                     string bt = bsp.Sprite + (frameA ? "_a" : "_b");
-                    c.Sq.Set(bt, c.Dir > 0);
+                    c.Sq.Set(bt, bsp.FacesRight ? c.Dir < 0 : c.Dir > 0);
                     float bk = bsp.BossWidth / Mathf.Max(0.01f, c.Sq.Width);
                     c.Sq.transform.localScale = new Vector3(bk, bk, 1f);
                     c.Sq.transform.localPosition = new Vector3(c.Pos.x + c.Size.x / 2, -(c.Pos.y + c.Size.y) - 0.06f, ZC + 0.1f);
@@ -1794,19 +1804,18 @@ namespace MarsDiner
 
         void UpdateBossUi()
         {
-            Crawler boss = null;
-            foreach (var c in crawlers) if (c.Boss) { boss = c; break; }
+            Crawler boss = NearestBoss();
             bool near = boss != null && Vector2.Distance(boss.Pos, pPos) < 10f;
-            if (near && !bossSeen)
+            if (near && !boss.Seen)
             {
-                bossSeen = true;
+                boss.Seen = true;
                 shake = 0.8f;
                 ShowMsg("！！ " + BossSp(boss).Name + "出現 ！！　" + BossSp(boss).BossTip, 4f);
             }
             if (near && bossPanel == null)
             {
                 var p = Ui.Panel(canvas.transform, 520, "ui_header", 12, 4);
-                Ui.Place((RectTransform)p.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -166), new Vector2(520, 60));
+                Ui.Place((RectTransform)p.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 96), new Vector2(520, 60)); // v0.64：移到下方，不擋住頭頂的 Boss
                 bossName = Ui.Label(p.transform, BossSp(boss).Name, 20, GameState.Hex("#c896ff"), false, TextAnchor.MiddleCenter);
                 Ui.Size(Ui.Bar(p.transform, GameState.Hex("#c896ff"), out bossFill), -1, 16);
                 bossPanel = p.gameObject;
