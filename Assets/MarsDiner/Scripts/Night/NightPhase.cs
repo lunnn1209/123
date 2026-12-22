@@ -124,6 +124,9 @@ namespace MarsDiner
                     seatTaken.Add(false);
                 }
             BuildUi();
+            // v0.63 特別夜：開店前先播一段說明（對決、祭典、救災、最終晚宴）
+            var nq = Story.NightQuest();
+            if (nq != null && nq.Night != null) DialogueBox.Play(nq.Night, null);
         }
 
         Material Tiled(string tex, Vector2 scale)
@@ -344,7 +347,7 @@ namespace MarsDiner
             if (spawnT <= 0)
             {
                 TrySpawn();
-                spawnT = UnityEngine.Random.Range(3f, 5.5f) * Mathf.Max(0.55f, 1f - GameState.Reputation * 0.02f) * GameState.SpawnMult;
+                spawnT = UnityEngine.Random.Range(3f, 5.5f) * Mathf.Max(0.55f, 1f - GameState.Reputation * 0.02f) * GameState.SpawnMult * (Story.NightQuest() != null ? 0.8f : 1f);
             }
 
             UpdateCustomers(dt);

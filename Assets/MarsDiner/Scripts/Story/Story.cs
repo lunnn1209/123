@@ -29,7 +29,8 @@ namespace MarsDiner
         public static int State { get { return GameState.Flag("qstate"); } }
         public static bool AllDone { get { return Index >= Quests.Length; } }
         public static QuestDef Current { get { return AllDone ? null : Quests[Index]; } }
-        public static int Ending { get { return GameState.Flag("ending"); } }
+        /// <summary>v0.63：第 10 章的結局（1 公開、2 守密、3 回到地表）。第 5 章舊版的結局記在 "ending"，不再用。</summary>
+        public static int Ending { get { return GameState.Flag("ending10"); } }
         public static int Chapter { get { return AllDone ? Quests[Quests.Length - 1].Chapter : Current.Chapter; } }
 
         /// <summary>這個任務是不是已經回報完成了（v0.36，給移民進駐用）。</summary>
@@ -73,8 +74,39 @@ namespace MarsDiner
                 case Goal.Rep: return GameState.Reputation;
                 case Goal.Money: return GameState.Money;
                 case Goal.Build: return GameState.Has(q.Key) ? 1 : 0;
+                case Goal.Have: return HaveCount(q.Key);
             }
             return 0;
+        }
+
+        static int HaveCount(string id)
+        {
+            if (id == "money") return GameState.Money;
+            return GameState.IsMineral(id) ? GameState.Minerals[id] : GameState.Storage[id];
+        }
+
+        /// <summary>任務道具（q_ 開頭）現在要不要出現在潛點。</summary>
+        public static bool WantsItem(string id)
+        {
+            return GameState.Flag("opening") > 0 && !AllDone && State == 1 && Current.Key == "got_" + id;
+        }
+
+        /// <summary>今晚是不是特別夜（任務進行中、有 Night 設定）。</summary>
+        public static QuestDef NightQuest()
+        {
+            if (GameState.Flag("opening") == 0 || AllDone || State != 1) return null;
+            var q = Current;
+            return q.Night != null || q.NightServed || (q.Goal == Goal.MaxStat && NightKeys.Contains(q.Key)) ? q : null;
+        }
+        static readonly string[] NightKeys = { "duel1", "duel2", "fest", "banquet" };
+
+        /// <summary>打烊後呼叫：特別夜把今晚的成績記進任務。</summary>
+        public static void RecordNight(int income, int served)
+        {
+            var q = NightQuest();
+            if (q == null) return;
+            if (q.Goal == Goal.MaxStat) MaxStat(q.Key, q.NightServed ? served : income);
+            Tick();
         }
 
         public static int TargetOf(QuestDef q) { return q.Goal == Goal.Build ? 1 : q.Target; }
@@ -88,9 +120,11 @@ namespace MarsDiner
                 case Goal.Build: return p >= 1 ? "已完成" : "尚未建造";
                 case Goal.Rep: return "★" + p + " / ★" + q.Target;
                 case Goal.Money: return "$" + p + " / $" + q.Target;
+                case Goal.Have: return (q.Key == "money" ? "$" + p + " / $" + q.Target : p + " / " + q.Target);
                 case Goal.MaxStat:
                     if (q.Key == "maxdepth") return p + " / " + q.Target + " 公尺";
-                    if (q.Key == "best_night") return "$" + p + " / $" + q.Target;
+                    if (q.Key == "best_night" || ((q.Key == "duel1" || q.Key == "duel2" || q.Key == "banquet") && !q.NightServed)) return "$" + p + " / $" + q.Target;
+                    if (q.Key.StartsWith("depth_")) return p + " / " + q.Target + " 公尺";
                     return p + " / " + q.Target;
             }
             return p + " / " + q.Target;
@@ -111,6 +145,12 @@ namespace MarsDiner
         static void Complete(QuestDef q)
         {
             Set("qstate", 2);
+            if (q.Goal == Goal.Have)
+            {
+                if (q.Key == "money") GameState.Money -= q.Target;
+                else if (GameState.IsMineral(q.Key)) GameState.Minerals[q.Key] -= q.Target;
+                else GameState.Storage[q.Key] -= q.Target;
+            }
             GameState.Money += q.RewardMoney;
             if (q.RewardItems != null)
                 foreach (var kv in q.RewardItems)
@@ -171,7 +211,7 @@ namespace MarsDiner
         public static string NextTalker()
         {
             if (GameState.Flag("opening") == 0) return null;
-            if (AllDone) return GameState.Flag("finale") == 1 && GameState.Flag("ending_shown") == 0 ? "lia" : null;
+            if (AllDone) return GameState.Flag("finale10") == 1 && GameState.Flag("ending10_shown") == 0 ? "lia" : null;
             if (State == 2) return GiverOf(Current, true);
             if (State == 0) return GiverOf(Current, false);
             return null;
@@ -195,14 +235,14 @@ namespace MarsDiner
                     Set("qstate", 0);
                     // v0.43 章節結尾過場：這是這一章的最後一個任務
                     if (AllDone || Current.Chapter != q.Chapter) ChapterScenes.AddEnd(lines, q.Chapter);
-                    if (AllDone) { Set("finale", 1); break; }
+                    if (AllDone) { Set("finale10", 1); break; }
                     continue;
                 }
                 if (State == 0 && GiverOf(Current, false) == npc) { Activate(lines); Tick(); continue; }
                 break;
             }
             JustCompleted = null;
-            bool finale = npc == "lia" && AllDone && GameState.Flag("finale") == 1 && GameState.Flag("ending_shown") == 0;
+            bool finale = npc == "lia" && AllDone && GameState.Flag("finale10") == 1 && GameState.Flag("ending10_shown") == 0;
             if (lines.Count == 0 && !finale)
             {
                 DialogueBox.Play(new[] { StoryData.Chatter(npc, Chapter, GameState.Day) }, onDone);
@@ -221,9 +261,8 @@ namespace MarsDiner
         {
             DialogueBox.Play(StoryData.Finale, () =>
             {
-                var end = new List<Line>(Ending == 2 ? StoryData.EndingB : StoryData.EndingA);
-                end.AddRange(StoryData.AfterEnding);
-                Set("ending_shown", 1);
+                var end = StoryData.EndingLines();
+                Set("ending10_shown", 1);
                 DialogueBox.Play(end.ToArray(), () => EndingScreen.Show(onDone));
             });
         }
@@ -232,7 +271,7 @@ namespace MarsDiner
         public static bool HasPending()
         {
             if (GameState.Flag("opening") == 0) return true;
-            if (AllDone) return GameState.Flag("ending_shown") == 0 && GameState.Flag("finale") == 1;
+            if (AllDone) return GameState.Flag("ending10_shown") == 0 && GameState.Flag("finale10") == 1;
             Tick();
             return State != 1;
         }
@@ -264,7 +303,7 @@ namespace MarsDiner
                     Set("qstate", 0);
                     // v0.43 章節結尾過場：這是這一章的最後一個任務
                     if (AllDone || Current.Chapter != q.Chapter) ChapterScenes.AddEnd(lines, q.Chapter);
-                    if (AllDone) { Set("finale", 1); break; }
+                    if (AllDone) { Set("finale10", 1); break; }
                     continue;
                 }
                 if (State == 0) { Activate(lines); Tick(); continue; }
@@ -272,15 +311,14 @@ namespace MarsDiner
             }
             JustCompleted = null;
 
-            bool finale = AllDone && GameState.Flag("finale") == 1 && GameState.Flag("ending_shown") == 0;
+            bool finale = AllDone && GameState.Flag("finale10") == 1 && GameState.Flag("ending10_shown") == 0;
             Action next = () =>
             {
                 if (!finale) { if (onDone != null) onDone(); return; }
                 DialogueBox.Play(StoryData.Finale, () =>
                 {
-                    var end = new List<Line>(Ending == 2 ? StoryData.EndingB : StoryData.EndingA);
-                    end.AddRange(StoryData.AfterEnding);
-                    Set("ending_shown", 1);
+                    var end = StoryData.EndingLines();
+                    Set("ending10_shown", 1);
                     DialogueBox.Play(end.ToArray(), () => EndingScreen.Show(onDone));
                 });
             };
@@ -303,12 +341,24 @@ namespace MarsDiner
             Set("qstate", 0);
         }
 
+        /// <summary>除錯用：跳到下一章的第一個任務（還沒接）。</summary>
+        public static void DebugNextChapter()
+        {
+            Set("opening", 1);
+            int ch = AllDone ? 99 : Chapter;
+            int i = Array.FindIndex(Quests, q => q.Chapter > ch);
+            if (i < 0) return;
+            for (int k = Index; k < i; k++) ChapterScenes.Mark(Quests[k].Chapter);
+            Set("quest", i);
+            Set("qstate", 0);
+        }
+
         /// <summary>暫停選單／任務列表用的說明。</summary>
         public static string Summary()
         {
             if (GameState.Flag("opening") == 0) return "";
             if (AllDone)
-                return Ending == 0 ? "最後的抉擇：去找莉亞指揮官" : "主線已完成（" + (Ending == 1 ? "結局Ａ　兩顆星球的餐桌" : "結局Ｂ　守護心跳的人") + "）";
+                return Ending == 0 ? "最後的抉擇：去找莉亞指揮官" : "主線已完成（" + StoryData.EndingName(Ending) + "）";
             var q = Current;
             string head = StoryData.ChapterNames[q.Chapter] + "\n";
             if (State == 0) return head + "新任務：去找" + NameOf(GiverOf(q, false)) + "（頭上有「!」）";

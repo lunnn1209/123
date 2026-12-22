@@ -245,7 +245,7 @@ namespace MarsDiner
 
         struct InvItem { public string Id, Name, Icon, Cat; public int Count; public Color Color; }
 
-        static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel", "redcarp", "trout", "koi", "icefin", "shrimp", "cod", "marsegg", "marsmilk", "glowsilk", "scraps" };
+        static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel", "redcarp", "trout", "koi", "icefin", "shrimp", "cod", "marsegg", "marsmilk", "glowsilk", "scraps", "lakeprawn", "crystalherb", "volcsalt", "canyonfig", "corehoney" };
         static readonly string[] CropIds = { "potato", "wheat", "tomato", "strawberry" };
         static readonly string[] OreIds = { "iron", "copper", "titanium", "gold", "rare" };
 
@@ -299,6 +299,11 @@ namespace MarsDiner
             { "marsmilk", "沙鼠奶：牧場的紅沙鼠、霜跳兔擠的奶。做奶布丁、蛋奶鬆餅。" },
             { "scraps", "廚餘：晚上營業剩下的邊角料。拿去地底生態艙餵生物，牠們最愛吃。" },
             { "glowsilk", "螢光絲：牧場的螢光蛾吐的絲，會微微發光。做螢光絲棉花糖。" },
+            { "lakeprawn", "冰湖晶蝦：北極冰下湖的岩縫裡撿的，殼是半透明的冰晶。做晶蝦冰湖麵。" },
+            { "crystalherb", "晶語香草：晶語族神殿裡長的香草，聞起來像薄荷加一點點雷雨。做晶語香草烤餅。" },
+            { "volcsalt", "火山鹽：奧林帕斯熔岩管壁上結的鹽，帶一點煙燻味。做火山鹽烤甲殼。" },
+            { "canyonfig", "峽谷沙棗：水手谷的岩縫裡長的小果子，甜得像蜜。做沙棗蜜糕。" },
+            { "corehoney", "地心晶蜜：地心洞窟的結晶滲出來的蜜，會隨著心跳微微發光。做「兩顆星球的餐桌」。" },
             { "net", "電擊網：地底按 Q 朝滑鼠方向丟，活捉甲殼蟲＝2 塊極品甲殼肉。補給站有賣。" },
         };
 

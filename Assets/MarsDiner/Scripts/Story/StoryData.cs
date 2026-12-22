@@ -19,6 +19,7 @@ namespace MarsDiner
         Rep,      // 聲望達到 Target
         Build,    // 蓋好某棟建築（Key = 建築 id）
         Money,    // 資金達到 Target
+        Have,     // v0.63：倉庫裡有 Target 個 Key（食材或礦物），回報時交出去
     }
 
     public class QuestDef
@@ -31,10 +32,15 @@ namespace MarsDiner
         public int RewardMoney;
         public Dictionary<string, int> RewardItems; // 食材、礦物或 "seed:xxx"
         public Line[] Intro, Done;
+        /// <summary>v0.63：要去哪個潛點（出發選單標「★任務」）。</summary>
+        public string Site;
+        /// <summary>v0.63 特別夜：這個任務進行中，每晚打烊把營收（或出餐數）記進 Key；開店前播 Night 台詞。</summary>
+        public bool NightServed;
+        public Line[] Night;
     }
 
     /// <summary>
-    /// 主線劇情：5 章、20 個任務。玩家是從地球派來的新主廚，
+    /// 主線劇情：10 章（v0.63 補上第 6～10 章）。玩家是從地球派來的新主廚，
     /// 要讓快被放棄的「赤岩殖民地」自給自足，並解開地底訊號之謎。
     /// 進度推進點：每天早上（農場）與補給站。
     /// </summary>
@@ -359,40 +365,313 @@ namespace MarsDiner
                 Id = "c5_feast", Chapter = 5, Title = "火星宴會", Desc = "單晚營收達到 $700",
                 Goal = Goal.MaxStat, Key = "best_night", Target = 700, RewardMoney = 500,
                 Intro = new[] { L("lia", "在決定怎麼處理這個發現之前，我想辦一場宴會。整個殖民地的人都會來。"), L("kettle", "嗶嗶嗶！全員出動！小鍋會火力全開！") },
-                Done = new Line[0], // 結局在 Story.cs 裡處理
+                Done = new[] { L("lia", "……謝謝大家。今晚，赤岩是全火星最熱鬧的地方。") },
             },
+            // ================================================================ 第六章　新航線（v0.63）
+            new QuestDef
+            {
+                Id = "c6_rover", Chapter = 6, Title = "修好探勘車", Desc = "交給阿德鈦礦 12 個（換探勘車的新軸承）",
+                Goal = Goal.Have, Key = "titanium", Target = 12, RewardMoney = 400,
+                Intro = new[]
+                {
+                    L("ade", "芮塔說得對，軸承一定要換。用鈦礦重新做一組，才撐得過北極的低溫。"),
+                    L("ade", "幫我湊 12 個鈦礦。湊齊了來找我，我直接拿去用。"),
+                },
+                Done = new[]
+                {
+                    N("新的軸承裝上去，探勘車第一次順順地跑完了測試跑道。"),
+                    L("ade", "好了！以後在氣閘出發的時候，可以選要去哪個潛點了！"),
+                    L("town_mechanic", "……這次的焊道，還算可以啦。"),
+                },
+            },
+            new QuestDef
+            {
+                Id = "c6_lake", Chapter = 6, Title = "北極冰下湖", Desc = "在「北極冰下湖」潛到地下 60 公尺", Site = "icelake",
+                Goal = Goal.MaxStat, Key = "depth_icelake", Target = 60, RewardMoney = 450, RewardItems = R("ice", 6),
+                Intro = new[]
+                {
+                    L("ade", "北極冰冠底下有一座很大的湖，衛星照片看得到冰層下面有空洞。"),
+                    L("mira", "那裡整片都是冰窟，寒氣比赤岩重很多。氧氣罐記得升級。"),
+                    L("ade", "到氣閘出發的時候，選「北極冰下湖」就對了！"),
+                },
+                Done = new[] { L("ade", "六十公尺！湖水在冰層下面，居然沒有結凍……"), L("mira", "跟赤岩的地下水一樣。有什麼東西在替它保溫。") },
+            },
+            new QuestDef
+            {
+                Id = "c6_prawn", Chapter = 6, Title = "冰湖的味道", Desc = "從冰下湖帶回冰湖晶蝦 6 隻", Site = "icelake",
+                Goal = Goal.Stat, Key = "got_lakeprawn", Target = 6, RewardMoney = 450,
+                Intro = new[]
+                {
+                    L("kettle", "嗶嗶！維克多的 Nova Dine 下週要在軌道站開分店了！"),
+                    L("kettle", "要贏他，一定要有地球吃不到的菜。冰下湖的岩縫裡有會發光的晶蝦，小鍋想試試看！"),
+                },
+                Done = new[] { L("kettle", "晶蝦配冰晶拉麵的湯頭……嗶！新菜「晶蝦冰湖麵」完成！"), L("kettle", "這道菜，維克多一定做不出來！") },
+            },
+            new QuestDef
+            {
+                Id = "c6_eel", Chapter = 6, Title = "冰原霜鰻", Desc = "打倒北極冰下湖最深處的冰原霜鰻", Site = "icelake",
+                Goal = Goal.Stat, Key = "boss_frosteel", Target = 1, RewardMoney = 600, RewardItems = R("titanium", 4),
+                Intro = new[]
+                {
+                    L("ade", "探勘車的聲納在湖底掃到一個很大的東西，在繞圈。"),
+                    L("town_mechanic", "我把聲納的錄音放慢十倍聽過了。那是牠在呼吸。"),
+                    L("ade", "牠一直待在湖最深的地方，好像在守著什麼。小心點，主廚。"),
+                },
+                Done = new[] { L("ade", "霜鰻沉下去之後，聲納掃到湖底的岩壁……上面有一整面刻痕。"), L("mira", "我想看那些刻痕。等一下，先把料理對決打完。") },
+            },
+            new QuestDef
+            {
+                Id = "c6_duel", Chapter = 6, Title = "料理對決 #1", Desc = "對決之夜：一晚營收達到 $900，贏過 Nova Dine",
+                Goal = Goal.MaxStat, Key = "duel1", Target = 900, RewardMoney = 800,
+                Intro = new[]
+                {
+                    L("lia", "維克多在軌道站下了戰帖。同一個晚上，看哪一邊賺得多。"),
+                    L("victor", "Nova Dine 的分店一晚做九百塊。你的小餐館做得到嗎？"),
+                    L("lia", "接下來每天晚上都算數，只要有一晚超過 $900 就贏了。菜單排好一點，主廚。"),
+                },
+                Night = new[] { N("【料理對決之夜】Nova Dine 的分店今晚也開張了。"), L("kettle", "嗶！今晚營收超過 $900 就贏了！貴的菜多排一點！") },
+                Done = new[] { L("lia", "九百塊……你真的辦到了。軌道站的人說，Nova Dine 那邊只坐了一半。") },
+            },
+            // ================================================================ 第七章　晶語族的請求
+            new QuestDef
+            {
+                Id = "c7_temple", Chapter = 7, Title = "神殿的入口", Desc = "在「晶語族古代神殿」潛到地下 100 公尺", Site = "temple",
+                Goal = Goal.MaxStat, Key = "depth_temple", Target = 100, RewardMoney = 500,
+                Intro = new[]
+                {
+                    L("mira", "長老說，神殿就在村子底下。上半是菌洞，越往下越接近結晶的深淵。"),
+                    L("elder", "沒有光的地方，守衛會找到你。……走到一百公尺，就是神殿的大門。"),
+                    L("mira", "出發時選「晶語族古代神殿」。我會在實驗室聽你的無線電。"),
+                },
+                Done = new[] { L("mira", "大門上的符文……跟冰下湖的刻痕一模一樣。"), L("elder", "那是我們的字。意思是「家」。") },
+            },
+            new QuestDef
+            {
+                Id = "c7_relic", Chapter = 7, Title = "祖先的遺物", Desc = "在古代神殿找到 6 件晶語族遺物（發光的金色物品）", Site = "temple",
+                Goal = Goal.Stat, Key = "got_q_relic", Target = 6, RewardMoney = 600, RewardItems = R("rare", 3),
+                Intro = new[]
+                {
+                    L("mira", "長老說，神殿的祭壇上本來放著六件遺物。守衛醒來的時候，全部被震散了。"),
+                    L("elder", "遺物回到祭壇，守衛才會想起自己是誰。"),
+                    L("mira", "遺物會發金色的光，散在神殿各處。每次下去大概能找到幾件。"),
+                },
+                Done = new[] { L("mira", "六件都到齊了！主廚，你看祭壇——"), N("六件遺物在祭壇上排成一圈。神殿深處，傳來很重的腳步聲。"), L("elder", "……它聽到了。它要醒過來了。") },
+            },
+            new QuestDef
+            {
+                Id = "c7_mech", Chapter = 7, Title = "遺跡守衛機兵", Desc = "打倒古代神殿最深處的遺跡守衛機兵", Site = "temple",
+                Goal = Goal.Stat, Key = "boss_templemech", Target = 1, RewardMoney = 800, RewardItems = R("gold", 4),
+                Intro = new[]
+                {
+                    L("ade", "機兵？那是機器吧？讓我看一下……好，牠的關節是古代合金，雷射打得穿。"),
+                    L("elder", "不要怪它。它守了我們一萬年，只是太累了。"),
+                    L("ade", "我幫你把雷射再調一次。牠衝過來就跳開，從背後打！"),
+                },
+                Done = new[] { L("ade", "機兵停下來了！……它把手放在胸口，好像在行禮？"), L("elder", "它想起來了。謝謝你，地表的主廚。") },
+            },
+            new QuestDef
+            {
+                Id = "c7_village", Chapter = 7, Title = "重建村落", Desc = "交出金礦 10 個，幫晶語族修好村子的光井",
+                Goal = Goal.Have, Key = "gold", Target = 10, RewardMoney = 700,
+                Intro = new[]
+                {
+                    L("ade", "守衛停了，可是村子的光井被震壞了好幾口。"),
+                    L("ade", "光井的導光管要用金礦做。湊 10 個金礦給我，我跟芮塔下去修！"),
+                },
+                Done = new[] { N("一口、兩口、三口……光井一口一口重新亮了起來。"), L("ade", "芮塔說她第一次修到不想吵架。……這是好事吧？") },
+            },
+            new QuestDef
+            {
+                Id = "c7_fest", Chapter = 7, Title = "晶語族祭典夜", Desc = "祭典之夜：一晚出餐 20 份，招待上地表的晶語族",
+                Goal = Goal.MaxStat, Key = "fest", Target = 20, NightServed = true, RewardMoney = 800, RewardItems = R("seed:strawberry", 6),
+                Intro = new[]
+                {
+                    L("kettle", "嗶嗶！長老說，晶語族每一萬年會辦一次祭典。今年要在我們的餐館辦！"),
+                    L("kettle", "村民會一個一個走上來，一晚要出 20 份才夠！食材多準備一點！"),
+                },
+                Night = new[] { N("【晶語族祭典夜】餐館門口掛滿了發光的結晶。"), L("kettle", "嗶！今晚出餐 20 份！客人會來得比較快喔！") },
+                Done = new Line[0],
+            },
+            // ================================================================ 第八章　奧林帕斯之火
+            new QuestDef
+            {
+                Id = "c8_spice", Chapter = 8, Title = "被換掉的香料", Desc = "冷藏庫存 15 個熔岩辣椒，補回被換成沙子的香料",
+                Goal = Goal.Have, Key = "pepper", Target = 15, RewardMoney = 500,
+                Intro = new[]
+                {
+                    L("kettle", "嗶……香料箱裡全是沙，連一顆辣椒都沒有。"),
+                    L("kettle", "小鍋要先把香料補回來。熔岩層的辣椒，幫小鍋帶 15 個回來好不好？"),
+                },
+                Done = new[] { L("kettle", "辣椒都回來了！……主廚，阿德不會做這種事的，對不對？") },
+            },
+            new QuestDef
+            {
+                Id = "c8_olympus", Chapter = 8, Title = "奧林帕斯熔岩管", Desc = "在「奧林帕斯熔岩管」潛到地下 80 公尺", Site = "lavatube",
+                Goal = Goal.MaxStat, Key = "depth_lavatube", Target = 80, RewardMoney = 600,
+                Intro = new[]
+                {
+                    L("lia", "補給船被破壞那天，軌道雷達拍到一台無人機往奧林帕斯山飛過去。"),
+                    L("lia", "如果找得到那台無人機，就能知道是誰幹的。……我想相信阿德。"),
+                    L("lia", "熔岩管全程高溫，太空衣一定要 Lv3 以上。出發時選「奧林帕斯熔岩管」。"),
+                },
+                Done = new[] { L("lia", "八十公尺了。無人機的訊號越來越清楚，就在更深的地方。") },
+            },
+            new QuestDef
+            {
+                Id = "c8_drone", Chapter = 8, Title = "燒焦的無人機", Desc = "在奧林帕斯熔岩管深處（110 公尺以下）找到墜毀的無人機", Site = "lavatube",
+                Goal = Goal.Stat, Key = "got_q_drone", Target = 1, RewardMoney = 700,
+                Intro = new[] { L("lia", "訊號在一百一十公尺以下。它會發光，應該不難找。小心熔岩。") },
+                Done = new[]
+                {
+                    L("lia", "機身上……是 Nova Dine 的標誌。"),
+                    L("town_officer", "給我看飛行紀錄。……指令是從公司內部發出的。我認得這個簽名。"),
+                    L("lia", "證據還不夠。維克多一定會說是無人機自己失控。"),
+                },
+            },
+            new QuestDef
+            {
+                Id = "c8_ray", Chapter = 8, Title = "火焰飛鰩", Desc = "打倒奧林帕斯熔岩管最深處的火焰飛鰩", Site = "lavatube",
+                Goal = Goal.Stat, Key = "boss_fireray", Target = 1, RewardMoney = 900, RewardItems = R("rare", 3),
+                Intro = new[]
+                {
+                    L("ade", "（無線電）主廚，我是阿德。我雖然停職了，但無線電還是可以用。"),
+                    L("ade", "無人機的記憶體還缺一塊，掉在飛鰩的巢裡。那傢伙會從熔岩上方俯衝，衝完會停一下，那時候打！"),
+                },
+                Done = new[] { L("ade", "記憶體找到了！裡面有完整的通訊紀錄……維克多，跑不掉了。") },
+            },
+            new QuestDef
+            {
+                Id = "c8_duel", Chapter = 8, Title = "料理對決 #2", Desc = "和維克多本人對決：一晚營收達到 $1200",
+                Goal = Goal.MaxStat, Key = "duel2", Target = 1200, RewardMoney = 1200,
+                Intro = new[]
+                {
+                    L("lia", "維克多看到證據，提出了一個條件：再比一次。他贏了，證據就當作沒看到。"),
+                    L("victor", "這次我親自下廚。一晚一千二。你輸了，赤岩的補給航線就歸 Nova Dine。"),
+                    L("lia", "……主廚，你決定。我相信你。"),
+                },
+                Night = new[] { N("【料理對決之夜】維克多親自站上了 Nova Dine 的爐台。"), L("kettle", "嗶！今晚營收超過 $1200 就贏了！為了阿德！") },
+                Done = new Line[0],
+            },
+            // ================================================================ 第九章　沙暴之年
+            new QuestDef
+            {
+                Id = "c9_stock", Chapter = 9, Title = "配給的糧食", Desc = "交出星麥 20 個到指揮中心的配給倉庫",
+                Goal = Goal.Have, Key = "wheat", Target = 20, RewardMoney = 600, RewardItems = R("seed:potato", 8),
+                Intro = new[]
+                {
+                    L("lia", "沙暴期間太陽能板發不了電，溫室的產量會掉一半。"),
+                    L("lia", "配給倉庫需要 20 個星麥，當作大家的主食。溫室能種多少就種多少。"),
+                },
+                Done = new[] { L("lia", "倉庫滿了一半。……至少這個月，沒有人會餓。") },
+            },
+            new QuestDef
+            {
+                Id = "c9_canyon", Chapter = 9, Title = "峽谷裡的補給艙", Desc = "在「水手谷峽谷」潛到地下 100 公尺，找到墜落的補給艙", Site = "canyon",
+                Goal = Goal.MaxStat, Key = "depth_canyon", Target = 100, RewardMoney = 700, RewardItems = R("meat", 6, "ice", 6),
+                Intro = new[]
+                {
+                    L("lia", "地球最後一艘補給船，在沙暴裡偏離航道，掉進了水手谷。"),
+                    L("lia", "補給艙沉到峽谷底下一百公尺左右。出發時選「水手谷峽谷」。"),
+                    L("kettle", "嗶……主廚，峽谷裡有很甜的沙棗喔。小鍋查過資料了！"),
+                },
+                Done = new[] { L("lia", "補給艙裡的東西還能用！……可是你說，谷底有一團會發光的沙？") },
+            },
+            new QuestDef
+            {
+                Id = "c9_eye", Chapter = 9, Title = "沙暴之眼", Desc = "打倒水手谷峽谷最深處的沙暴之眼", Site = "canyon",
+                Goal = Goal.Stat, Key = "boss_stormeye", Target = 1, RewardMoney = 1000, RewardItems = R("gold", 5),
+                Intro = new[]
+                {
+                    L("mira", "那團沙……我分析了你傳回來的影像。它在吸收沙暴的能量。"),
+                    L("mira", "它越大，地表的沙暴就越強。打散它，沙暴說不定會提早結束。"),
+                    L("mira", "它會跟著你飄。保持距離，雷射不要停。"),
+                },
+                Done = new[] { L("mira", "氣象站回報：風速降了三成！……主廚，你打散了一場沙暴。") },
+            },
+            new QuestDef
+            {
+                Id = "c9_relief", Chapter = 9, Title = "救災之夜", Desc = "沙暴期間出餐 80 份，餵飽躲進殖民地的每一個人",
+                Goal = Goal.Stat, Key = "served", Target = 80, RewardMoney = 1200,
+                Intro = new[]
+                {
+                    L("lia", "軌道站、礦場、還有 Nova Dine 的員工……沙暴把所有人都趕進了赤岩。"),
+                    L("lia", "餐館是全殖民地唯一有熱食的地方。接下來幾個晚上，請你餵飽他們。總共 80 份。"),
+                    L("kettle", "嗶！小鍋已經把大鍋子都洗好了！"),
+                },
+                Night = new[] { N("【救災之夜】躲沙暴的人擠滿了餐館。"), L("kettle", "嗶！每一份都算數！能出多少就出多少！") },
+                Done = new Line[0],
+            },
+            // ================================================================ 第十章　兩顆星球的餐桌
+            new QuestDef
+            {
+                Id = "c10_core", Chapter = 10, Title = "地心洞窟", Desc = "在「地心洞窟」潛到地下 150 公尺", Site = "core",
+                Goal = Goal.MaxStat, Key = "depth_core", Target = 150, RewardMoney = 1000,
+                Intro = new[]
+                {
+                    L("mira", "火星之心的正下方，有一個從來沒人去過的洞窟。影子就是從那裡長出來的。"),
+                    L("mira", "整片都是深淵，高壓又黑暗。太空衣 Lv4、火把帶滿。出發時選「地心洞窟」。"),
+                },
+                Done = new[] { L("mira", "一百五十公尺……你的無線電裡，全是那個心跳的聲音。又快又亂。") },
+            },
+            new QuestDef
+            {
+                Id = "c10_shadow", Chapter = 10, Title = "心臟的影子", Desc = "打倒地心洞窟最深處的心臟的影子（三階段）", Site = "core",
+                Goal = Goal.Stat, Key = "boss_shadow", Target = 1, RewardMoney = 2000, RewardItems = R("rare", 6),
+                Intro = new[]
+                {
+                    L("mira", "影子有三個階段。每過一個階段，它會變快，還會叫出小影子。"),
+                    L("ade", "我把雷射、太空衣、氧氣罐全部檢查過一遍了。主廚，交給你了。"),
+                    L("lia", "……活著回來。晚宴少了主廚，就不叫晚宴了。"),
+                },
+                Done = new[] { N("你爬回氣閘的時候，整個殖民地的人都在等你。"), L("mira", "心跳……回到 7.3 秒了。穩穩的。") },
+            },
+            new QuestDef
+            {
+                Id = "c10_last", Chapter = 10, Title = "最後一道菜", Desc = "用每個潛點的特產，做出「兩顆星球的餐桌」1 份",
+                Goal = Goal.Stat, Key = "dish_planetfeast", Target = 1, RewardMoney = 1500,
+                Intro = new[]
+                {
+                    L("kettle", "嗶……主廚，小鍋想了好久。晚宴的主菜，要用你這一路帶回來的東西做。"),
+                    L("kettle", "冰湖晶蝦、晶語香草、火山鹽、峽谷沙棗、地心晶蜜——五個潛點，一盤菜。"),
+                    L("kettle", "名字小鍋已經想好了：「兩顆星球的餐桌」。排進菜單，賣出一份就好！"),
+                },
+                Done = new[] { L("kettle", "嗶……第一個吃到的客人，哭了。小鍋也想哭，可是小鍋沒有眼淚功能。") },
+            },
+            new QuestDef
+            {
+                Id = "c10_banquet", Chapter = 10, Title = "最終晚宴", Desc = "最終晚宴：一晚營收達到 $1600，招待地球代表團",
+                Goal = Goal.MaxStat, Key = "banquet", Target = 1600, RewardMoney = 3000,
+                Intro = new[]
+                {
+                    L("lia", "地球的代表團到了。今晚的晚宴之後，他們會決定殖民地的未來。"),
+                    L("gray", "我跟代表團一起來的。這次我只是客人，不寫評論。……大概吧。"),
+                    L("lia", "主廚，拿出你全部的本事吧。"),
+                },
+                Night = new[] { N("【最終晚宴】地球代表團、晶語族、殖民地的大家，都坐進了餐館。"), L("kettle", "嗶！今晚營收 $1600！主廚，最後一晚了，加油！") },
+                Done = new[] { N("晚宴結束了。可是沒有人想走。") },
+            },
+
         };
 
-        /// <summary>結局前的抉擇。選項寫進 Flags["ending"]（1 或 2）。</summary>
-        public static readonly Line[] Finale =
-        {
-            N("宴會結束後，殖民地的人都還沒散去。"),
-            L("lia", "主廚，米拉的報告需要一個決定。地球問我們地底到底有什麼。"),
-            L("mira", "如果公開，地球會派科學隊來，殖民地會得到更多資源……但它們也可能會開始挖。"),
-            L("mira", "如果保密，它會繼續安靜地守著火星的水。只有我們知道。"),
-            L("lia", "你帶我們走到這裡。最後這一步，由你決定。"),
-            new Line { Speaker = "you", Text = "（要怎麼做？）", Choices = new[] { "公開發現，和地球一起研究它", "守護秘密，讓它繼續安靜地跳動" }, ChoiceFlag = "ending" },
-        };
+        /// <summary>v0.63：結局前的抉擇改在第 10 章（三選一，寫進 Flags["ending10"]）。台詞放在 ChapterScenes.End[10]。</summary>
+        public static Line[] Finale { get { return ChapterScenes.End[10]; } }
 
-        public static readonly Line[] EndingA =
+        public static string EndingName(int e)
         {
-            N("你把報告傳回了地球。"),
-            N("一年後，第一支火星生物科學隊抵達赤岩。殖民地多了實驗室、醫院和學校。"),
-            L("mira", "他們答應了，只觀察不開採。我會盯著的。"),
-            L("gray", "地球上最熱門的餐廳預約，是一間火星餐館。我可是第一個寫它的人。"),
-            L("lia", "主廚，你做的菜，讓兩個星球都記住了這裡。"),
-            N("結局Ａ　兩顆星球的餐桌"),
-        };
+            return e == 2 ? "結局Ｂ　守護心跳的人" : e == 3 ? "結局Ｃ　回到地表的人" : "結局Ａ　兩顆星球的餐桌";
+        }
 
-        public static readonly Line[] EndingB =
+        /// <summary>選完之後播的：結局台詞 → 第 10 章完 → 一年後的尾聲 → 小鍋的收尾。</summary>
+        public static List<Line> EndingLines()
         {
-            N("你們決定保密。報告上只寫著：「地底蘊藏豐富的冰與礦產。」"),
-            N("每天晚上，餐館裡的星光濃湯微微發光，閃爍的節奏是 7.3 秒。"),
-            L("mira", "它好像知道我們在保護它。最近，冰晶長得特別快。"),
-            L("ade", "溫室的作物也是。這是謝禮吧？"),
-            L("lia", "這個秘密，就是赤岩殖民地的家人才知道的事。"),
-            N("結局Ｂ　守護心跳的人"),
-        };
+            int e = Story.Ending;
+            var list = new List<Line>(e == 2 ? ChapterScenes.Ending10B : e == 3 ? ChapterScenes.Ending10C : ChapterScenes.Ending10A);
+            list.Add(Cinematic.ChapterEnd(10));
+            GameState.Flags["cs_c10_end"] = 1;
+            list.AddRange(ChapterScenes.Epilogue());
+            list.AddRange(AfterEnding);
+            return list;
+        }
 
         // ---------------------------------------------------------------- 閒聊（沒有劇情時和 NPC 說話）
         static readonly Dictionary<string, string[][]> chatter = new Dictionary<string, string[][]>
@@ -443,7 +722,7 @@ namespace MarsDiner
         public static readonly Line[] AfterEnding =
         {
             L("kettle", "嗶！不過殖民地的肚子明天還是會餓的！主廚，明天也要開店喔！"),
-            N("感謝遊玩《火星餐館》。\n遊戲會繼續，你可以繼續種田、探勘、經營餐館。"),
+            N("遊戲會繼續，你可以繼續種田、探勘、經營餐館。"),
         };
     }
 }

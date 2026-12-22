@@ -33,13 +33,14 @@ namespace MarsDiner
             bg.raycastTarget = true; // 擋住後面的畫面，避免點到底下的按鈕
             Ui.Stretch(bg.rectTransform);
 
-            bool a = Story.Ending != 2;
+            int e = Story.Ending;
             var v = Ui.Panel(canvas.transform, 760, "ui_panel", 28, 12);
             Ui.Place((RectTransform)v.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 100));
             Ui.Label(v.transform, "～ 火星餐館 ～", 20, new Color(1, 1, 1, 0.6f), false, TextAnchor.MiddleCenter);
-            Ui.Label(v.transform, a ? "結局Ａ　兩顆星球的餐桌" : "結局Ｂ　守護心跳的人", 40, Ui.Yellow, false, TextAnchor.MiddleCenter);
-            Ui.Label(v.transform, a ? "你把火星之心的發現交給了地球。赤岩成了兩顆星球共同的餐桌。"
-                                    : "你和殖民地的家人一起守住了火星之心。每晚的濃湯，都閃著它的心跳。",
+            Ui.Label(v.transform, StoryData.EndingName(e), 40, Ui.Yellow, false, TextAnchor.MiddleCenter);
+            Ui.Label(v.transform, e == 2 ? "你和殖民地的家人一起守住了晶語族和火星之心。每晚的濃湯，都閃著它的心跳。"
+                                : e == 3 ? "晶語族回到了地表。赤岩旁邊多了一座發著微光的村子，古老的灌溉溝重新流進了水。"
+                                         : "你向地球公開了晶語族和火星之心。地球和火星之間，開通了第一條定期航線。",
                      18, null, true, TextAnchor.MiddleCenter);
 
             int friends = TownsfolkData.All.Count(d => TownsfolkData.Hearts(d.Id) >= 6);
@@ -50,6 +51,7 @@ namespace MarsDiner
                 "會做的菜 " + Ui.Y(recipes + "／" + GameState.Recipes.Length) + "　　好朋友（信任 6）" + Ui.Y(friends + "／" + TownsfolkData.All.Length) +
                 "　　完成委託 " + Ui.Y(Story.Stat("requests") + " 件") + "\n" +
                 // v0.53：後期內容也列進來
+                "去過的潛點 " + Ui.Y(DiveSite.All.Count(x => Story.Stat("depth_" + x.Id) > 0 || x.Id == "main") + "／" + DiveSite.All.Length) + "　　打倒的 Boss " + Ui.Y(GameState.Flag("boss_kills") + " 次") + "\n" +
                 "生物圖鑑 " + Ui.Y(Bestiary.KnownCount + "／" + Bestiary.All.Length) + "　　地球支援度 " + Ui.Y(Marsgram.Followers + "") +
                 "　　牧場動物 " + Ui.Y(Ranch.Total + " 隻") + "　　釣到的魚 " + Ui.Y(Story.Stat("fish") + " 條");
             Ui.Label(v.transform, rec, 20, null, true, TextAnchor.MiddleCenter);

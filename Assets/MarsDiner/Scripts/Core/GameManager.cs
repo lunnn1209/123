@@ -199,6 +199,9 @@ namespace MarsDiner
         {
             QuestTracker.Show = false;
             Story.MaxStat("maxdepth", depth);
+            Story.MaxStat("depth_" + DiveSite.Current.Id, depth); // v0.63 各潛點的最深紀錄
+            string siteName = DiveSite.Main ? null : DiveSite.Current.Name;
+            DiveSite.Current = null;
             foreach (var kv in bag) Story.AddStat("got_" + kv.Key, kv.Value);
             // v0.38 每日目標用的統計
             GameState.Flags["today_depth"] = Mathf.Max(GameState.Flag("today_depth"), depth);
@@ -218,7 +221,7 @@ namespace MarsDiner
                     lines.Add("<color=#ff6a5a>【警告】氧氣耗盡！救援無人機把你拖回基地。救援費 $" + fee + "，明天早上體力 -30。背包的東西都保留。</color>");
                 }
             }
-            lines.Add("最深到達：地下 " + Ui.Y(depth + "") + " 公尺");
+            lines.Add((siteName != null ? "潛點：" + Ui.C(siteName) + "　" : "") + "最深到達：地下 " + Ui.Y(depth + "") + " 公尺");
             var food = new Dictionary<string, int>();
             var minerals = new Dictionary<string, int>();
             foreach (var kv in bag)
@@ -293,6 +296,7 @@ namespace MarsDiner
         {
             QuestTracker.Show = false;
             Story.MaxStat("best_night", income);
+            Story.RecordNight(income, served); // v0.63 特別夜
             Story.AddStat("income", income);
             Goals.AddXp(served / 3);
             Skills.AddXp("manage", income / 25); // v0.45 經營經驗

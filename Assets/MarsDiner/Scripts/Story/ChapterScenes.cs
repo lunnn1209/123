@@ -6,7 +6,7 @@ namespace MarsDiner
     /// 章節開頭／結尾的大頭像過場（v0.43，照《火星餐館 過場與信任劇情大綱》）。
     /// 開頭：進入這章第一個任務前播（在章節卡片後面）。結尾：回報這章最後一個任務後播（結尾卡片「第 N 章　完」放在最後）。
     /// 播過的記在 Flags（cs_c&lt;N&gt;_start／cs_c&lt;N&gt;_end），讀檔不重播；暫停選單的「回顧過場」可以重看。
-    /// 第 6～10 章的任務還沒做：台詞先放在這裡，等「40 小時實作階段 7」接上。
+    /// v0.63：第 6～10 章的任務接上了；第 10 章結尾就是結局三選一（Story 的 finale）。
     /// </summary>
     public static class ChapterScenes
     {
@@ -203,7 +203,7 @@ namespace MarsDiner
                 } },
         };
 
-        // ---------------------------------------------------------------- 第 10 章結局（還沒接上，等第 6～10 章做好）
+        // ---------------------------------------------------------------- 第 10 章結局（v0.63 接上）
 
         public static readonly Line[] Ending10A =
         {
@@ -258,6 +258,9 @@ namespace MarsDiner
 
         // ---------------------------------------------------------------- 播放與回顧
 
+        /// <summary>除錯跳章：把跳過的章節標成看過。</summary>
+        public static void Mark(int ch) { GameState.Flags["cs_c" + ch + "_start"] = 1; GameState.Flags["cs_c" + ch + "_end"] = 1; }
+
         public static bool Seen(int ch, bool end) { return GameState.Flag("cs_c" + ch + (end ? "_end" : "_start")) > 0; }
 
         /// <summary>回顧清單：看過的，或舊存檔已經走過的章節（目前這章的開頭、之前各章的開頭和結尾）。只列有任務的章節。</summary>
@@ -282,8 +285,9 @@ namespace MarsDiner
         /// <summary>章節結尾：過場台詞（沒播過才加）＋「第 N 章　完」卡片。</summary>
         public static void AddEnd(List<Line> lines, int ch)
         {
+            if (ch == 10) return; // v0.63：第 10 章結尾就是結局選擇，選完才放「第十章　完」（StoryData.EndingLines）
             Line[] s;
-            if (!Seen(ch, true) && End.TryGetValue(ch, out s) && ch < 10) lines.AddRange(s); // 第 10 章結尾有結局選擇，等接上後另外處理
+            if (!Seen(ch, true) && End.TryGetValue(ch, out s)) lines.AddRange(s);
             lines.Add(Cinematic.ChapterEnd(ch));
             GameState.Flags["cs_c" + ch + "_end"] = 1;
         }

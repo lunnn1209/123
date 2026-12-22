@@ -268,6 +268,20 @@ namespace MarsDiner.EditorTools
             MarsDiner.EndingScreen.Show(() => Debug.Log("[MarsDiner] 結局畫面已關閉"));
         }
 
+        [MenuItem("Mars Diner/Debug/Jump To Next Chapter", false, 122)]
+        static void DebugNextChapter() { MarsDiner.Story.DebugNextChapter(); }
+
+        static int siteCycle;
+        [MenuItem("Mars Diner/Debug/Start Dive At Next Site", false, 123)]
+        static void DebugSiteDive()
+        {
+            var all = MarsDiner.DiveSite.All;
+            siteCycle = (siteCycle + 1) % all.Length;
+            MarsDiner.DiveSite.Current = all[siteCycle];
+            UnityEngine.Debug.Log("Dive site: " + all[siteCycle].Name);
+            MarsDiner.GameManager.I.DebugStartDive();
+        }
+
         [MenuItem("Mars Diner/Debug/Start Dive Now", true)]
         [MenuItem("Mars Diner/Debug/Warp to Guardian Boss", true)]
         [MenuItem("Mars Diner/Debug/Spawn Crawler Nearby", true)]
@@ -289,6 +303,8 @@ namespace MarsDiner.EditorTools
         [MenuItem("Mars Diner/Debug/Add 100 Reputation", true)]
         [MenuItem("Mars Diner/Debug/Add 150 Colony XP (Replay Morning)", true)]
         [MenuItem("Mars Diner/Debug/Next Random Event", true)]
+        [MenuItem("Mars Diner/Debug/Jump To Next Chapter", true)]
+        [MenuItem("Mars Diner/Debug/Start Dive At Next Site", true)]
         [MenuItem("Mars Diner/Debug/Jump to Final Quest", true)]
         [MenuItem("Mars Diner/Debug/Complete Current Quest", true)]
         [MenuItem("Mars Diner/Debug/Add Money and Minerals", true)]

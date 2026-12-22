@@ -60,7 +60,10 @@ namespace MarsDiner
             new LayerDef { Name = "熔岩層", Top = 110, Hazard = "高溫", Warn = "高溫會快速消耗氧氣（太空衣 Lv3 可抵抗）。偶爾有稀土。", Dark = GameState.Hex("#34140a") },
             new LayerDef { Name = "深淵層", Top = 140, Hazard = "高壓・巨獸", Warn = "高壓會快速消耗氧氣（太空衣 Lv4 可抵抗），守護巨獸在這裡。", Dark = GameState.Hex("#170f2a") },
         };
-        public static int LayerAt(int meters)
+        /// <summary>這個深度用哪一層的地形（v0.63：依潛點換層）。</summary>
+        public static int LayerAt(int meters) { return DiveSite.Layer(NaturalLayer(meters)); }
+        /// <summary>原本的深度分段（不看潛點）。</summary>
+        public static int NaturalLayer(int meters)
         {
             for (int i = LAYERS.Length - 1; i > 0; i--) if (meters >= LAYERS[i].Top) return i;
             return 0;
@@ -82,6 +85,8 @@ namespace MarsDiner
             public float Hp = 3f, Hurt, Damage = 8f;
             public Vector2 Size = CR_SIZE;
             public bool Boss;
+            public float MaxHp;
+            public int Stage;
             public SpriteQuad Sq;
             // v0.41 圖鑑：種類與行動狀態
             public Species Sp;
@@ -272,12 +277,12 @@ namespace MarsDiner
             // 舊存檔沒有火把：第一次下潛送 20 支
             if (GameState.Flag("torch_init") == 0) { GameState.Flags["torch_init"] = 1; GameState.Torches += 20; }
             cam = GameManager.I.Cam;
-            rng = new System.Random(GameState.Day * 7919 + 17);
+            rng = new System.Random(GameState.Day * 7919 + 17 + DiveSite.Current.Id.GetHashCode() % 1000);
             world = new GameObject("World").transform;
             world.SetParent(transform, false);
 
             Generate();
-            CarveStations(); // v0.48+：地底中繼站
+            if (DiveSite.Main) CarveStations(); // v0.48+：地底中繼站（只有赤岩地底）
             PlaceDecor();
             BuildChunks();
             BuildBackdrop();
@@ -517,7 +522,8 @@ namespace MarsDiner
                             int L = LayerAt((y - SURF) * METERS_PER_TILE);
                             // 地層交界：一層很硬的岩盤帶（2 格厚），要多花點時間才挖得過去
                             int m = (y - SURF) * METERS_PER_TILE;
-                            bool band = L >= 1 && m - LAYERS[L].Top < 4;
+                            int NL = NaturalLayer(m);
+                            bool band = NL >= 1 && m - LAYERS[NL].Top < 4;
                             if (band) t = Rand() < 0.88f ? ROCK : SOIL;
                             // 礦脈依地層分布：紅土＝鐵銅、冰窟＝銅鈦冰、菌洞＝鈦金、熔岩＝金、深淵＝稀土
                             if (!band && y > SURF + 4)
@@ -548,6 +554,9 @@ namespace MarsDiner
                     if (Cell(x, y) != EMPTY || !Solid(x, y + 1) || Solid(x, y - 1)) continue;
                     int L = LayerAt((y - SURF) * METERS_PER_TILE);
                     float r = Rand();
+                    var site = DiveSite.Current;
+                    if (site.Special != null && r < site.SpecialRate) { AddPickup(x, y, site.Special); continue; }
+                    if (site.Special != null) r = (r - site.SpecialRate) / (1f - site.SpecialRate);
                     if (L == 3 && r < 0.07f) AddPickup(x, y, "pepper");        // 熔岩層：熔岩辣椒
                     else if (L == 4 && r < 0.07f) AddPickup(x, y, "pearl");    // 深淵層：深淵珍珠
                     else if (L >= 2 && r < 0.06f) AddPickup(x, y, "microbe");
@@ -565,19 +574,9 @@ namespace MarsDiner
                 if (CanPlace(sp, x, y)) crawlers.Add(MakeCreature(sp, x, y));
             }
 
-            // 深淵層的守護巨獸
-            for (int k = 0; k < 4000; k++)
-            {
-                int x = rng.Next(4, COLS - 5), y = rng.Next(SURF + 72, ROWS - 2);
-                if (Cell(x, y) == EMPTY && Cell(x + 1, y) == EMPTY && Cell(x, y - 1) == EMPTY && Cell(x + 1, y - 1) == EMPTY && Solid(x, y + 1))
-                {
-                    var size = new Vector2(1.6f, 1.05f);
-                    var g = new Crawler { Pos = new Vector2(x + 0.1f, y + 1 - size.y - 0.01f), Dir = 1, Size = size, Boss = true, Hp = BOSS_HP, Damage = 15f, Sp = Bestiary.Get("guardian") };
-                    g.Sq = Art.SpriteQuad("boss_a", world);
-                    crawlers.Add(g);
-                    break;
-                }
-            }
+            // 最深處的 Boss（v0.63：每個潛點不同）
+            SpawnBoss();
+            PlaceQuestItems();
 
             // 遺落的補給箱（v0.33）：藏在洞穴地上，碰到就打開
             int crates = 5 + rng.Next(4), ctries = 0;
@@ -911,6 +910,11 @@ namespace MarsDiner
             if (Keys.BookPressed) { BestiaryPanel.OpenStandalone(transform); return; }
             float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
             time += dt;
+            if (!siteMsg && !Demo && time > 1.2f)
+            {
+                siteMsg = true;
+                if (!DiveSite.Main) ShowMsg("抵達" + Ui.C(DiveSite.Current.Name) + "。" + DiveSite.Current.Desc, 5f);
+            }
             UpdatePlayer(dt);
             UpdateLaser(dt);
             UpdateMineBar();
@@ -968,7 +972,8 @@ namespace MarsDiner
             UpdateTorchInput();
             UpdateNetInput();
             UpdatePhotoInput();
-            UpdateStations();
+            if (DiveSite.Main) UpdateStations();
+            else if (Keys.ElevatorPressed) ShowMsg("中繼信標只能架在赤岩地底。", 2f);
             if (!torchTip && depthCells >= 4 && torches.Count == 0)
             {
                 torchTip = true;
@@ -1083,6 +1088,7 @@ namespace MarsDiner
             if (hitCr != null)
             {
                 hitCr.Hp -= power * 2.2f * dt;
+                if (hitCr.Boss) CheckBossStage(hitCr);
                 hitCr.Hurt = 0.1f;
                 hitCr.Hidden = false;
                 if (hitCr.Sp != null && hitCr.Sp.NetOnly) hitCr.Scared = 2.5f;
@@ -1120,18 +1126,12 @@ namespace MarsDiner
                     Juice.HitStop(hitCr.Boss ? 0.18f : 0.06f);
                     Juice.Debris(world, new Vector3(hitCr.Pos.x + hitCr.Size.x / 2, -(hitCr.Pos.y + hitCr.Size.y / 2), ZC - 0.2f), GameState.Hex("#8fd06a"), hitCr.Boss ? 18 : 8, 0.12f, 3.5f);
                     shake = Mathf.Max(shake, 0.15f);
-                    Float(hitCr.Pos, hitCr.Boss ? "擊倒守護巨獸！" : "擊倒甲殼蟲", GameState.Hex("#ffcc80"));
+                    Float(hitCr.Pos, hitCr.Boss ? "擊倒" + BossSp(hitCr).Name + "！" : "擊倒甲殼蟲", GameState.Hex("#ffcc80"));
                     Give("meat", hitCr.Pos);
                     for (int b = 0; b < DailyEvents.MeatBonus; b++) Give("meat", hitCr.Pos);
                     if (hitCr.Boss)
                     {
-                        Give("meat", hitCr.Pos); Give("meat", hitCr.Pos);
-                        Give("rare", hitCr.Pos); Give("rare", hitCr.Pos);
-                        GameState.Flags["boss_kills"] = GameState.Flag("boss_kills") + 1;
-                        if (Bestiary.Record(Bestiary.Get("guardian"), false)) DiscoveryCard.Show(transform, Bestiary.Get("guardian"), false);
-                        Story.AddStat("boss");
-                        ShowMsg("守護巨獸倒下了……結晶的光暗了一瞬，又亮了回來。", 4f);
-                        shake = 0.6f;
+                        OnBossDown(hitCr);
                     }
                 }
             }
@@ -1292,7 +1292,7 @@ namespace MarsDiner
                     invuln = 1f;
                     pVel = new Vector2(Mathf.Sign(pc.x - cc.x) * 8f, -6f);
                     Float(pPos, "-" + Mathf.CeilToInt(dmg) + " 氧氣", GameState.Hex("#ff6a5a"));
-                    ShowMsg(c.Boss ? "守護巨獸撞過來了！拉開距離再用雷射。" : "太空衣被" + (Bestiary.Known(sp.Id) ? sp.Name : "地底生物") + "咬破了！用雷射對付牠。", 2f);
+                    ShowMsg(c.Boss ? BossSp(c).Name + "撞過來了！拉開距離再用雷射。" : "太空衣被" + (Bestiary.Known(sp.Id) ? sp.Name : "地底生物") + "咬破了！用雷射對付牠。", 2f);
                 }
             }
         }
@@ -1309,6 +1309,15 @@ namespace MarsDiner
                     if (!pr.Overlaps(r)) continue;
                     OpenCrate(r.position);
                     Destroy(pk.Obj);
+                    pickups.RemoveAt(i);
+                    continue;
+                }
+                if (pk.Type.StartsWith("q_"))
+                {
+                    if (!pr.Overlaps(r)) continue;
+                    TakeQuestItem(pk.Type, r.position);
+                    Destroy(pk.Sq.gameObject);
+                    if (pk.Light != null) Destroy(pk.Light.gameObject);
                     pickups.RemoveAt(i);
                     continue;
                 }
@@ -1391,10 +1400,11 @@ namespace MarsDiner
                 bool frameA = ((time * 6f + c.Pos.x) % 2f) < 1f;
                 if (c.Boss)
                 {
-                    // 巨獸原圖朝左
-                    string bt = frameA ? "boss_a" : "boss_b";
+                    // 巨獸原圖朝左（v0.63：每隻 Boss 自己的圖和大小）
+                    var bsp = BossSp(c);
+                    string bt = bsp.Sprite + (frameA ? "_a" : "_b");
                     c.Sq.Set(bt, c.Dir > 0);
-                    float bk = 2.8f / Mathf.Max(0.01f, c.Sq.Width);
+                    float bk = bsp.BossWidth / Mathf.Max(0.01f, c.Sq.Width);
                     c.Sq.transform.localScale = new Vector3(bk, bk, 1f);
                     c.Sq.transform.localPosition = new Vector3(c.Pos.x + c.Size.x / 2, -(c.Pos.y + c.Size.y) - 0.06f, ZC + 0.1f);
                     c.Sq.SetMaterial(c.Hurt > 0 ? Art.Glow(bt, GameState.Hex("#ff9090"), 1.5f) : Art.Lit(bt));
@@ -1777,10 +1787,10 @@ namespace MarsDiner
 
         // ---------------------------------------------------------------- 守護巨獸演出（v0.28）
         float shake;
-        bool bossSeen;
+        bool bossSeen, siteMsg;
         GameObject bossPanel;
         Image bossFill;
-        const float BOSS_HP = 30f;
+        Text bossName;
 
         void UpdateBossUi()
         {
@@ -1791,20 +1801,21 @@ namespace MarsDiner
             {
                 bossSeen = true;
                 shake = 0.8f;
-                ShowMsg("！！ 守護巨獸出現 ！！　牠撞過來時往後退，等牠轉身再用雷射打", 4f);
+                ShowMsg("！！ " + BossSp(boss).Name + "出現 ！！　" + BossSp(boss).BossTip, 4f);
             }
             if (near && bossPanel == null)
             {
                 var p = Ui.Panel(canvas.transform, 520, "ui_header", 12, 4);
                 Ui.Place((RectTransform)p.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -166), new Vector2(520, 60));
-                Ui.Label(p.transform, "守護巨獸", 20, GameState.Hex("#c896ff"), false, TextAnchor.MiddleCenter);
+                bossName = Ui.Label(p.transform, BossSp(boss).Name, 20, GameState.Hex("#c896ff"), false, TextAnchor.MiddleCenter);
                 Ui.Size(Ui.Bar(p.transform, GameState.Hex("#c896ff"), out bossFill), -1, 16);
                 bossPanel = p.gameObject;
             }
             if (bossPanel != null)
             {
                 bossPanel.SetActive(near);
-                if (near) bossFill.fillAmount = Mathf.Clamp01(boss.Hp / BOSS_HP);
+                if (near) bossFill.fillAmount = Mathf.Clamp01(boss.Hp / Mathf.Max(1f, boss.MaxHp));
+                if (near && bossName != null) bossName.text = BossSp(boss).Name + (BossSp(boss).Phases > 1 ? "　第 " + (boss.Stage + 1) + "／" + BossSp(boss).Phases + " 階段" : "");
                 if (boss == null) { Destroy(bossPanel); bossPanel = null; }
             }
         }
@@ -1851,7 +1862,7 @@ namespace MarsDiner
             oxyLabel.text = "氧氣 " + Ui.Y(Mathf.CeilToInt(oxygen) + "") + " / " + (int)mx + " 秒";
             bool low = oxygen < mx * 0.25f;
             oxyFill.color = low ? ((time % 0.5f) < 0.25f ? GameState.Hex("#ff5a4a") : GameState.Hex("#ff9a3a")) : GameState.Hex("#4fb4ff");
-            string zone = depthM > 0 ? LAYERS[Mathf.Max(layer, 0)].Name : "地表";
+            string zone = depthM > 0 ? LAYERS[Mathf.Max(layer, 0)].Name : (DiveSite.Main ? "地表" : DiveSite.Current.Name);
             if (depthM > 0 && layer > 0 && (HazardDrain(layer) > 0 || (layer == 2 && GameState.SuitRating < 30)))
                 zone += "\n" + Ui.C("！危險：" + LAYERS[layer].Hazard);
             depthLabel.text = "深度：" + Ui.Y(depthM + "") + "公尺｜" + zone;
@@ -1883,8 +1894,8 @@ namespace MarsDiner
 
             if (InAirlock())
                 hintLabel.text = (leftBase ? Ui.Key("E") + " 返回基地，結束今天的探勘" : "往右走出氣閘，開始探勘 →　" + Ui.Key("A/D") + " 移動") +
-                                 (Elevator.Count > 0 ? "｜" + Ui.Key("T") + " 信標傳送" : "");
-            else if (StationAt() >= 0)
+                                 (Elevator.Count > 0 && DiveSite.Main ? "｜" + Ui.Key("T") + " 信標傳送" : "");
+            else if (DiveSite.Main && StationAt() >= 0)
                 hintLabel.text = Ui.Key("T") + " 傳送（回氣閘或其他信標）";
             else if (jetting)
                 hintLabel.text = "噴射背包啟動中（耗氧 ×4）";

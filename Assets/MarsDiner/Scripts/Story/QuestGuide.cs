@@ -57,6 +57,7 @@ namespace MarsDiner
         static string Kind(QuestDef q)
         {
             if (q.Goal == Goal.Build) return "build";
+            if (q.Site != null) return "dive"; // v0.63 潛點任務
             switch (q.Key)
             {
                 case "harvested": return "farm";
@@ -94,6 +95,20 @@ namespace MarsDiner
                 case "best_night": return "上貴的菜、蓋擴建多放菜、雇服務生，一晚多賺一點";
             }
             if (q.Key.StartsWith("dish_")) return "備菜時把這道菜排進今晚菜單";
+            // v0.63 第 6～10 章
+            if (q.Site != null)
+            {
+                var site = DiveSite.Get(q.Site);
+                string go = "到氣閘出發時選「" + site.Name + "」";
+                if (q.Key.StartsWith("boss_")) return go + "，Boss 在最深處（140 公尺以下）";
+                if (q.Key == "got_q_relic") return go + "，找發金光的遺物（每次下潛會出現幾件）";
+                if (q.Key == "got_q_drone") return go + "，無人機在 110 公尺以下，會發光";
+                if (q.Key.StartsWith("got_")) return go + "，地上撿" + GameState.ItemName(q.Key.Substring(4));
+                return go + "，一路往下挖";
+            }
+            if (q.Goal == Goal.Have) return "把" + (q.Key == "money" ? "錢" : GameState.ItemName(q.Key)) + "湊到 " + q.Target + " 個就完成（會直接交出去）";
+            if (q.Night != null || q.NightServed || q.Key == "duel1" || q.Key == "duel2" || q.Key == "banquet")
+                return q.NightServed ? "晚上開店，一晚出餐越多越好；食材多備一點" : "晚上開店，排貴的菜、多備料，一晚營收要夠高";
             if (q.Goal == Goal.Build)
             {
                 var d = GameState.Building(q.Key);

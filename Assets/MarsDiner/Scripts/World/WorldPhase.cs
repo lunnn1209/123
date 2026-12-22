@@ -989,6 +989,13 @@ namespace MarsDiner
 
         public void AskDepart()
         {
+            // v0.63：開放了其他潛點，就先選要去哪裡
+            if (DiveSite.OpenSites().Count > 1)
+            {
+                SitePicker.Open(canvas.transform, s => { DiveSite.Current = s; Depart(); }, null);
+                return;
+            }
+            DiveSite.Current = null;
             Dialog.Confirm(canvas.transform, "進入氣閘、出發探勘？\n今天在地面的時間就到這裡。", "出發", Depart, null, false);
         }
 

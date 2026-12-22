@@ -122,9 +122,10 @@ namespace MarsDiner
                 switch (k)
                 {
                     case "pepper": case "lizardtail": t = "辣"; break;
-                    case "jam": case "strawberry": case "marsmilk": case "glowsilk": t = "甜"; break;
+                    case "jam": case "strawberry": case "marsmilk": case "glowsilk": case "canyonfig": case "corehoney": t = "甜"; break;
+                    case "volcsalt": t = "辣"; break;
                     case "pearl": case "jellyfin": case "eel": case "claw":
-                    case "redcarp": case "trout": case "koi": case "icefin": case "shrimp": case "cod": t = "海味"; break;
+                    case "redcarp": case "trout": case "koi": case "icefin": case "shrimp": case "cod": case "lakeprawn": t = "海味"; break;
                     case "meat": case "loin": case "frogleg": case "marsegg": t = "肉"; break;
                     case "ice": t = "冰涼"; break;
                     default: t = "田園"; break;

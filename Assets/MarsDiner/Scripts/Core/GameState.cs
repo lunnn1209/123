@@ -131,9 +131,15 @@ namespace MarsDiner
             new ItemDef { Id = "glowsilk", Name = "螢光絲", Color = Hex("#b8ffd0") },
             // v0.60 餐館的廚餘（拿去餵地底生態艙的生物）
             new ItemDef { Id = "scraps", Name = "廚餘", Color = Hex("#a08a60") },
+            // v0.63 第 6～10 章潛點的特產（同樣只能加在最後面）
+            new ItemDef { Id = "lakeprawn", Name = "冰湖晶蝦", Color = Hex("#9fe6ff") },
+            new ItemDef { Id = "crystalherb", Name = "晶語香草", Color = Hex("#b8ffd0") },
+            new ItemDef { Id = "volcsalt", Name = "火山鹽", Color = Hex("#ffb08a") },
+            new ItemDef { Id = "canyonfig", Name = "峽谷沙棗", Color = Hex("#e0904a") },
+            new ItemDef { Id = "corehoney", Name = "地心晶蜜", Color = Hex("#d6a0ff") },
         };
 
-        public static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "potato", "wheat", "tomato", "strawberry", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel", "redcarp", "trout", "koi", "icefin", "shrimp", "cod", "marsegg", "marsmilk", "glowsilk", "scraps" };
+        public static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "potato", "wheat", "tomato", "strawberry", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel", "redcarp", "trout", "koi", "icefin", "shrimp", "cod", "marsegg", "marsmilk", "glowsilk", "scraps", "lakeprawn", "crystalherb", "volcsalt", "canyonfig", "corehoney" };
         public static readonly string[] MineralIds = { "iron", "copper", "titanium", "gold", "rare" };
 
         static Dictionary<string, int> Need(params object[] kv) { return N(kv); }
@@ -212,6 +218,17 @@ namespace MarsDiner
                 Unlock = () => Got("marsegg") && Got("marsmilk"), Hint = "生態艙同時收到甲殼蟲蛋和沙鼠奶" },
             new RecipeDef { Id = "glowcandy", Name = "螢光絲棉花糖", Icon = "dish_glowcandy", Needs = Need("glowsilk", 1, "jam", 1), Price = 140, Color = Hex("#b8ffd0"),
                 Unlock = () => Got("glowsilk"), Hint = "在地底生態艙養螢光蛾，收到螢光絲" },
+            // ---- v0.63 潛點特產料理
+            new RecipeDef { Id = "prawnnoodle", Name = "晶蝦冰湖麵", Icon = "dish_prawnnoodle", Needs = Need("lakeprawn", 1, "wheat", 1, "ice", 1), Price = 150, Color = Hex("#9fe6ff"),
+                Unlock = () => Got("lakeprawn"), Hint = "在北極冰下湖撿到冰湖晶蝦" },
+            new RecipeDef { Id = "herbflatbread", Name = "晶語香草烤餅", Icon = "dish_herbflatbread", Needs = Need("crystalherb", 1, "wheat", 1, "microbe", 1), Price = 160, Color = Hex("#b8ffd0"),
+                Unlock = () => Got("crystalherb"), Hint = "在晶語族古代神殿撿到晶語香草" },
+            new RecipeDef { Id = "saltgrill", Name = "火山鹽烤甲殼", Icon = "dish_saltgrill", Needs = Need("volcsalt", 1, "meat", 1, "pepper", 1), Price = 175, Color = Hex("#ff9a6a"),
+                Unlock = () => Got("volcsalt"), Hint = "在奧林帕斯熔岩管撿到火山鹽" },
+            new RecipeDef { Id = "figcake", Name = "沙棗蜜糕", Icon = "dish_figcake", Needs = Need("canyonfig", 1, "wheat", 1, "strawberry", 1), Price = 165, Color = Hex("#e0904a"),
+                Unlock = () => Got("canyonfig"), Hint = "在水手谷峽谷撿到峽谷沙棗" },
+            new RecipeDef { Id = "planetfeast", Name = "兩顆星球的餐桌", Icon = "dish_planetfeast", Needs = Need("lakeprawn", 1, "crystalherb", 1, "volcsalt", 1, "canyonfig", 1, "corehoney", 1), Price = 520, Color = Hex("#ffd24a"),
+                Unlock = () => Got("corehoney"), Hint = "在地心洞窟撿到地心晶蜜（要五個潛點的特產）" },
         };
 
         /// <summary>每晚菜單能放幾道（馬鈴薯泥不算）：3，蓋餐館擴建 +1，星際通訊塔 +1。</summary>
@@ -536,6 +553,8 @@ namespace MarsDiner
             switch (id)
             {
                 case "pepper": return 35;
+                case "lakeprawn": case "crystalherb": case "volcsalt": case "canyonfig": return 45;
+                case "corehoney": return 70;
                 case "sundried": return 30;
                 case "jam": return 35;
                 case "pickle": return 25;

@@ -16,7 +16,9 @@ namespace MarsDiner
             Ui.Backdrop(canvas.transform, backdrop, 0.45f);
             var v = Ui.CenterPanel(canvas.transform, 800);
             Ui.Header(v.transform, title);
-            Ui.Label(v.transform, body, 24);
+            // v0.63：食材種類變多，冷藏庫清單很長時字縮小，免得按鈕被擠出畫面
+            int len = body.Length;
+            Ui.Label(v.transform, body, len > 520 ? 16 : len > 380 ? 19 : 24);
             Ui.Button(v.transform, button, onContinue);
         }
     }

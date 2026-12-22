@@ -16,6 +16,10 @@ namespace MarsDiner
         public float Hp = 3f, Damage = 8f, Speed = 1.4f, Weight = 1f;
         public string[] Drops = { "meat" };
         public bool NetOnly, Boss;
+        // v0.63 Boss 用
+        public float BossWidth = 2.8f;
+        public int Phases = 1;
+        public string BossTip = "牠撞過來時往後退，等牠轉身再用雷射打", BossDown;
     }
 
     /// <summary>
@@ -72,8 +76,30 @@ namespace MarsDiner
                 Desc = "背殼長滿結晶的老龜，很硬但很慢。殼上的結晶是稀土。" },
             new Species { Id = "ghostfish", Name = "幽光魚", Sprite = "ghostfish", LayerMin = 4, LayerMax = 4, Move = Move.Flee, Damage = 0, Speed = 2.4f, Hp = 1.5f, NetOnly = true, Drops = new[] { "meat", "pearl" }, Weight = 0.8f,
                 Desc = "在深淵的地面上滑行的半透明魚。一有動靜就溜走，只能用電擊網活捉。" },
-            new Species { Id = "guardian", Name = "守護巨獸", Sprite = "boss", LayerMin = 4, LayerMax = 4, Move = Move.Walk, Damage = 15f, Speed = 1f, Weight = 0f, Boss = true, Drops = new[] { "meat", "meat", "meat", "rare", "rare" },
+            new Species { Id = "guardian", Name = "守護巨獸", Sprite = "boss", LayerMin = 4, LayerMax = 4, Move = Move.Walk, Damage = 15f, Speed = 1f, Hp = 30f, Weight = 0f, Boss = true, Drops = new[] { "meat", "meat", "meat", "rare", "rare" },
+                BossDown = "守護巨獸倒下了……結晶的光暗了一瞬，又亮了回來。",
                 Desc = "守在深淵結晶旁的巨大生物。牠到底在守護什麼？" },
+            // ---- v0.63 第 6～10 章潛點的 Boss
+            new Species { Id = "frosteel", Name = "冰原霜鰻", Sprite = "boss_frosteel", LayerMin = 1, LayerMax = 1, Move = Move.Fly, Damage = 15f, Speed = 1.5f, Hp = 34f, Weight = 0f, Boss = true, BossWidth = 3.2f,
+                Drops = new[] { "eel", "eel", "ice", "ice", "titanium" }, BossTip = "牠會在冰湖裡繞圈再衝過來，躲開之後趁牠游走時打",
+                BossDown = "霜鰻沉進了冰湖。湖底的岩壁上，好像刻著什麼符號……",
+                Desc = "北極冰下湖的主人，身長十幾公尺的鰻魚。在零下的湖水和冷空氣之間來回游。" },
+            new Species { Id = "templemech", Name = "遺跡守衛機兵", Sprite = "boss_templemech", LayerMin = 4, LayerMax = 4, Move = Move.Walk, Damage = 17f, Speed = 1.2f, Hp = 42f, Weight = 0f, Boss = true, BossWidth = 2.9f,
+                Drops = new[] { "rare", "rare", "gold", "gold", "microbe" }, BossTip = "機兵很硬，衝過來時跳開，從背後打",
+                BossDown = "機兵的眼睛暗了下來。神殿深處，傳來一聲很輕的嘆息。",
+                Desc = "晶語族祖先造的守衛。醒來之後失去控制，開始吸走村子的光。" },
+            new Species { Id = "fireray", Name = "火焰飛鰩", Sprite = "boss_fireray", LayerMin = 3, LayerMax = 3, Move = Move.Fly, Damage = 18f, Speed = 1.8f, Hp = 40f, Weight = 0f, Boss = true, BossWidth = 3.2f,
+                Drops = new[] { "pepper", "pepper", "pepper", "gold", "rare" }, BossTip = "牠從熔岩上方俯衝，衝完會停一下，那時候打",
+                BossDown = "飛鰩落進熔岩，濺起一大片火花。牠剛剛守著的岩縫裡，好像卡著什麼東西。",
+                Desc = "在奧林帕斯熔岩管裡滑翔的巨大鰩魚，翅膀邊緣燒得通紅。" },
+            new Species { Id = "stormeye", Name = "沙暴之眼", Sprite = "boss_stormeye", LayerMin = 3, LayerMax = 3, Move = Move.Fly, Damage = 16f, Speed = 1.7f, Hp = 46f, Weight = 0f, Boss = true, BossWidth = 3.0f,
+                Drops = new[] { "gold", "gold", "rare", "rare", "copper" }, BossTip = "牠會跟著你飄，保持距離，雷射別停",
+                BossDown = "沙暴之眼散成了一團細沙。峽谷外的風，好像小了一點。",
+                Desc = "水手谷底一團會發光的沙旋風。全球沙暴的時候，牠會變得特別大。" },
+            new Species { Id = "shadow", Name = "心臟的影子", Sprite = "boss_shadow", LayerMin = 4, LayerMax = 4, Move = Move.Walk, Damage = 18f, Speed = 1.3f, Hp = 60f, Weight = 0f, Boss = true, BossWidth = 3.3f, Phases = 3,
+                Drops = new[] { "rare", "rare", "rare", "pearl", "pearl" }, BossTip = "三個階段，每過一階段會變快並叫出小影子。先清小怪，再打本體",
+                BossDown = "影子散去了。頭頂上，火星之心的光，穩穩地亮著。",
+                Desc = "火星之心醒來前長出的影子。不趕走它，整顆星球的地底都會塌下去。" },
         };
 
         public static Species Get(string id) { return All.FirstOrDefault(s => s.Id == id); }
