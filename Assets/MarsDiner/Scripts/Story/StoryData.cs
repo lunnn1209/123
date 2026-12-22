@@ -66,6 +66,11 @@ namespace MarsDiner
             { "gray", new[] { "美食評論家葛雷", "portrait_gray" } },
             { "you", new[] { "你", "portrait_you" } },
             { "elder", new[] { "晶語族長老", "portrait_elder" } },     // v0.43（暫代圖）
+            { "vil_lulu", new[] { "晶語族・露露", "World/Portraits/vil_lulu" } }, // v0.67 村民（暫代圖）
+            { "vil_shi", new[] { "晶語族・石伯", "World/Portraits/vil_shi" } },
+            { "vil_mimi", new[] { "晶語族・米米", "World/Portraits/vil_mimi" } },
+            { "vil_ayin", new[] { "晶語族・阿音", "World/Portraits/vil_ayin" } },
+            { "vil_hui", new[] { "晶語族・灰灰", "World/Portraits/vil_hui" } },
             { "victor", new[] { "Nova Dine 維克多", "portrait_victor" } }, // v0.43（暫代圖）
         };
 
@@ -323,7 +328,65 @@ namespace MarsDiner
                     L("kettle", "他還說，一定要一晚出 12 份，家人才吃得飽。……咕嚕的家到底在哪裡呀？"),
                 },
                 Night = new[] { N("【咕嚕的家人】一群裹著斗篷、身上微微發光的客人，跟在咕嚕後面走進餐館。"), L("kettle", "嗶？他們的手……在發光？先不管了，今晚出餐 12 份！") },
-                Done = new[] { L("kettle", "咕嚕的家人都吃得好開心！……可是咕嚕從剛剛開始，一直坐在角落不說話。") },
+                Done = new[]
+                {
+                    L("kettle", "咕嚕的家人都吃得好開心！……可是打烊之後，咕嚕一直坐在角落不說話。"),
+                    N("咕嚕把手放在桌上。他的手心，透出淡淡的光。"),
+                    L("town_alien", "主廚……咕嚕有一件事，一直沒說。"),
+                    L("town_alien", "我不是從星星來的。我的家，在菌洞層那邊的地底。我們叫自己「晶語族」。"),
+                    L("town_alien", "以前騙大家，是怕嚇到你們。可是主廚的菜……讓我覺得可以說實話了。"),
+                },
+            },
+            // ---- v0.67 晶語族村落
+            new QuestDef
+            {
+                Id = "c3_village", Chapter = 3, Title = "地底的村子", Desc = "在菌洞層（104 公尺）找到發光的石門，走進晶語族的村子",
+                Goal = Goal.MaxStat, Key = "village_visit", Target = 1, RewardMoney = 0, RewardItems = R("microbe", 3),
+                Intro = new[]
+                {
+                    L("kettle", "嗶？！地底下有村子？！小鍋的地圖上什麼都沒有啊！"),
+                    L("town_alien", "主廚，你願意來我家看看嗎？……村子最近很暗。長老說，井一口一口在熄。也許你有辦法。"),
+                    L("town_alien", "菌洞層 104 公尺，有一扇發光的石門。這塊結晶給你，下去之後，它會指路。"),
+                },
+                Done = new[]
+                {
+                    L("elder", "……地表的人。你的手，有火的味道。還有，湯的味道。"),
+                    L("elder", "咕嚕說，你給他吃了一碗熱的東西，沒有問他是誰。所以，村子的門為你開。"),
+                    L("town_alien", "長老，主廚很厲害的！他連守護巨獸都不怕……大概不怕。"),
+                },
+            },
+            new QuestDef
+            {
+                Id = "c3_wells", Chapter = 3, Title = "三口光井", Desc = "用發光微生物點亮村子的三口光井（每口 3 個）",
+                Goal = Goal.MaxStat, Key = "wells", Target = 3, RewardMoney = 0, RewardItems = R("titanium", 4, "gold", 2),
+                Intro = new[]
+                {
+                    L("elder", "村子靠三口光井照亮。井裡養著會發光的小東西。它們少了，井就黑了。"),
+                    L("elder", "一口井，三個。菌洞層裡，發綠光的就是。……我老了，挖不動了。"),
+                    L("town_alien", "不夠的話，也可以跟露露的交換攤換！還有，我會挖一條密道通到荒地，明天早上主廚就能走路過來！"),
+                },
+                Done = new[]
+                {
+                    L("elder", "……亮了。三口，都亮了。"),
+                    N("孩子們追著自己的影子跑。有人摸著牆上的刻字，摸了很久。"),
+                    L("elder", "上一次這麼亮，咕嚕還不會走路。"),
+                },
+            },
+            new QuestDef
+            {
+                Id = "c3_runes", Chapter = 3, Title = "光、水、心", Desc = "解讀村子裡的三塊符文石碑",
+                Goal = Goal.MaxStat, Key = "runes", Target = 3, RewardMoney = 0, RewardItems = R("rare", 2, "pearl", 2),
+                Intro = new[]
+                {
+                    L("elder", "井亮了，石碑也醒了。每口井旁邊，都有一塊。"),
+                    L("elder", "那是我們教孩子的第一課。讀得懂，你就是村子裡的人。"),
+                },
+                Done = new[]
+                {
+                    L("elder", "光、水、心。……地表的人，也讀得懂。"),
+                    L("elder", "咕嚕說，你的湯裡，這三樣都有。我想親口吃吃看。"),
+                    L("town_alien", "長老要上去？！長老從來沒有上去過！……我、我去準備椅子！"),
+                },
             },
             new QuestDef
             {
@@ -765,14 +828,15 @@ namespace MarsDiner
         /// <summary>
         /// 任務清單的版本（存在旗標 qver）。每次在中間插入任務就加一版，並把新任務記進 Inserted，
         /// 舊存檔讀檔時照任務 id 換算位置（Story.Migrate）。
-        /// 0／1：v0.63 以前　2：v0.64 第 1～4 章 Boss　3：v0.65 長老的託付　4：v0.66 第 2～4 章特別夜
+        /// 0／1：v0.63 以前　2：v0.64 第 1～4 章 Boss　3：v0.65 長老的託付　4：v0.66 第 2～4 章特別夜　5：v0.67 晶語族村落
         /// </summary>
-        public const int QuestVersion = 4;
+        public const int QuestVersion = 5;
         static readonly Dictionary<int, string[]> Inserted = new Dictionary<int, string[]>
         {
             { 2, new[] { "c1_worm", "c2_crab", "c3_spore", "c4_wyrm" } },
             { 3, new[] { "c5_relics" } },
             { 4, new[] { "c2_party", "c3_dinner", "c4_vip" } },
+            { 5, new[] { "c3_village", "c3_wells", "c3_runes" } },
         };
 
         /// <summary>某一版存檔看到的任務順序。</summary>
@@ -841,6 +905,7 @@ namespace MarsDiner
 
         public static Line Chatter(string npc, int chapter, int day)
         {
+            if (npc == "elder") return Village.ElderChatter(); // v0.67
             string[][] sets;
             if (!chatter.TryGetValue(npc, out sets)) return new Line { Speaker = npc, Text = "……" };
             int band = chapter <= 2 ? 0 : (chapter <= 4 ? 1 : 2);

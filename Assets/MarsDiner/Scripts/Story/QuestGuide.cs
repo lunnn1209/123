@@ -19,6 +19,7 @@ namespace MarsDiner
                 case "ade": return "House_workshop";
                 case "mira": return "House_lab";
                 case "gray": return "NPC_gray";
+                case "elder": return "VillagePassage"; // v0.67 村子要從密道進去
                 default: return null;
             }
         }
@@ -33,6 +34,7 @@ namespace MarsDiner
                 case "kettle": return "火星餐館";
                 case "ade": return "工作坊";
                 case "mira": return "生物實驗室";
+                case "elder": return "晶語族村落";
                 default: return "殖民地";
             }
         }
@@ -50,6 +52,7 @@ namespace MarsDiner
                 case "dive": return "RoverShuttle";
                 case "diner": return "House_diner";
                 case "build": return "Site_" + q.Key; // 鷹架建地
+                case "village": return "VillagePassage";
                 default: return null;
             }
         }
@@ -63,7 +66,8 @@ namespace MarsDiner
                 case "harvested": return "farm";
                 case "maxdepth":
                 case "got_iron": case "got_copper": case "got_titanium": case "got_gold":
-                case "got_rare": case "got_microbe": case "got_fungus": case "got_meat": case "boss": case "got_q_ancient": return "dive";
+                case "got_rare": case "got_microbe": case "got_fungus": case "got_meat": case "boss": case "got_q_ancient": case "village_visit": return "dive";
+                case "wells": case "runes": return "village"; // v0.67
                 default: return "diner";
             }
         }
@@ -76,6 +80,7 @@ namespace MarsDiner
             {
                 var wait = Colony.WaitingText(talker);
                 if (wait != null) return wait;
+                if (talker == "elder") return Village.Inside ? "走過廣場中間的心晶，往上走到底，找長老說話" : "到晶語族村落找長老：西門外荒地的「咕嚕的密道」（" + Ui.Key("M") + " 地圖有標）";
                 return "到" + PlaceName(talker) + "找" + Story.NameOf(talker) + "（" + Ui.Key("M") + " 地圖有標）";
             }
             var q = Story.Current;
@@ -91,6 +96,13 @@ namespace MarsDiner
                 case "got_microbe": return "菌洞層（70 公尺以下）找發綠光的微生物";
                 case "got_rare": return "熔岩層偶爾有、深淵層（140 公尺以下）最多；雷射要 Lv3";
                 case "boss": return "深淵層（140 公尺以下）找守護巨獸；牠撞過來就退開，記得帶返回信標";
+                case "got_q_ancient": return "出南門搭接駁探測車到赤岩地底，在熔岩層以下（110 公尺～）找發金光的遺物，每次下去會出現一兩件";
+                case "village_visit": return "下潛到菌洞層 104 公尺，畫面上方咕嚕的結晶會指出石門的方向；走到門前按 " + Ui.Key("E");
+                case "wells":
+                    int need = (3 - Village.FixedCount) * Village.WellCost, have = Village.Have("microbe");
+                    if (have >= need) return "發光微生物夠了（現有 " + have + "）：" + (Village.Inside ? "" : "從荒地的「咕嚕的密道」到村子，") + "走到黑掉的井旁邊按 " + Ui.Key("E");
+                    return "在菌洞層（70 公尺以下）撿發光微生物（還要 " + need + " 個，現有 " + have + "），" + (Village.Inside ? "" : "從荒地的「咕嚕的密道」") + "到村子的光井前按 " + Ui.Key("E");
+                case "runes": return (Village.Inside ? "" : "從荒地的「咕嚕的密道」到村子，") + "走到光井旁邊會閃的石碑按 " + Ui.Key("E") + "；看不懂可以問阿音";
                 case "served": return "探勘完就會開店，點一下客人就會自動煮好送上";
                 case "best_night": return "上貴的菜、蓋擴建多放菜、雇服務生，一晚多賺一點";
             }
@@ -100,8 +112,7 @@ namespace MarsDiner
             {
                 var site = DiveSite.Get(q.Site);
                 string go = "到氣閘出發時選「" + site.Name + "」";
-                if (q.Key == "got_q_ancient") return "出南門搭接駁探測車到赤岩地底，在熔岩層以下（110 公尺～）找發金光的遺物，每次下去會出現一兩件";
-            if (q.Key.StartsWith("boss_")) return go + "，Boss 在最深處（140 公尺以下）";
+                if (q.Key.StartsWith("boss_")) return go + "，Boss 在最深處（140 公尺以下）";
                 if (q.Key == "got_q_relic") return go + "，找發金光的遺物（每次下潛會出現幾件）";
                 if (q.Key == "got_q_drone") return go + "，無人機在 110 公尺以下，會發光";
                 if (q.Key.StartsWith("got_")) return go + "，地上撿" + GameState.ItemName(q.Key.Substring(4));

@@ -111,14 +111,15 @@ namespace MarsDiner
             growth = growthGo.AddComponent<ColonyGrowth>();
             growth.Build(map, Mathf.Min(Goals.Stage, GameState.Flag("stage_seen")));
             TownsfolkData.Register();
-            var arrivals = Colony.ProcessArrivals();
+            var arrivals = Village.Evening ? new List<Colony.Arrival>() : Colony.ProcessArrivals();
             ApplyColony();
-            DailyEvents.SetupWorld(map, map.transform);
+            if (!Village.Evening) DailyEvents.SetupWorld(map, map.transform);
             bounds = outdoorBounds = map.WorldBounds();
             if (GameState.Flag("ancient_field") > 0) AddAncientField();
             AddIceFishingSpot();
             farmAreas = map.GetComponentsInChildren<FarmArea>(true);
             if (Ranch.Built) AddRanch();
+            AddVillage(); // v0.67
             farmAreas = map.GetComponentsInChildren<FarmArea>(true);
             interactables = map.GetComponentsInChildren<Interactable>(true);
             zones = map.GetComponentsInChildren<AreaZone>(true);
@@ -130,7 +131,7 @@ namespace MarsDiner
             foreach (var sr in map.GetComponentsInChildren<SpriteRenderer>(true)) WorldArt.Sort(sr);
             // 高的東西（房子、建好的建築、圓頂…）：人物走到後面時變半透明
             foreach (var sr in map.GetComponentsInChildren<SpriteRenderer>(true))
-                if (sr.GetComponentInParent<Townsfolk>() == null && sr.GetComponent<NpcActor>() == null && sr.GetComponentInParent<InteriorRoom>() == null)
+                if (sr.GetComponentInParent<Townsfolk>() == null && sr.GetComponent<NpcActor>() == null && (sr.GetComponentInParent<InteriorRoom>() == null || (sr.GetComponentInParent<VillageRoom>() != null && sr.name != "Glow")))
                     occluders.Add(sr);
             SpawnFurniture(); // v0.52：擺出來的家具（要在上面的排序之後，地毯才會在最下面）
 
@@ -142,6 +143,7 @@ namespace MarsDiner
             str.sortingOrder = -4900;
 
             BuildPlayer();
+            if (Village.Evening && village != null) PlaceAtVillage();
             UpdateRoom();
 
             var cgo = new GameObject("Cursor");
@@ -154,6 +156,7 @@ namespace MarsDiner
             foreach (var c in GameState.Farm.Keys.ToList()) RefreshTile(c);
             RefreshHotbar();
             SnapCamera(true);
+            if (Village.Evening) return; // v0.67：傍晚只逛村子，早上的訊息都不播
             SideContent.EnsureOrder();
             if (SideContent.DayInSeason == 1 && GameState.Day > 1)
                 ShowMsg("季節更替：" + SideContent.SeasonNames[SideContent.Season] + "開始了！種子商店換上當季種子。", 5f);
@@ -254,6 +257,17 @@ namespace MarsDiner
             {
                 GameState.Flags["event_seen"] = GameState.Day;
                 DialogueBox.Play(new[] { new Line { Speaker = null, Text = "【今日事件】" + ev.Name + "\n\n" + ev.Desc } }, null);
+            }
+
+            // v0.67：密道開通（舊存檔過了第 3 章也會看到一次）
+            if (GameState.Flag("tip_v67") == 0 && Village.PassageOpen && !DialogueBox.Active)
+            {
+                GameState.Flags["tip_v67"] = 1;
+                DialogueBox.Play(new[]
+                {
+                    new Line { Speaker = "kettle", Text = "嗶！主廚，咕嚕挖了一整夜，在西門外的荒地開了一條" + Ui.Y("密道") + "，直接通到" + Ui.C("晶語族的村子") + "！" },
+                    new Line { Speaker = "kettle", Text = "早上也可以走路去逛囉！村子裡有交換攤，拿農場種的東西就能換地底的寶貝。" + Ui.Key("M") + " 地圖上有標。" },
+                }, null);
             }
 
             // v0.40：殖民地升階演出（等前面的對話都播完）
@@ -434,7 +448,7 @@ namespace MarsDiner
                 if (!shopPanel.activeSelf && Keys.InvPressed) { overlays.Toggle("inv"); return; }
             }
             // v0.44 行事曆（C）；v0.59 請吃飯（靠近居民按 Q）
-            if (!shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !CalendarPanel.IsOpen && !GiftPanel.IsOpen && !RanchPanel.IsOpen && !FurniturePanel.IsOpen && placingDef < 0)
+            if (!shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !CalendarPanel.IsOpen && !GiftPanel.IsOpen && !RanchPanel.IsOpen && !FurniturePanel.IsOpen && !BarterPanel.IsOpen && !RunePuzzle.IsOpen && placingDef < 0)
             {
                 if (Keys.CalendarPressed) { CalendarPanel.Open(transform, true); moveInput = Vector2.zero; return; }
                 if (Keys.SkillsPressed && !SkillsPanel.IsOpen) { SkillsPanel.Open(transform, true); moveInput = Vector2.zero; return; }
@@ -453,7 +467,7 @@ namespace MarsDiner
                     return;
                 }
             }
-            if (GiftPanel.IsOpen || CalendarPanel.IsOpen || SkillsPanel.IsOpen || FishingGame.IsOpen || RanchPanel.IsOpen || FurniturePanel.IsOpen) { moveInput = Vector2.zero; UpdateUi(); return; }
+            if (GiftPanel.IsOpen || CalendarPanel.IsOpen || SkillsPanel.IsOpen || FishingGame.IsOpen || RanchPanel.IsOpen || FurniturePanel.IsOpen || BarterPanel.IsOpen || RunePuzzle.IsOpen) { moveInput = Vector2.zero; UpdateUi(); return; }
             // v0.41 火星生物圖鑑（G）
             if (Keys.BookPressed && !shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !BestiaryPanel.IsOpen)
             {
@@ -525,6 +539,7 @@ namespace MarsDiner
             WorldArt.Sort(player);
             UpdateOccluders();
             if (!cinematic) SnapCamera(false);
+            if (village != null && room != null && room.gameObject == village.gameObject) cam.backgroundColor = village.RockColor;
         }
 
         /// <summary>人物在高物件後面（物件底部以上、圖片範圍內）時，物件變半透明，看得到人物。</summary>
@@ -922,6 +937,7 @@ namespace MarsDiner
         public void UseDoor(DoorLink door)
         {
             if (fading || door == null || door.target == null) return;
+            if (Village.Evening && door.name == "VillageExit") { AskLeaveVillage(); return; } // v0.67：傍晚離開村子＝回餐館
             Sfx.Play("door");
             StartCoroutine(DoorRoutine(door));
         }
@@ -969,13 +985,19 @@ namespace MarsDiner
             if (rooms != null) foreach (var r in rooms) if (r != null && r.isActiveAndEnabled && r.Contains(p)) { now = r; break; }
             room = now;
             bounds = room != null ? room.RoomBounds() : outdoorBounds;
+            bool inVillage = village != null && room != null && room.gameObject == village.gameObject;
+            Village.Inside = inVillage;
+            if (inVillage) bounds.Expand(new Vector3(16f, 7f, 0)); // v0.67：鏡頭可以多移一點，光井、出口才不會被任務框和工具列擋住
+            else cam.backgroundColor = GameState.Hex("#3a1c12");
             if (room != null && areaName != room.roomName)
             {
                 areaName = room.roomName;
                 areaLabel.text = AreaDisplay(areaName);
                 areaT = 1.8f;
+                if (inVillage) OnEnterVillage(); // v0.67
             }
             else if (room == null) areaCheckT = 0;
+            Sfx.Music(inVillage ? "village" : "farm");
         }
 
         // ================================================================ 互動物件呼叫的動作
@@ -1134,7 +1156,7 @@ namespace MarsDiner
         {
             UpdateBarks();
             UpdateEventFx();
-            infoLabel.text = "第 " + GameState.Day + " 個火星日・早上　" + Ui.C(AreaDisplay(areaName)) +
+            infoLabel.text = "第 " + GameState.Day + " 個火星日・" + (Village.Evening ? "傍晚" : "早上") + "　" + Ui.C(AreaDisplay(areaName)) +
                              "\n<size=16>" + SideContent.SeasonText + (Calendar.TodayLine() != "" ? "　" + Calendar.TodayLine() : "") + "</size>" +
                              "\n體力 " + Ui.Y(GameState.Energy + "") + "/" + GameState.MaxEnergy +
                              "　水壺 " + Ui.C(GameState.Water + "") + "/" + GameState.MaxWater + "　資金 " + Ui.Y("$" + GameState.Money) +

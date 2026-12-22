@@ -501,7 +501,7 @@ namespace MarsDiner
         static readonly float[] DRILL = { 1f, 1.5f, 2f, 3f, 3.5f, 4f, 4.5f, 5f };
         static readonly int[] SUIT = { 0, 30, 60, 100, 130, 160, 200, 250 };
         static readonly int[] BAG = { 12, 18, 26, 36, 42, 48, 54, 60 };
-        public static float MaxOxygen { get { return OXY[Lv("tank")] + (Has("o2plant") ? 20f : 0f); } }
+        public static float MaxOxygen { get { return OXY[Lv("tank")] + (Has("o2plant") ? 20f : 0f) + Village.OxygenBonus; } }
         public static float DrillPower { get { return DRILL[Lv("drill")]; } }
         /// <summary>雷射等級 0~3：決定挖得動哪些礦（鈦 1、金與稀土 2）。</summary>
         public static int DrillTier { get { return Lv("drill"); } }

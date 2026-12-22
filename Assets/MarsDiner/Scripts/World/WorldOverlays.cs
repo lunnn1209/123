@@ -33,7 +33,7 @@ namespace MarsDiner
             new[] { "House_lab", "生物實驗室" }, new[] { "House_workshop", "工作坊" }, new[] { "House_greenhouse_a", "水耕溫室" },
             new[] { "House_greenhouse_b", "生態圓頂" }, new[] { "House_farm", "溫室農場" }, new[] { "SeedStall", "種子攤" }, new[] { "House_supply", "補給站" },
             new[] { "WaterTank", "水塔" }, new[] { "RoverShuttle", "接駁探測車" }, new[] { "Airlock", "探勘氣閘" },
-            new[] { "WildSign", "荒地入口" }, new[] { "Dorm_1", "宿舍 A" }, new[] { "Dorm_2", "宿舍 B" }, new[] { "Dorm_3", "宿舍 C" },
+            new[] { "WildSign", "荒地入口" }, new[] { "VillagePassage", "咕嚕的密道" }, new[] { "Dorm_1", "宿舍 A" }, new[] { "Dorm_2", "宿舍 B" }, new[] { "Dorm_3", "宿舍 C" },
         };
 
         // 區塊（格子座標）：x0, y0, x1, y1, 顏色
@@ -253,6 +253,7 @@ namespace MarsDiner
         static readonly Dictionary<string, Vector2> LabelOffsets = new Dictionary<string, Vector2>
         {
             { "Dorm_1", new Vector2(-34, 8) },
+            { "VillagePassage", new Vector2(-62, -10) }, // v0.67：放左邊，不要跟「荒地入口」疊在一起
             { "Dorm_2", new Vector2(38, 8) },
             { "Dorm_3", new Vector2(-34, -26) },
             { "House_supply", new Vector2(-44, 8) },

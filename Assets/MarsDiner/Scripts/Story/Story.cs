@@ -375,6 +375,18 @@ namespace MarsDiner
             return nq.Title;
         }
 
+        /// <summary>除錯用：直接開始某個任務。</summary>
+        public static bool DebugStartQuest(string id)
+        {
+            int i = Array.FindIndex(Quests, x => x.Id == id);
+            if (i < 0) return false;
+            Set("opening", 1);
+            Set("quest", i);
+            Set("qb", Quests[i].Goal == Goal.Stat ? Stat(Quests[i].Key) : 0);
+            Set("qstate", 1);
+            return true;
+        }
+
         /// <summary>除錯用：跳到下一章的第一個任務（還沒接）。</summary>
         public static void DebugNextChapter()
         {

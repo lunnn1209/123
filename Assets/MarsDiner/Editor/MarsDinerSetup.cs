@@ -274,6 +274,44 @@ namespace MarsDiner.EditorTools
         [MenuItem("Mars Diner/Debug/Activate Next Special Night Quest", false, 124)]
         static void DebugSpecialNight() { UnityEngine.Debug.Log("Special night quest: " + MarsDiner.Story.DebugNextSpecialNight()); }
 
+        // v0.67 晶語族村落：① 從「地底的村子」開始，直接到石門前 ② 直接進村子（傍晚版）
+        [MenuItem("Mars Diner/Debug/Village Quest At The Gate", false, 125)]
+        static void DebugVillageQuest()
+        {
+            MarsDiner.Story.DebugStartQuest("c3_village");
+            MarsDiner.DiveSite.Current = null;
+            MarsDiner.GameManager.I.DebugStartDive();
+            EditorApplication.delayCall += () => EditorApplication.delayCall += () =>
+            {
+                var d = MarsDiner.DivePhase.Current;
+                UnityEngine.Debug.Log("Village gate: " + (d != null && d.DebugWarpToGate()));
+            };
+        }
+
+        [MenuItem("Mars Diner/Debug/Enter Village Now", false, 126)]
+        static void DebugVillageNow() { MarsDiner.GameManager.I.DebugVillage(); }
+
+        [MenuItem("Mars Diner/Debug/Warp To Village Passage", false, 127)]
+        static void DebugPassage() { if (MarsDiner.WorldPhase.Current != null) MarsDiner.WorldPhase.Current.DebugPlace("VillagePassage"); }
+
+        [MenuItem("Mars Diner/Debug/Toggle Village Runes", false, 129)]
+        static void DebugRunes()
+        {
+            int v = MarsDiner.Village.RuneCount == 3 ? 0 : 1;
+            for (int i = 0; i < 3; i++) MarsDiner.GameState.Flags["rune_" + i] = v;
+            UnityEngine.Debug.Log("Village runes: " + (v == 1 ? "ON" : "OFF") + "  max oxygen " + MarsDiner.GameState.MaxOxygen);
+        }
+
+        /// <summary>第 5 章「長老的託付」找齊 3 件遺物、等回報的狀態（v0.65 卡關的地方）。</summary>
+        [MenuItem("Mars Diner/Debug/Elder Relic Quest Ready To Report", false, 128)]
+        static void DebugElderRelics()
+        {
+            MarsDiner.Story.DebugStartQuest("c5_relics");
+            MarsDiner.Story.AddStat("got_q_ancient", 3);
+            MarsDiner.Story.Tick();
+            UnityEngine.Debug.Log("Next talker: " + MarsDiner.Story.NextTalker());
+        }
+
         static int siteCycle;
         [MenuItem("Mars Diner/Debug/Start Dive At Next Site", false, 123)]
         static void DebugSiteDive()
@@ -309,6 +347,11 @@ namespace MarsDiner.EditorTools
         [MenuItem("Mars Diner/Debug/Jump To Next Chapter", true)]
         [MenuItem("Mars Diner/Debug/Start Dive At Next Site", true)]
         [MenuItem("Mars Diner/Debug/Activate Next Special Night Quest", true)]
+        [MenuItem("Mars Diner/Debug/Village Quest At The Gate", true)]
+        [MenuItem("Mars Diner/Debug/Enter Village Now", true)]
+        [MenuItem("Mars Diner/Debug/Warp To Village Passage", true)]
+        [MenuItem("Mars Diner/Debug/Toggle Village Runes", true)]
+        [MenuItem("Mars Diner/Debug/Elder Relic Quest Ready To Report", true)]
         [MenuItem("Mars Diner/Debug/Jump to Final Quest", true)]
         [MenuItem("Mars Diner/Debug/Complete Current Quest", true)]
         [MenuItem("Mars Diner/Debug/Add Money and Minerals", true)]

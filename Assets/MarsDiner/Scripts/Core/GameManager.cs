@@ -119,6 +119,7 @@ namespace MarsDiner
             {
                 case "Title": Sfx.Music("title"); break;
                 case "World": Sfx.Music("farm"); break;
+                case "Village": Sfx.Music("village"); break;
                 case "Dive": Sfx.Music("dive"); break;
                 case "Prep": case "Night": Sfx.Music("night"); break;
             }
@@ -161,6 +162,7 @@ namespace MarsDiner
         void StartFarm()
         {
             Kitchen.EnsureInit();
+            Village.Evening = Village.GoEvening = Village.Inside = false; // v0.67
             Story.Migrate(); // v0.64：第 1～4 章插入 Boss 任務，舊存檔換算任務位置
             if (GameState.Flag("trend") == 0) Kitchen.RollTrend();
             // v0.37 介紹：先記下來再存檔，玩家同一天離開遊戲也不會再播一次
@@ -188,6 +190,13 @@ namespace MarsDiner
         /// <summary>測試用：重新開始今天早上（不存檔外的東西都不變）。</summary>
         public void DebugRestartMorning() { if (InGame) StartFarm(); }
         public void DebugStartDive() { if (InGame) StartDive(); }
+        /// <summary>測試用：直接從石門走進村子（傍晚版）。</summary>
+        public void DebugVillage()
+        {
+            if (!InGame) return;
+            Village.GoEvening = true;
+            OnDiveFinished(new Dictionary<string, int>(), false, 104);
+        }
 
         void StartDive()
         {
@@ -267,8 +276,23 @@ namespace MarsDiner
             var gmsg = Goals.Check();
             if (gmsg != null) lines.Add(Ui.Y("■ " + gmsg));
             if (Goals.GoalCount > 0) lines.Add(Goals.DailyLines(true) + "　殖民地 " + Ui.Y("Lv." + Goals.Level));
+            // v0.67：從石門離開 → 先去晶語族村落逛逛，再看結算
+            if (Village.GoEvening)
+            {
+                Village.GoEvening = false;
+                Village.Evening = true;
+                var w = Switch<WorldPhase>("Village");
+                w.Finished = () => { Village.Evening = false; QuestTracker.Show = false; ShowDiveResult(lines); };
+                QuestTracker.Show = true;
+                return;
+            }
+            ShowDiveResult(lines);
+        }
+
+        void ShowDiveResult(List<string> lines)
+        {
             lines.Add("");
-            lines.Add("冷藏庫：" + GameState.ItemsText(GameState.Storage));
+            lines.Add("冷藏庫：" + GameState.ItemsText(GameState.Storage)); // 村子裡可能換過東西，最後才寫
             lines.Add("礦物倉庫：" + GameState.ItemsText(GameState.Minerals));
             var s = Switch<InfoScreen>("DiveResult");
             if (!GameState.Has("diner"))
@@ -332,7 +356,7 @@ namespace MarsDiner
             Ranch.AdvanceDay();         // v0.48：牧場產出（要在換日之前，才知道今天有沒有摸摸）
             GameState.Day += 1;
             GameState.AdvanceFarmDay(); // 過夜：有澆水的作物長大
-            GameState.Energy += Furniture.EnergyBonus; // v0.52：家具舒適度，早上多一點體力
+            GameState.Energy += Furniture.EnergyBonus + Village.EnergyBonus; // v0.52：家具舒適度、v0.67 水之符文
             if (GameState.Flag("rescued_day") == GameState.Day - 1) GameState.Energy = Mathf.Max(20, GameState.Energy - 30); // v0.61 昨天被救援
             GameState.MorningGather();  // 採集員帶回食材
             Automation.Morning();       // v0.50：無人機、收成機器人

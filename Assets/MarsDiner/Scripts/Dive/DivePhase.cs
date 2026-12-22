@@ -287,6 +287,7 @@ namespace MarsDiner
 
             Generate();
             if (DiveSite.Main) CarveStations(); // v0.48+：地底中繼站（只有赤岩地底）
+            if (DiveSite.Main) CarveGate();     // v0.67：晶語族村落的石門
             PlaceDecor();
             BuildChunks();
             BuildBackdrop();
@@ -978,7 +979,7 @@ namespace MarsDiner
             UpdateTorchInput();
             UpdateNetInput();
             UpdatePhotoInput();
-            if (DiveSite.Main) UpdateStations();
+            if (DiveSite.Main) { UpdateStations(); UpdateGate(); }
             else if (Keys.ElevatorPressed) ShowMsg("中繼信標只能架在赤岩地底。", 2f);
             if (!torchTip && depthCells >= 4 && torches.Count == 0)
             {
@@ -1596,7 +1597,7 @@ namespace MarsDiner
             foreach (var pk in pickups) if (pk.Type == "microbe") AddLight(pk.Cell.x, pk.Cell.y, 0.55f);
             if (lasering && laserEnd.x > -900) AddLight(Mathf.FloorToInt(laserEnd.x), Mathf.FloorToInt(laserEnd.y), 0.5f);
             // 主角身上只有一點點微光，剛好看得到自己的輪廓
-            AddLight(Mathf.FloorToInt(pPos.x + P_SIZE.x / 2), Mathf.FloorToInt(pPos.y + P_SIZE.y / 2), 0.22f);
+            AddLight(Mathf.FloorToInt(pPos.x + P_SIZE.x / 2), Mathf.FloorToInt(pPos.y + P_SIZE.y / 2), Village.RuneLight ? 0.6f : 0.22f); // v0.67 光之符文：身上多一圈光
 
             // 兩輪「正掃＋反掃」把光往四周擴散（8 方向，斜角衰減 ×1.41）
             for (int it = 0; it < 2; it++)
@@ -1904,6 +1905,8 @@ namespace MarsDiner
             if (InAirlock())
                 hintLabel.text = (leftBase ? Ui.Key("E") + " 返回基地，結束今天的探勘" : "往右走出氣閘，開始探勘 →　" + Ui.Key("A/D") + " 移動") +
                                  (Elevator.Count > 0 && DiveSite.Main ? "｜" + Ui.Key("T") + " 信標傳送" : "");
+            else if (AtGate())
+                hintLabel.text = Ui.Key("E") + " 走進石門，去晶語族村落（結束今天的探勘）";
             else if (DiveSite.Main && StationAt() >= 0)
                 hintLabel.text = Ui.Key("T") + " 傳送（回氣閘或其他信標）";
             else if (jetting)

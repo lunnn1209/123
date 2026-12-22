@@ -198,6 +198,7 @@ namespace MarsDiner
                 case "m_dive": return MusicDive();
                 case "m_night": return MusicNight();
                 case "m_title": return MusicTitle();
+                case "m_village": return MusicVillage();
             }
             return null;
         }
@@ -286,6 +287,35 @@ namespace MarsDiner
             for (int k = 0; k < 4; k++)
                 foreach (var n in chords[k]) Tone(b, k * 4f, 4.6f, Note(n - 12), Note(n - 12), 0, 0.08f, 1.2f);
             Edge(b, 0.8f);
+            return Normalize(b, 0.7f);
+        }
+
+        /// <summary>v0.67 晶語族村落：像敲結晶的清脆琶音＋很低的心跳，空曠、溫柔（利地亞調）。</summary>
+        static float[] MusicVillage()
+        {
+            float beat = 60f / 66f;
+            int bars = 6;
+            var b = Buf(bars * 4 * beat);
+            int[][] chords = { new[] { 0, 7, 14, 18 }, new[] { 2, 9, 14, 21 }, new[] { -3, 4, 12, 19 }, new[] { 0, 7, 11, 18 }, new[] { -5, 2, 11, 14 }, new[] { 2, 6, 14, 21 } };
+            int[] scale = { 12, 14, 16, 18, 19, 21, 23, 24, 26 };
+            var r = new System.Random(67);
+            for (int bar = 0; bar < bars; bar++)
+            {
+                float t0 = bar * 4 * beat;
+                foreach (var n in chords[bar]) Tone(b, t0, 4.3f * beat, Note(n - 12), Note(n - 12), 0, 0.055f, 0.9f);
+                Tone(b, t0, 0.35f, 62f, 44f, 0, 0.3f, 0.01f);          // 咚
+                Tone(b, t0 + 0.42f, 0.3f, 58f, 42f, 0, 0.18f, 0.01f);  // 咚
+                for (int s = 0; s < 8; s++)
+                {
+                    if (r.NextDouble() < 0.42) continue;
+                    int n = r.NextDouble() < 0.5 ? chords[bar][r.Next(4)] + 12 : scale[r.Next(scale.Length)];
+                    float t = t0 + s * beat / 2;
+                    Tone(b, t, 1.3f, Note(n), Note(n), 0, 0.085f, 0.002f);
+                    Tone(b, t, 0.5f, Note(n + 12) * 1.003f, Note(n + 12) * 1.003f, 0, 0.03f, 0.002f); // 泛音
+                    Tone(b, t + beat * 0.75f, 1.1f, Note(n), Note(n), 0, 0.03f, 0.002f);                // 回音
+                }
+            }
+            Edge(b, 0.5f);
             return Normalize(b, 0.7f);
         }
 
