@@ -63,7 +63,7 @@ namespace MarsDiner
                 case "harvested": return "farm";
                 case "maxdepth":
                 case "got_iron": case "got_copper": case "got_titanium": case "got_gold":
-                case "got_rare": case "got_microbe": case "got_fungus": case "got_meat": case "boss": return "dive";
+                case "got_rare": case "got_microbe": case "got_fungus": case "got_meat": case "boss": case "got_q_ancient": return "dive";
                 default: return "diner";
             }
         }
@@ -100,7 +100,8 @@ namespace MarsDiner
             {
                 var site = DiveSite.Get(q.Site);
                 string go = "到氣閘出發時選「" + site.Name + "」";
-                if (q.Key.StartsWith("boss_")) return go + "，Boss 在最深處（140 公尺以下）";
+                if (q.Key == "got_q_ancient") return "出南門搭接駁探測車到赤岩地底，在熔岩層以下（110 公尺～）找發金光的遺物，每次下去會出現一兩件";
+            if (q.Key.StartsWith("boss_")) return go + "，Boss 在最深處（140 公尺以下）";
                 if (q.Key == "got_q_relic") return go + "，找發金光的遺物（每次下潛會出現幾件）";
                 if (q.Key == "got_q_drone") return go + "，無人機在 110 公尺以下，會發光";
                 if (q.Key.StartsWith("got_")) return go + "，地上撿" + GameState.ItemName(q.Key.Substring(4));

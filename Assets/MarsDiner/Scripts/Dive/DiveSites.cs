@@ -172,22 +172,40 @@ namespace MarsDiner
             }
         }
 
-        /// <summary>任務道具（遺物、無人機殘骸）：只有接到那個任務時才會出現，放在比較深的地方。</summary>
+        /// <summary>
+        /// 任務道具（遺物、無人機殘骸）：接到那個任務時出現；v0.65 起，遺物收藏冊還沒找齊時，任務結束後每次下潛也會出現一件。
+        /// 赤岩地底的晶語族遺物（q_ancient）在熔岩層以下，古代神殿的遺物（q_relic）在神殿各處。
+        /// </summary>
         void PlaceQuestItems()
         {
             var site = DiveSite.Current;
-            if (site.Quest == null || !Story.WantsItem(site.Quest)) return;
-            int n = site.QuestCount, tries = 0;
+            string id = null; int n = 0, minRow = SURF + 25;
+            if (site.Id == "main")
+            {
+                id = "q_ancient";
+                minRow = SURF + LAYERS[3].Top / METERS_PER_TILE;
+                if (Story.WantsItem(id)) n = 2;
+                else if (RelicBook.Open && RelicBook.Missing("main") > 0) n = 1;
+            }
+            else if (site.Quest != null)
+            {
+                id = site.Quest;
+                if (Story.WantsItem(id)) n = site.QuestCount;
+                else if (id == "q_relic" && RelicBook.Missing("temple") > 0 && Story.IsDone("c7_relic")) n = 1;
+                if (site.QuestCount == 1) minRow = SURF + 55;
+            }
+            if (id == null || n <= 0) return;
+            int tries = 0;
             while (n > 0 && tries++ < 6000)
             {
-                int x = rng.Next(3, COLS - 3), y = rng.Next(SURF + (site.QuestCount == 1 ? 55 : 25), ROWS - 2);
+                int x = rng.Next(3, COLS - 3), y = rng.Next(minRow, ROWS - 2);
                 if (Cell(x, y) != EMPTY || !Solid(x, y + 1) || Cell(x, y - 1) != EMPTY) continue;
                 bool taken = false;
                 foreach (var p in pickups) if (Mathf.Abs(p.Cell.x - x) < 8 && Mathf.Abs(p.Cell.y - y) < 4 && p.Type.StartsWith("q_")) { taken = true; break; }
                 if (taken) continue;
-                AddPickup(x, y, site.Quest);
+                AddPickup(x, y, id);
                 var pk = pickups[pickups.Count - 1];
-                pk.Sq.SetMaterial(Art.Glow(site.Quest, Color.white, 1.8f));
+                pk.Sq.SetMaterial(Art.Glow(id, Color.white, 1.8f));
                 pk.Light = Art.PointLight(world, new Vector3(x + 0.5f, -(y + 0.5f), ZC - 0.2f), GameState.Hex("#ffd24a"), 3.5f, 1.8f);
                 n--;
             }
@@ -199,10 +217,17 @@ namespace MarsDiner
             Story.AddStat("got_" + id);
             Story.Tick();
             Sfx.Play("chest");
-            string name = id == "q_relic" ? "晶語族遺物" : id == "q_drone" ? "燒焦的無人機" : id;
-            Float(at, "找到" + name + "！", Ui.Yellow);
-            ShowMsg(id == "q_relic" ? "找到一件晶語族遺物！（已找到 " + Story.Stat("got_q_relic") + " 件）" :
-                    id == "q_drone" ? "熔岩裡卡著一台燒焦的無人機……機身上印著 Nova Dine 的標誌。" : "找到任務道具！", 4f);
+            if (id == "q_drone")
+            {
+                Float(at, "找到燒焦的無人機！", Ui.Yellow);
+                ShowMsg("熔岩裡卡著一台燒焦的無人機……機身上印著 Nova Dine 的標誌。", 4f);
+                return;
+            }
+            // v0.65：遺物收進遺物收藏冊
+            var r = RelicBook.Take(id == "q_relic" ? "temple" : "main");
+            Float(at, r != null ? "找到「" + r.Name + "」！" : "找到晶語族遺物！", Ui.Yellow);
+            ShowMsg(r != null ? "找到晶語族遺物「" + r.Name + "」！已收進遺物收藏冊（" + RelicBook.Count + "／" + RelicBook.All.Length + "，ESC 暫停選單可以看）"
+                              : "找到一件晶語族遺物！", 5f);
         }
 
         void OnBossDown(Crawler c)

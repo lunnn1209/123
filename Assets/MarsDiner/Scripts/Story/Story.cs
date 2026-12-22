@@ -98,7 +98,10 @@ namespace MarsDiner
             var q = Current;
             return q.Night != null || q.NightServed || (q.Goal == Goal.MaxStat && NightKeys.Contains(q.Key)) ? q : null;
         }
-        static readonly string[] NightKeys = { "duel1", "duel2", "fest", "banquet" };
+        static readonly string[] NightKeys = { "duel1", "duel2", "fest", "banquet", "heartfest" };
+
+        /// <summary>今晚有晶語族客人（火星之心慶典、晶語族祭典夜）。</summary>
+        public static bool CrystalGuests { get { var q = NightQuest(); return q != null && (q.Key == "heartfest" || q.Key == "fest"); } }
 
         /// <summary>打烊後呼叫：特別夜把今晚的成績記進任務。</summary>
         public static void RecordNight(int income, int served)
@@ -123,7 +126,7 @@ namespace MarsDiner
                 case Goal.Have: return (q.Key == "money" ? "$" + p + " / $" + q.Target : p + " / " + q.Target);
                 case Goal.MaxStat:
                     if (q.Key == "maxdepth") return p + " / " + q.Target + " 公尺";
-                    if (q.Key == "best_night" || ((q.Key == "duel1" || q.Key == "duel2" || q.Key == "banquet") && !q.NightServed)) return "$" + p + " / $" + q.Target;
+                    if (q.Key == "best_night" || ((q.Key == "duel1" || q.Key == "duel2" || q.Key == "banquet" || q.Key == "heartfest") && !q.NightServed)) return "$" + p + " / $" + q.Target;
                     if (q.Key.StartsWith("depth_")) return p + " / " + q.Target + " 公尺";
                     return p + " / " + q.Target;
             }
@@ -347,11 +350,13 @@ namespace MarsDiner
         /// </summary>
         public static void Migrate()
         {
-            if (GameState.Flag("qver") >= 2) return;
-            GameState.Flags["qver"] = 2;
+            int ver = GameState.Flag("qver");
+            if (ver >= 3) return;
+            GameState.Flags["qver"] = 3;
             int old = Index;
             if (old <= 0) return;
-            var ids = StoryData.QuestIdsV63;
+            // v0.65：存檔的任務位置是照哪一版的清單存的
+            var ids = ver >= 2 ? StoryData.QuestIdsV64 : StoryData.QuestIdsV63;
             int now = old >= ids.Length ? Quests.Length : Array.FindIndex(Quests, q => q.Id == ids[old]);
             if (now >= 0 && now != old) Set("quest", now);
         }

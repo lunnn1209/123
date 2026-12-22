@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 
 namespace MarsDiner
@@ -382,6 +383,25 @@ namespace MarsDiner
             },
             new QuestDef
             {
+                Id = "c5_relics", Chapter = 5, Title = "長老的託付", Desc = "在赤岩地底熔岩層以下（110 公尺～）找到 3 件晶語族遺物（發金光）",
+                Goal = Goal.Stat, Key = "got_q_ancient", Target = 3, RewardMoney = 350, RewardItems = R("pearl", 2),
+                Intro = new[]
+                {
+                    L("mira", "主廚，咕嚕帶了一位客人來。晶語族的長老……他說，有件事只能拜託地表的人。"),
+                    L("elder", "地表的主廚。我們的祖先離開地表的時候，把東西留在了路上。"),
+                    L("elder", "熔岩之下、心臟附近，有我們的遺物。帶它們回來，我就告訴你，心臟為什麼會醒。"),
+                    L("mira", "遺物會發金色的光，每次下去會出現一兩件。找到的東西會記在「遺物收藏冊」（ESC 暫停選單）。"),
+                },
+                Done = new[]
+                {
+                    L("elder", "……燈、碗、地圖。都是我們的。"),
+                    L("elder", "一萬年前，天空變薄，河流乾掉。我們跟著心臟的溫度，一層一層往下走。"),
+                    L("elder", "心臟一直替我們保溫。現在它醒了，是因為它聽見了——地表又有人在煮飯了。"),
+                    L("mira", "……所以它不是危險。它是在打招呼。"),
+                },
+            },
+            new QuestDef
+            {
                 Id = "c5_guardian", Chapter = 5, Title = "心臟的守衛", Desc = "打倒深淵層的守護巨獸",
                 Goal = Goal.Stat, Key = "boss", Target = 1, RewardMoney = 400, RewardItems = R("pearl", 3),
                 Intro = new[]
@@ -406,9 +426,15 @@ namespace MarsDiner
             },
             new QuestDef
             {
-                Id = "c5_feast", Chapter = 5, Title = "火星宴會", Desc = "單晚營收達到 $700",
-                Goal = Goal.MaxStat, Key = "best_night", Target = 700, RewardMoney = 500,
-                Intro = new[] { L("lia", "在決定怎麼處理這個發現之前，我想辦一場宴會。整個殖民地的人都會來。"), L("kettle", "嗶嗶嗶！全員出動！小鍋會火力全開！") },
+                Id = "c5_feast", Chapter = 5, Title = "火星之心慶典", Desc = "慶典之夜：一晚營收達到 $700，招待晶語族和殖民地的大家",
+                Goal = Goal.MaxStat, Key = "heartfest", Target = 700, RewardMoney = 500,
+                Intro = new[]
+                {
+                    L("lia", "在決定怎麼處理這個發現之前，我想辦一場慶典。殖民地的人、還有晶語族，同一張桌子。"),
+                    L("elder", "一萬年來，我們第一次上到地表吃飯。……我會帶村子裡的人一起來。"),
+                    L("kettle", "嗶嗶嗶！全員出動！小鍋會火力全開！晚上客人會很多喔！"),
+                },
+                Night = new[] { N("【火星之心慶典】餐館門口掛滿了發光的結晶，晶語族的村民一個一個走上地表。"), L("kettle", "嗶！今晚營收 $700！晶語族的客人小費很大方喔！") },
                 Done = new[] { L("lia", "……謝謝大家。今晚，赤岩是全火星最熱鬧的地方。") },
             },
             // ================================================================ 第六章　新航線（v0.63）
@@ -711,6 +737,9 @@ namespace MarsDiner
             "c9_stock", "c9_canyon", "c9_eye", "c9_relief",
             "c10_core", "c10_shadow", "c10_last", "c10_banquet",
         };
+
+        /// <summary>v0.64 的任務順序（v0.65 在第 5 章插入「長老的託付」前）。</summary>
+        public static string[] QuestIdsV64 { get { return Quests.Where(q => q.Id != "c5_relics").Select(q => q.Id).ToArray(); } }
 
         /// <summary>v0.63：結局前的抉擇改在第 10 章（三選一，寫進 Flags["ending10"]）。台詞放在 ChapterScenes.End[10]。</summary>
         public static Line[] Finale { get { return ChapterScenes.End[10]; } }

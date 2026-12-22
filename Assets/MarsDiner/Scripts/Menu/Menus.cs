@@ -119,7 +119,7 @@ namespace MarsDiner
 #endif
     public static class Menus
     {
-        public const string Version = "v0.64";
+        public const string Version = "v0.65";
         /// <summary>子視窗用 ESC 關閉的那一幀，避免同一個 ESC 又把暫停選單關掉。</summary>
         public static int ClosedFrame = -1;
     }
@@ -276,7 +276,7 @@ namespace MarsDiner
         void Update()
         {
             if (!GameManager.InGame) { if (IsOpen) Close(); return; }
-            if (!Keys.EscPressed || Menus.ClosedFrame == Time.frameCount || DialogueBox.Active || ShopScreen.WorldOpen) return;
+            if (!Keys.EscPressed || Menus.ClosedFrame == Time.frameCount || DialogueBox.Active || ShopScreen.WorldOpen || RelicPanel.IsOpen) return;
             if (IsOpen)
             {
                 // 子視窗（設定、確認）開著時，ESC 交給它們處理
@@ -309,6 +309,7 @@ namespace MarsDiner
             Ui.Button(r2.transform, "行事曆", () => CalendarPanel.Open(root.transform, false), 22);
             Ui.Button(r2.transform, "技能" + (Skills.PendingChoice() != null ? "<color=#ffd24a>（新徽章）</color>" : ""), () => SkillsPanel.Open(root.transform, false), 22);
             var r3 = Ui.Row(v.transform, 8, true);
+            if (RelicBook.Open) Ui.Button(r3.transform, "遺物 " + RelicBook.Count + "/" + RelicBook.All.Length + (GameState.Flag("relic_new") > 0 ? "<color=#ffd24a>！</color>" : ""), () => RelicPanel.Open(root.transform), 22); // v0.65
             if (ChapterScenes.CanReplay(1, false)) Ui.Button(r3.transform, "回顧過場", OpenReplays, 22);
             Ui.Button(r3.transform, "設定", () => SettingsPanel.Open(root.transform, () => Menus.ClosedFrame = Time.frameCount), 22);
             var r4 = Ui.Row(v.transform, 8, true);

@@ -46,6 +46,9 @@ namespace MarsDiner
             new CustType { Name = "星際商人", Sprite = "cust_green", Special = "merchant", Patience = 18f, Tip = 1.2f, PriceMult = 2f },
         };
 
+        /// <summary>v0.65 慶典夜的晶語族村民：很有耐心、小費大方。</summary>
+        static readonly CustType CRYSTAL = new CustType { Name = "晶語族村民", Sprite = "cust_crystal", Patience = 28f, Tip = 1.8f };
+
         enum State { Walking, Waiting, Eating, Leaving }
         int spawnCount;
         bool criticBooked;
@@ -536,6 +539,8 @@ namespace MarsDiner
             // 「評論家訂位」事件：第 3 位客人一定是美食評論家（不管幾星）
             spawnCount++;
             if (DailyEvents.CriticTonight && !criticBooked && spawnCount >= 3) { tp = SPECIALS[0]; criticBooked = true; }
+            // v0.65：慶典夜（火星之心慶典、晶語族祭典夜）有一半客人是晶語族村民
+            if (Story.CrystalGuests && tp.Special == null && UnityEngine.Random.value < 0.5f) tp = CRYSTAL;
             seatTaken[seat] = true;
             var c = new Customer
             {
