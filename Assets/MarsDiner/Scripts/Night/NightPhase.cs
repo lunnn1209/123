@@ -48,6 +48,33 @@ namespace MarsDiner
 
         /// <summary>v0.65 慶典夜的晶語族村民：很有耐心、小費大方。</summary>
         static readonly CustType CRYSTAL = new CustType { Name = "晶語族村民", Sprite = "cust_crystal", Patience = 28f, Tip = 1.8f };
+        // v0.66 第 1～4 章的特別夜
+        static readonly CustType SURVEY = new CustType { Name = "軌道站勘測隊員", Sprite = "cust_astro", Patience = 32f, Tip = 1.5f };
+        static readonly CustType SETTLER = new CustType { Name = "新移民", Sprite = "cust_settler", Patience = 30f, Tip = 1.4f };
+        static readonly CustType GUROO_FAMILY = new CustType { Name = "咕嚕的家人", Sprite = "cust_crystal", Patience = 28f, Tip = 1.6f };
+        /// <summary>葛雷的 VIP 評鑑夜：一晚點 3 道菜，每道指定口味。</summary>
+        static readonly CustType VIP = new CustType { Name = "美食評論家葛雷", Sprite = "cust_gray", Special = "vip", Patience = 30f, Tip = 2.0f };
+
+        /// <summary>今晚的特別客人（依進行中的主線任務）與出現機率。</summary>
+        static CustType NightGuest(out float rate)
+        {
+            rate = 0.5f;
+            var q = Story.NightQuest();
+            if (q == null) return null;
+            switch (q.Id)
+            {
+                case "c1_serve": rate = 0.7f; return SURVEY;
+                case "c2_party": return SETTLER;
+                case "c3_dinner": return GUROO_FAMILY;
+                case "c5_feast": case "c7_fest": return CRYSTAL;
+            }
+            return null;
+        }
+
+        int vipCount, vipServed;
+        string vipFlavor;
+        /// <summary>VIP 評鑑夜：葛雷這一晚端上桌了幾道（打烊時記進任務）。</summary>
+        public static int LastVipServed;
 
         enum State { Walking, Waiting, Eating, Leaving }
         int spawnCount;
@@ -350,7 +377,7 @@ namespace MarsDiner
             if (spawnT <= 0)
             {
                 TrySpawn();
-                spawnT = UnityEngine.Random.Range(3f, 5.5f) * Mathf.Max(0.55f, 1f - GameState.Reputation * 0.02f) * GameState.SpawnMult * (Story.NightQuest() != null ? 0.8f : 1f);
+                spawnT = UnityEngine.Random.Range(3f, 5.5f) * Mathf.Max(0.55f, 1f - GameState.Reputation * 0.02f) * GameState.SpawnMult * (Story.NightQuest() != null && Story.NightQuest().Goal == Goal.MaxStat ? 0.8f : 1f);
             }
 
             UpdateCustomers(dt);
@@ -397,10 +424,10 @@ namespace MarsDiner
                             c.State = State.Leaving;
                             seatTaken[c.Seat] = false;
                             lost++;
-                            int pen = c.Type.Special == "critic" ? 4 : 1;
+                            int pen = c.Type.Special == "critic" || c.Type.Special == "vip" ? 4 : 1;
                             GameState.Reputation = Mathf.Max(0, GameState.Reputation - pen);
                             Sfx.Play("angry");
-                            Float(c.Pos + Vector3.up * 2.2f, (c.Type.Special == "critic" ? "評論家氣走了！" : "生氣離開！") + "聲望 -" + pen, GameState.Hex("#ff6a5a"));
+                            Float(c.Pos + Vector3.up * 2.2f, (c.Type.Special == "vip" ? "葛雷皺著眉頭走了……這道沒分數。" : c.Type.Special == "critic" ? "評論家氣走了！" : "生氣離開！") + "聲望 -" + pen, GameState.Hex("#ff6a5a"));
                         }
                         break;
                     case State.Eating:
@@ -539,15 +566,27 @@ namespace MarsDiner
             // 「評論家訂位」事件：第 3 位客人一定是美食評論家（不管幾星）
             spawnCount++;
             if (DailyEvents.CriticTonight && !criticBooked && spawnCount >= 3) { tp = SPECIALS[0]; criticBooked = true; }
-            // v0.65：慶典夜（火星之心慶典、晶語族祭典夜）有一半客人是晶語族村民
-            if (Story.CrystalGuests && tp.Special == null && UnityEngine.Random.value < 0.5f) tp = CRYSTAL;
+            // v0.65／v0.66：特別夜的客人（勘測隊、新移民、咕嚕的家人、晶語族村民）
+            float guestRate;
+            var guest = NightGuest(out guestRate);
+            if (guest != null && tp.Special == null && UnityEngine.Random.value < guestRate) tp = guest;
+            // v0.66 VIP 評鑑夜：葛雷分三次來，一次點一道（第 2、6、10 位客人左右）
+            string vipOrder = null;
+            var nq = Story.NightQuest();
+            if (nq != null && nq.Id == "c4_vip" && vipCount < 3 && spawnCount >= 2 + vipCount * 4
+                && !customers.Any(x => x.Type.Special == "vip" && x.State != State.Leaving))
+            {
+                tp = VIP;
+                vipCount++;
+                vipOrder = PickVipOrder(options);
+            }
             seatTaken[seat] = true;
             var c = new Customer
             {
                 Seat = seat,
                 Type = tp,
                 // 礦工隊長一定點菜單上最貴的
-                Order = tp.Special == "captain" ? options.OrderByDescending(o => GameState.DishPrice(GameState.Recipe(o))).First() : options[UnityEngine.Random.Range(0, options.Count)],
+                Order = vipOrder ?? (tp.Special == "captain" ? options.OrderByDescending(o => GameState.DishPrice(GameState.Recipe(o))).First() : options[UnityEngine.Random.Range(0, options.Count)]),
                 Patience = tp.Patience * GameState.PatienceMult,
                 Max = tp.Patience * GameState.PatienceMult,
                 State = State.Walking,
@@ -560,8 +599,20 @@ namespace MarsDiner
             col.size = new Vector3(c.Sq.Width, c.Sq.Height, 0.3f);
             BuildBubble(c);
             customers.Add(c);
-            if (special) Float(c.Pos + Vector3.up * 2.6f, "特別客人：" + tp.Name + "！", Ui.Yellow);
+            if (tp == VIP) Float(c.Pos + Vector3.up * 2.6f, "葛雷（第 " + vipCount + "／3 道）：「今晚想吃點" + (vipFlavor != null ? "「" + vipFlavor + "」" : "特別") + "的。」", Ui.Cyan);
+            else if (special) Float(c.Pos + Vector3.up * 2.6f, "特別客人：" + tp.Name + "！", Ui.Yellow);
             else if (wanted) Float(c.Pos + Vector3.up * 2.6f, "好想吃" + trend.Name + "……只好點別的", GameState.Hex("#ff9a7a"));
+        }
+
+        /// <summary>葛雷點菜：先挑一個今晚菜單上有的口味，再從那個口味的菜裡挑一道（每道都不重複，盡量）。</summary>
+        string PickVipOrder(List<string> options)
+        {
+            vipFlavor = null;
+            var flavors = options.Distinct().SelectMany(o => Calendar.Flavors(GameState.Recipe(o))).Distinct().ToList();
+            if (flavors.Count == 0) return null;
+            vipFlavor = flavors[UnityEngine.Random.Range(0, flavors.Count)];
+            var match = options.Distinct().Where(o => Calendar.Flavors(GameState.Recipe(o)).Contains(vipFlavor)).ToList();
+            return match.Count > 0 ? match[UnityEngine.Random.Range(0, match.Count)] : null;
         }
 
         void BuildBubble(Customer c)
@@ -633,10 +684,19 @@ namespace MarsDiner
             Skills.AddXp("cook", 2); // v0.45 料理經驗
             GameState.Money += price + tip;
             int rep = GameState.RepPerServe + (prime ? 1 : 0);
-            if (c.Type.Special == "critic") rep += ratio > 0.4f ? 5 : 1;
+            if (c.Type.Special == "critic" || c.Type.Special == "vip") rep += ratio > 0.4f ? 5 : 1;
             int starsBefore = GameState.Stars;
             GameState.Reputation += rep;
             if (c.Type.Special == "critic") Float(c.Pos + Vector3.up * 2.7f, "評論家：「" + (ratio > 0.4f ? "了不起的一餐。" : "還可以。") + "」聲望 +" + rep, Ui.Cyan);
+            if (c.Type.Special == "vip")
+            {
+                vipServed++;
+                LastVipServed = vipServed;
+                Story.MaxStat("vip", vipServed);
+                Story.Tick();
+                string[] says = { "嗯。這個口味，我記下了。", "……再來一道。", "好。我知道要怎麼寫了。" };
+                Float(c.Pos + Vector3.up * 2.7f, "葛雷：「" + says[Mathf.Clamp(vipServed - 1, 0, 2)] + "」評鑑 " + vipServed + "／3", Ui.Cyan);
+            }
             if (GameState.Stars > starsBefore) Float(new Vector3(0, 4.5f, 3f), "餐館升到 " + GameState.StarText + "！", Ui.Yellow);
             c.State = State.Eating;
             c.T = 3f;

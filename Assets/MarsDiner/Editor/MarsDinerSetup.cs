@@ -271,6 +271,9 @@ namespace MarsDiner.EditorTools
         [MenuItem("Mars Diner/Debug/Jump To Next Chapter", false, 122)]
         static void DebugNextChapter() { MarsDiner.Story.DebugNextChapter(); }
 
+        [MenuItem("Mars Diner/Debug/Activate Next Special Night Quest", false, 124)]
+        static void DebugSpecialNight() { UnityEngine.Debug.Log("Special night quest: " + MarsDiner.Story.DebugNextSpecialNight()); }
+
         static int siteCycle;
         [MenuItem("Mars Diner/Debug/Start Dive At Next Site", false, 123)]
         static void DebugSiteDive()
@@ -305,6 +308,7 @@ namespace MarsDiner.EditorTools
         [MenuItem("Mars Diner/Debug/Next Random Event", true)]
         [MenuItem("Mars Diner/Debug/Jump To Next Chapter", true)]
         [MenuItem("Mars Diner/Debug/Start Dive At Next Site", true)]
+        [MenuItem("Mars Diner/Debug/Activate Next Special Night Quest", true)]
         [MenuItem("Mars Diner/Debug/Jump to Final Quest", true)]
         [MenuItem("Mars Diner/Debug/Complete Current Quest", true)]
         [MenuItem("Mars Diner/Debug/Add Money and Minerals", true)]

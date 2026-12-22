@@ -98,17 +98,16 @@ namespace MarsDiner
             var q = Current;
             return q.Night != null || q.NightServed || (q.Goal == Goal.MaxStat && NightKeys.Contains(q.Key)) ? q : null;
         }
-        static readonly string[] NightKeys = { "duel1", "duel2", "fest", "banquet", "heartfest" };
+        static readonly string[] NightKeys = { "duel1", "duel2", "fest", "banquet", "heartfest", "party", "crystaldinner", "vip" };
 
-        /// <summary>今晚有晶語族客人（火星之心慶典、晶語族祭典夜）。</summary>
-        public static bool CrystalGuests { get { var q = NightQuest(); return q != null && (q.Key == "heartfest" || q.Key == "fest"); } }
+
 
         /// <summary>打烊後呼叫：特別夜把今晚的成績記進任務。</summary>
         public static void RecordNight(int income, int served)
         {
             var q = NightQuest();
             if (q == null) return;
-            if (q.Goal == Goal.MaxStat) MaxStat(q.Key, q.NightServed ? served : income);
+            if (q.Goal == Goal.MaxStat && q.Key != "vip") MaxStat(q.Key, q.NightServed ? served : income); // vip 在出餐時就記了
             Tick();
         }
 
@@ -351,14 +350,29 @@ namespace MarsDiner
         public static void Migrate()
         {
             int ver = GameState.Flag("qver");
-            if (ver >= 3) return;
-            GameState.Flags["qver"] = 3;
+            if (ver >= StoryData.QuestVersion) return;
+            GameState.Flags["qver"] = StoryData.QuestVersion;
             int old = Index;
             if (old <= 0) return;
-            // v0.65：存檔的任務位置是照哪一版的清單存的
-            var ids = ver >= 2 ? StoryData.QuestIdsV64 : StoryData.QuestIdsV63;
+            // 存檔的任務位置是照哪一版的清單存的（拿掉那一版之後才插入的任務）
+            var ids = StoryData.QuestIdsAt(ver);
             int now = old >= ids.Length ? Quests.Length : Array.FindIndex(Quests, q => q.Id == ids[old]);
             if (now >= 0 && now != old) Set("quest", now);
+        }
+
+        static int debugNight;
+        /// <summary>除錯用：直接接下一個特別夜的任務（依序輪流），晚上開店就能測。</summary>
+        public static string DebugNextSpecialNight()
+        {
+            string[] ids = { "c1_serve", "c2_party", "c3_dinner", "c4_vip", "c5_feast", "c6_duel", "c7_fest", "c8_duel", "c9_relief", "c10_banquet" };
+            string id = ids[debugNight++ % ids.Length];
+            int i = Array.FindIndex(Quests, x => x.Id == id);
+            Set("opening", 1);
+            Set("quest", i);
+            var nq = Quests[i];
+            Set("qb", nq.Goal == Goal.Stat ? Stat(nq.Key) : 0);
+            Set("qstate", 1);
+            return nq.Title;
         }
 
         /// <summary>除錯用：跳到下一章的第一個任務（還沒接）。</summary>

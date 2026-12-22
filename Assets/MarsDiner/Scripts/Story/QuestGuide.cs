@@ -113,6 +113,7 @@ namespace MarsDiner
                 return "出南門搭接駁探測車到赤岩地底，" + q.Desc.Replace("打倒", "找到").Replace("的" + b.Name, "") + "的" + b.Name + "。" + b.BossTip;
             }
             if (q.Goal == Goal.Have) return "把" + (q.Key == "money" ? "錢" : GameState.ItemName(q.Key)) + "湊到 " + q.Target + " 個就完成（會直接交出去）";
+            if (q.Key == "vip") return "晚上開店，菜單放辣、甜、海味、肉等不同口味的菜；葛雷頭上會說想吃什麼，他來了優先出餐";
             if (q.Night != null || q.NightServed || q.Key == "duel1" || q.Key == "duel2" || q.Key == "banquet")
                 return q.NightServed ? "晚上開店，一晚出餐越多越好；食材多備一點" : "晚上開店，排貴的菜、多備料，一晚營收要夠高";
             if (q.Goal == Goal.Build)

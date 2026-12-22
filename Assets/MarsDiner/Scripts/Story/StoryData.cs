@@ -105,10 +105,11 @@ namespace MarsDiner
             },
             new QuestDef
             {
-                Id = "c1_serve", Chapter = 1, Title = "開張營業", Desc = "晚上在餐館出餐給 8 位客人",
+                Id = "c1_serve", Chapter = 1, Title = "開幕夜", Desc = "開幕夜：出餐給軌道站勘測隊等 8 位客人",
                 Goal = Goal.Stat, Key = "served", Target = 8, RewardMoney = 60,
                 Intro = new[] { L("kettle", "今晚開始營業！客人是軌道站的勘測隊員，他們吃了好幾個月的太空糧，一定很想吃熱的！") },
                 Done = new[] { L("kettle", "勘測隊說要把「火星有好吃的餐館」寫進報告裡！移民船那邊應該會聽到喔！") },
+                Night = new[] { N("【開幕夜】軌道站的勘測隊員搭著接駁艇降落，排在餐館門口。"), L("kettle", "嗶！第一位客人！點一下客人就會自動煮好送上，出餐 8 份就成功了！") },
             },
             new QuestDef
             {
@@ -234,6 +235,19 @@ namespace MarsDiner
             // ================================================================ 第三章　地底的訊號
             new QuestDef
             {
+                Id = "c2_party", Chapter = 2, Title = "慶功宴", Desc = "慶功宴之夜：一晚出餐 10 份，歡迎第一批移民",
+                Goal = Goal.MaxStat, Key = "party", Target = 10, NightServed = true, RewardMoney = 200, RewardItems = R("seed:tomato", 4),
+                Intro = new[]
+                {
+                    L("lia", "氧氣工廠開工了。從今天起，殖民地可以自己呼吸了。"),
+                    L("lia", "我想辦一場慶功宴，歡迎這幾週搬來的大家。餐館包場，一晚出 10 份——主廚，拜託你了。"),
+                    L("kettle", "嗶嗶！包場！小鍋要把最大的鍋子拿出來！"),
+                },
+                Night = new[] { N("【慶功宴之夜】餐館包場，新來的移民擠滿了每一張桌子。"), L("kettle", "嗶！今晚出餐 10 份！客人會來得比較快，食材多備一點！") },
+                Done = new[] { L("lia", "……謝謝你，主廚。大家今晚笑得好開心。") },
+            },
+            new QuestDef
+            {
                 Id = "c3_workshop", Chapter = 3, Title = "工程師的家", Desc = "蓋好「工作坊」",
                 Goal = Goal.Build, Key = "workshop", RewardMoney = 150,
                 Intro = new[] { L("lia", "工程師阿德和芮塔下一班船就到。工作坊的建地在殖民地西邊。") },
@@ -301,6 +315,18 @@ namespace MarsDiner
             // ================================================================ 第四章　地球來的評論家
             new QuestDef
             {
+                Id = "c3_dinner", Chapter = 3, Title = "咕嚕的家人", Desc = "咕嚕的家人來吃飯：一晚出餐 12 份",
+                Goal = Goal.MaxStat, Key = "crystaldinner", Target = 12, NightServed = true, RewardMoney = 250, RewardItems = R("fungus", 4),
+                Intro = new[]
+                {
+                    L("kettle", "嗶……主廚，咕嚕今天怪怪的。他訂了一整排的位子，說要帶「從很遠的地方來的家人」來吃飯。"),
+                    L("kettle", "他還說，一定要一晚出 12 份，家人才吃得飽。……咕嚕的家到底在哪裡呀？"),
+                },
+                Night = new[] { N("【咕嚕的家人】一群裹著斗篷、身上微微發光的客人，跟在咕嚕後面走進餐館。"), L("kettle", "嗶？他們的手……在發光？先不管了，今晚出餐 12 份！") },
+                Done = new[] { L("kettle", "咕嚕的家人都吃得好開心！……可是咕嚕從剛剛開始，一直坐在角落不說話。") },
+            },
+            new QuestDef
+            {
                 Id = "c4_expand", Chapter = 4, Title = "迎接貴客", Desc = "蓋好「餐館擴建」",
                 Goal = Goal.Build, Key = "expand", RewardMoney = 150,
                 Intro = new[]
@@ -342,6 +368,19 @@ namespace MarsDiner
                 Goal = Goal.Rep, Target = 120, RewardMoney = 250,
                 Intro = new[] { L("gray", "一道菜好吃不算什麼。我想看的是：這裡的每個人，是不是每天都吃得開心。") },
                 Done = new[] { L("gray", "我看了三週。礦工、工程師、小孩，每個人晚上都在這裡笑。\n這就是我報告的結論。") },
+            },
+            new QuestDef
+            {
+                Id = "c4_vip", Chapter = 4, Title = "葛雷的評鑑夜", Desc = "葛雷的評鑑夜：葛雷會分三次點菜（每次指定口味），三道都要端上桌",
+                Goal = Goal.MaxStat, Key = "vip", Target = 3, RewardMoney = 400, RewardItems = R("pearl", 2),
+                Intro = new[]
+                {
+                    L("gray", "我在這裡吃了三週。最後一晚，我要正式評鑑。"),
+                    L("gray", "我會點三道菜，每一道告訴你我想吃什麼口味。讓我等太久，那一道就不算分。"),
+                    L("kettle", "（小聲）主廚，菜單要排得多樣一點，辣的、甜的、海味的都放一些！"),
+                },
+                Night = new[] { N("【葛雷的評鑑夜】地球最挑剔的舌頭，坐在了靠窗的位子。"), L("kettle", "嗶！葛雷會來三次，頭上會說他想吃什麼口味。他來了要優先出餐！") },
+                Done = new[] { L("gray", "三道，都到了。……我回去寫報告。結果，你看頭條就知道。") },
             },
             new QuestDef
             {
@@ -387,7 +426,7 @@ namespace MarsDiner
                 Goal = Goal.Stat, Key = "got_q_ancient", Target = 3, RewardMoney = 350, RewardItems = R("pearl", 2),
                 Intro = new[]
                 {
-                    L("mira", "主廚，咕嚕帶了一位客人來。晶語族的長老……他說，有件事只能拜託地表的人。"),
+                    L("mira", "主廚，晶語族的長老又上來了。他說，有件事只能拜託地表的人。"),
                     L("elder", "地表的主廚。我們的祖先離開地表的時候，把東西留在了路上。"),
                     L("elder", "熔岩之下、心臟附近，有我們的遺物。帶它們回來，我就告訴你，心臟為什麼會醒。"),
                     L("mira", "遺物會發金色的光，每次下去會出現一兩件。找到的東西會記在「遺物收藏冊」（ESC 暫停選單）。"),
@@ -723,23 +762,26 @@ namespace MarsDiner
 
         };
 
-        /// <summary>v0.63 的任務順序（v0.64 在第 1～4 章插入 Boss 任務前）。舊存檔用這個換算任務位置。</summary>
-        public static readonly string[] QuestIdsV63 =
+        /// <summary>
+        /// 任務清單的版本（存在旗標 qver）。每次在中間插入任務就加一版，並把新任務記進 Inserted，
+        /// 舊存檔讀檔時照任務 id 換算位置（Story.Migrate）。
+        /// 0／1：v0.63 以前　2：v0.64 第 1～4 章 Boss　3：v0.65 長老的託付　4：v0.66 第 2～4 章特別夜
+        /// </summary>
+        public const int QuestVersion = 4;
+        static readonly Dictionary<int, string[]> Inserted = new Dictionary<int, string[]>
         {
-            "c1_diner", "c1_serve", "c1_farm", "c1_harvest", "c1_supply", "c1_mine", "c1_dorms",
-            "c2_command", "c2_depth", "c2_icemaker", "c2_rep", "c2_dorm3", "c2_o2",
-            "c3_workshop", "c3_lab", "c3_microbe", "c3_depth", "c3_rare", "c3_refinery",
-            "c4_expand", "c4_parfait", "c4_soup", "c4_rep", "c4_tower",
-            "c5_school", "c5_bottom", "c5_guardian", "c5_rare", "c5_feast",
-            "c6_rover", "c6_lake", "c6_prawn", "c6_eel", "c6_duel",
-            "c7_temple", "c7_relic", "c7_mech", "c7_village", "c7_fest",
-            "c8_spice", "c8_olympus", "c8_drone", "c8_ray", "c8_duel",
-            "c9_stock", "c9_canyon", "c9_eye", "c9_relief",
-            "c10_core", "c10_shadow", "c10_last", "c10_banquet",
+            { 2, new[] { "c1_worm", "c2_crab", "c3_spore", "c4_wyrm" } },
+            { 3, new[] { "c5_relics" } },
+            { 4, new[] { "c2_party", "c3_dinner", "c4_vip" } },
         };
 
-        /// <summary>v0.64 的任務順序（v0.65 在第 5 章插入「長老的託付」前）。</summary>
-        public static string[] QuestIdsV64 { get { return Quests.Where(q => q.Id != "c5_relics").Select(q => q.Id).ToArray(); } }
+        /// <summary>某一版存檔看到的任務順序。</summary>
+        public static string[] QuestIdsAt(int ver)
+        {
+            var skip = new HashSet<string>();
+            foreach (var kv in Inserted) if (kv.Key > ver) foreach (var id in kv.Value) skip.Add(id);
+            return Quests.Where(q => !skip.Contains(q.Id)).Select(q => q.Id).ToArray();
+        }
 
         /// <summary>v0.63：結局前的抉擇改在第 10 章（三選一，寫進 Flags["ending10"]）。台詞放在 ChapterScenes.End[10]。</summary>
         public static Line[] Finale { get { return ChapterScenes.End[10]; } }
