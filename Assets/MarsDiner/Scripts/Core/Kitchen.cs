@@ -192,6 +192,43 @@ namespace MarsDiner
 
         // ================================================================ 3. 加工機
 
+        /// <summary>
+        /// v0.68 自動配菜：照預估客人數（多 2 份備用），挑「總共賣最多錢」的幾道菜。
+        /// 以前只看單價，常常挑到只做得出 1、2 份的貴菜，後半夜就沒東西賣了。want＝一定要排進去的菜（任務要出的）。
+        /// </summary>
+        public static Dictionary<string, int> AutoPlan(string want = null)
+        {
+            var plan = new Dictionary<string, int>();
+            foreach (var r in GameState.Recipes) plan[r.Id] = 0;
+            var rem = new Dictionary<string, int>(GameState.Storage);
+            // 任務要交的食材先留著，不要煮掉（第 8 章的辣椒、第 9 章的星麥）
+            var q = Story.AllDone || Story.State != 1 ? null : Story.Current;
+            if (q != null && q.Goal == Goal.Have && rem.ContainsKey(q.Key)) rem[q.Key] = 0;
+            System.Func<RecipeDef, int> makeable = r => r.Needs.Count == 0 ? 0 : r.Needs.Min(kv => rem[kv.Key] / kv.Value);
+            System.Action<RecipeDef, int> take = (r, n) => { foreach (var kv in r.Needs) rem[kv.Key] -= kv.Value * n; plan[r.Id] += n; };
+            int budget = GameState.ExpectedGuests + 2, slots = GameState.MenuSlots;
+            var pool = GameState.Recipes.Where(r => r.Id != "mash" && r.Unlocked).ToList();
+            var picks = new List<RecipeDef>();
+            while (picks.Count < slots && budget > 0)
+            {
+                int share = Mathf.CeilToInt(budget / (float)(slots - picks.Count)); // 平均分，菜單才有變化
+                RecipeDef best = null; float bestV = 0; int bestN = 0;
+                foreach (var r in pool)
+                {
+                    int n = Mathf.Min(makeable(r), share);
+                    if (n <= 0) continue;
+                    float v = n * GameState.DishPrice(r) * (IsTrend(r.Id) ? TrendPriceMult : 1f) * (r.Id == want ? 100f : 1f);
+                    if (v > bestV) { bestV = v; best = r; bestN = n; }
+                }
+                if (best == null) break;
+                take(best, bestN); budget -= bestN; picks.Add(best); pool.Remove(best);
+            }
+            // 還有空額：已經上架的菜再多做幾份（貴的先）
+            foreach (var r in picks.OrderByDescending(GameState.DishPrice)) { int n = Mathf.Min(makeable(r), budget); if (n > 0) { take(r, n); budget -= n; } }
+            plan["mash"] = Mathf.Clamp(budget + 4, GameState.MashDefault, GameState.MashMax); // 其他菜不夠，就多備一點免費的馬鈴薯泥
+            return plan;
+        }
+
         public static readonly MachineDef[] Machines =
         {
             new MachineDef { Id = "dryer", Name = "烘乾機", Sprite = "Objects/mc_dryer", Input = "tomato", InCount = 2, Output = "sundried", OutCount = 1, Days = 1 },

@@ -958,7 +958,7 @@ namespace MarsDiner
             }
             drain += HazardDrain(L);
             if (depthCells > 0) drain += Weather.DiveDrain; // v0.51 沙塵暴天：風沙灌進坑道
-            if (jetting) drain += 3f;
+            if (jetting) drain += Pacing.JetDrain;
             if (InAirlock()) drain = 0f;
             oxygen -= drain * dt;
             if (oxygen <= 0f) { oxygen = 0f; End(true); return; }

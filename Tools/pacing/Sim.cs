@@ -1,0 +1,443 @@
+// v0.68 步調模擬器：用遊戲真正的任務、建築、作物、食譜、聲望、每日目標、事件，一天一天玩到指定章節結束。
+// 只有「走路、挖礦、上菜」是照遊戲數值推算的真人速度（看得懂提示、不趕時間的玩家）。
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+namespace MarsDiner
+{
+    public static class Sim
+    {
+        static System.Random rng;
+        static float R(float a, float b) { return a + (float)rng.NextDouble() * (b - a); }
+        static bool verbose;
+        class DayRow { public int Day, Ch, Money, Rep, Depth, Served, Income, Lost, BagUsed; public float Idle, World, Dive, Village, Prep, Night, Result, Talk; public string Done = ""; public string DiveEnd; public float Total { get { return World + Dive + Village + Prep + Night + Result + Talk; } } }
+        static DayRow row;
+
+        static readonly float[] LayerHard = { 1f, 1.3f, 1.7f, 2.2f, 2.8f };
+        static readonly int[] LayerTop = { 0, 30, 70, 110, 140, 168 };
+        static int LayerAt(int m) { for (int i = 4; i > 0; i--) if (m >= LayerTop[i]) return i; return 0; }
+
+        // 每層大概會撿到什麼（依 DivePhase 的礦脈、零星礦、採集物、生物掉落的比例整理）
+        static readonly string[][] Loot =
+        {
+            new[] { "iron:44", "copper:24", "meat:14", "ice:6", "claw:4", "iron:8" },
+            new[] { "copper:22", "ice:26", "titanium:18", "iron:6", "fungus:14", "meat:10", "jellyfin:4" },
+            new[] { "titanium:26", "iron:16", "gold:14", "fungus:18", "microbe:12", "meat:10", "frogleg:4" },
+            new[] { "gold:34", "titanium:18", "rare:14", "pepper:14", "microbe:8", "fungus:6", "lizardtail:6" },
+            new[] { "gold:30", "rare:32", "pearl:18", "microbe:8", "eel:6", "fungus:6" },
+        };
+        static readonly Dictionary<string, float> Hard = new Dictionary<string, float> { { "iron", 1.3f }, { "copper", 1.1f }, { "titanium", 2.4f }, { "gold", 2f }, { "rare", 3f }, { "ice", 0.8f } };
+        static int Tier(string id) { return id == "titanium" ? 1 : id == "gold" || id == "rare" ? 2 : 0; }
+
+        static void Stat(string k, int n) { Story.AddStat(k, n); }
+
+        // ------------------------------------------------------------ 早上
+        static bool HouseReady(string npc)
+        {
+            string id = npc.StartsWith("town_") ? npc.Substring(5) : npc;
+            return Colony.Arrived(id);
+        }
+
+        static void TalkQuests()
+        {
+            if (GameState.Flag("opening") == 0) Story.RunPending(null);
+            for (int i = 0; i < 6; i++)
+            {
+                var n = Story.NextTalker();
+                if (n == null || Story.AllDone) return; // 結局畫面不模擬
+                if (!HouseReady(n)) return;
+                if (n == "elder") { if (!Village.PassageOpen) return; if (!inVillage) { row.World += 20f; row.Village += 25f; } }
+                int before = Story.Index * 10 + Story.State;
+                string id = Story.Current.Id; bool reporting = Story.State == 2;
+                row.World += 9f; // 走過去
+                Story.TalkTo(n, null);
+                if (reporting && Story.Index * 10 > before - 5) row.Done += (row.Done == "" ? "" : ", ") + id;
+                if (Story.Index * 10 + Story.State == before) return;
+            }
+        }
+        static bool inVillage;
+
+        static List<string> QuestBuilds()
+        {
+            var l = new List<string>();
+            if (Story.AllDone) return l;
+            var q = Story.Current;
+            if (q.Goal != Goal.Build || Story.State != 1) return l;
+            var id = q.Key;
+            while (id != null && !GameState.Has(id)) { l.Insert(0, id); id = GameState.Building(id).Requires; }
+            return l;
+        }
+
+        /// <summary>目前任務需要的裝備（真人看到「雷射太弱」「高溫」提示會去存錢升級）。</summary>
+        static Dictionary<string, int> Gear()
+        {
+            var d = new Dictionary<string, int>();
+            if (Story.AllDone || !GameState.Has("supply")) return d;
+            Action<string, int> min = (k, v) => { int o; if (GameState.Lv(k) < v && (!d.TryGetValue(k, out o) || o < v)) d[k] = v; };
+            var q = Story.Current; string key = q.Key ?? "";
+            Action<string> forOre = id => { if (id == "titanium") min("drill", 1); if (id == "gold" || id == "rare") { min("drill", 2); min("tank", 1); } };
+            foreach (var b in QuestBuilds()) foreach (var kv in GameState.Building(b).Needs) if (GameState.Minerals[kv.Key] < kv.Value) forOre(kv.Key);
+            if (key.StartsWith("got_")) forOre(key.Substring(4));
+            int depth = key == "maxdepth" ? q.Target : key == "got_microbe" || key == "wells" ? 85 : key == "village_visit" || key == "boss_sporequeen" ? 104 : key == "boss_icecrab" ? 60 : key == "boss_lavawyrm" || key == "got_q_ancient" ? 130 : key == "boss" ? 160 : key == "got_rare" ? 120 : 0;
+            if (depth >= 60) min("tank", 1);
+            if (depth >= 80) min("suit", 1);
+            if (depth >= 120) { min("tank", 2); min("suit", 2); }
+            if (depth >= 155) { min("tank", 3); min("suit", 3); }
+            if (key == "boss_lavawyrm" || key == "boss") min("drill", 2);
+            if (q.Chapter >= 6 && (key.StartsWith("depth_") || key.StartsWith("boss_") || key.StartsWith("got_"))) { min("tank", 3); min("suit", 3); min("drill", q.Chapter >= 8 ? 4 : 3); }
+            return d;
+        }
+
+        /// <summary>接下來要存的礦：任務建築＋任務需要的下一級裝備。</summary>
+        static Dictionary<string, int> Focus(out int money)
+        {
+            var d = new Dictionary<string, int>(); money = 0;
+            Action<Dictionary<string, int>> add = n => { foreach (var kv in n) { int o; d.TryGetValue(kv.Key, out o); d[kv.Key] = o + kv.Value; } };
+            var b = QuestBuilds().FirstOrDefault();
+            if (b != null) { money += GameState.BuildPrice(GameState.Building(b)); add(GameState.Building(b).Needs); }
+            foreach (var g in Gear()) { money += GameState.UpgradeCost(g.Key); add(GameState.UpgradeNeeds(g.Key)); }
+            return d;
+        }
+
+        static void Spend()
+        {
+            bool built = true;
+            while (built)
+            {
+                built = false;
+                foreach (var id in QuestBuilds())
+                    if (GameState.Build(id)) { row.World += 14f; built = true; Story.Tick(); TalkQuests(); break; }
+            }
+            if (!GameState.Has("supply")) return;
+            bool visited = false;
+            Action<string> buy = up => { if (!visited) { row.World += 18f; visited = true; } GameState.DoUpgrade(up); row.World += 6f; };
+            foreach (var g in Gear().Keys.ToList()) if (GameState.CanUpgrade(g)) buy(g);
+            int reserve; var hold = Focus(out reserve);
+            Func<Dictionary<string, int>, bool> spare = n => n.All(kv => { int h; hold.TryGetValue(kv.Key, out h); return GameState.Minerals[kv.Key] - kv.Value >= h; });
+            foreach (var up in new[] { "tank", "bag", "drill", "suit" }.OrderBy(u => GameState.Lv(u)))
+                if (GameState.Lv(up) < 5 && GameState.CanUpgrade(up) && GameState.Money - GameState.UpgradeCost(up) >= reserve + 60 && spare(GameState.UpgradeNeeds(up))) buy(up);
+            foreach (var st in new[] { "waiter", "cook" })
+                if (!GameState.Hired(st) && GameState.Money > reserve + 900 && GameState.Day > 14) { GameState.Flags["staff_" + st] = 1; row.World += 8f; }
+            foreach (var b in GameState.Buildings) // 選蓋的（菇菇溫室、水耕、生態艙…）
+                if (!GameState.Has(b.Id) && GameState.CanBuild(b.Id) && GameState.Money - GameState.BuildPrice(b) > reserve + 250 && spare(b.Needs)) { GameState.Build(b.Id); row.World += 14f; break; }
+            foreach (var d in GameState.Decor)
+                if (GameState.CanBuyDecor(d.Id) && GameState.Money - d.Cost > reserve + 700 && spare(d.Needs)) { GameState.BuyDecor(d.Id); row.World += 8f; break; }
+            if (GameState.Money > reserve + 1500)
+            {
+                var r = GameState.Recipes.Where(x => x.Unlocked && x.Id != "mash" && GameState.ResearchCost(x) > 0 && GameState.ResearchCost(x) < GameState.Money - reserve - 1000).OrderByDescending(x => x.Price).FirstOrDefault();
+                if (r != null) { GameState.Research(r.Id); row.World += 8f; }
+            }
+        }
+        static int NeedOf(string b, string mineral) { int n; return b != null && GameState.Building(b).Needs.TryGetValue(mineral, out n) ? n : 0; }
+
+        static void Farm()
+        {
+            if (!GameState.Has("farm")) return;
+            row.World += 24f; // 來回溫室
+            int tiles = Math.Min(8 + GameState.Day / 2, 28);
+            for (int i = 0; i < tiles; i++)
+            {
+                var c = GameState.GreenhouseOrigin + new Vector2Int(5 + i % 8, 5 + i / 8);
+                var t = GameState.FarmAtOrNew(c);
+                if (GameState.IsMature(t))
+                {
+                    var cr = GameState.Crop(t.Crop);
+                    int y = cr.Yield + (R(0, 1) < Skills.ExtraHarvestChance ? 1 : 0);
+                    GameState.Storage[cr.Id] += y; Stat("harvested", y); Skills.AddXp("farm", 2 * y);
+                    Kitchen.AddPrime(cr.Id, Kitchen.RollHarvestPrime(y));
+                    if (cr.Regrow > 0) t.Growth = cr.Days - cr.Regrow; else { t.Crop = null; t.Growth = 0; }
+                    row.World += 0.6f;
+                }
+                if (!t.Tilled && GameState.Energy >= 2) { t.Tilled = true; GameState.Energy -= 2; row.World += 0.6f; }
+                if (t.Tilled && t.Crop == null)
+                {
+                    // 輪流種；沒種子就買
+                    var order = new[] { "potato", "wheat", "tomato", "strawberry" };
+                    string must = !Story.AllDone && Story.State == 1 && Story.Current.Goal == Goal.Have && order.Contains(Story.Current.Key) ? Story.Current.Key : null; // 任務要交的就先種那個
+                    if (must != null) order = new[] { must };
+                    string pick = order.Where(id => GameState.Seeds[id] > 0).OrderBy(id => GameState.Storage[id]).FirstOrDefault();
+                    if (pick == null)
+                    {
+                        foreach (var id in order.OrderBy(id => GameState.Storage[id] + rng.Next(4)))
+                        {
+                            var def = GameState.Crop(id);
+                            if (id == "strawberry" && GameState.Money < 400 || id == "tomato" && GameState.Money < 200) continue;
+                            int p = DailyEvents.SeedPrice(def);
+                            if (!DailyEvents.ShopClosed && GameState.Money > p * 4 + 60) { GameState.Money -= p * 4; GameState.Seeds[id] += 4; pick = id; row.World += 6f; break; }
+                        }
+                    }
+                    if (pick != null) { GameState.Seeds[pick]--; t.Crop = pick; t.Growth = 0; row.World += 0.6f; }
+                }
+                if (t.Tilled && t.Crop != null && !t.Watered && GameState.Energy >= 1)
+                {
+                    if (GameState.Water <= 0) { GameState.Water = GameState.MaxWater; row.World += 6f; }
+                    GameState.Water--; GameState.Energy--; t.Watered = true; row.World += 0.6f;
+                }
+            }
+        }
+
+        static void Forage()
+        {
+            row.World += 14f;
+            GameState.Storage["ice"] += 1 + rng.Next(3); GameState.Storage["fungus"] += rng.Next(3);
+            Stat("got_ice", 1); Stat("got_fungus", 1);
+            if (GameState.Day % 3 == 0) { GameState.Minerals["iron"] += 1; Stat("got_iron", 1); GameState.Storage["microbe"] += 1; Stat("got_microbe", 1); }
+        }
+
+        // ------------------------------------------------------------ 探勘
+        static float Hazard(int L)
+        {
+            switch (L) { case 1: return GameState.Lv("tank") >= 1 || GameState.Grace ? 0f : 0.4f; case 3: return GameState.SuitRating >= 60 ? 0f : 1.5f; case 4: return GameState.SuitRating >= 100 ? 0f : 2f; } return 0f;
+        }
+
+        static void Dive()
+        {
+            float power = GameState.DrillPower, max = GameState.MaxOxygen * DailyEvents.OxygenMult + Skills.OxygenBonus, ox = max, t = 0;
+            int cap = GameState.BagCapacity, used = 0;
+            var bag = new Dictionary<string, int>();
+            var q = Story.AllDone || Story.State != 1 ? null : Story.Current;
+            string qk = q == null || q.Key == null ? "" : q.Key; // 聲望任務沒有 Key
+            // 決定今天去多深：任務 → 缺的礦 → 舒服的深度
+            string boss = null; QuestDef site = null; // 第 6 章以後的新潛點
+            // 平常：輪流去撿食材和礦，去得了多深就去多深
+            int comfy = GameState.Lv("tank") == 0 ? 26 : GameState.Lv("suit") == 0 ? 50 : GameState.Lv("suit") == 1 ? 88 : 122;
+            int goal = new[] { comfy, Math.Min(comfy, 48), Math.Min(comfy, 88) }[GameState.Day % 3];
+            string[] order = { "rare", "gold", "titanium", "copper", "iron" };
+            int[] at = { 122, 90, 48, 24, 20 };
+            int cash; var want = Focus(out cash);
+            if (q != null && qk != null && qk.StartsWith("got_") && GameState.IsMineral(qk.Substring(4))) want[qk.Substring(4)] = GameState.Minerals[qk.Substring(4)] + 9;
+            for (int i = 0; i < order.Length; i++) { int n; if (want.TryGetValue(order[i], out n) && n > GameState.Minerals[order[i]] && GameState.DrillTier >= Tier(order[i])) { goal = at[i]; break; } }
+            if (q != null)
+            {
+                bool ready = Gear().Count == 0; // 裝備還沒好就先去撿材料
+                if (qk == "maxdepth" && ready) goal = q.Target + 2;
+                if (qk.StartsWith("depth_") && ready) goal = q.Target + 2;
+                if (q.Chapter >= 6 && qk.StartsWith("got_") && ready) goal = 110;
+                if (qk == "got_microbe" && ready) goal = 85;
+                if (qk == "wells" && Village.Have("microbe") < (3 - Village.FixedCount) * 3) goal = 85;
+                if (qk == "village_visit" && ready) goal = 104;
+                if (qk == "got_q_ancient" && ready) goal = 125;
+                if (qk.StartsWith("boss_") && ready) { boss = qk.Substring(5); goal = q.Chapter >= 6 ? 150 : new Dictionary<string, int> { { "sandworm", 24 }, { "icecrab", 60 }, { "sporequeen", 100 }, { "lavawyrm", 132 } }[boss]; }
+                if (q.Goal == Goal.Have && qk == "pepper") goal = 125; // 熔岩層才有辣椒
+                if (qk == "boss" && ready) { boss = "guardian"; goal = 160; }
+                if (q.Chapter >= 6 && ready && (qk.StartsWith("depth_") || qk.StartsWith("boss_") || qk.StartsWith("got_") || qk == "dish_planetfeast")) site = q;
+            }
+            // 有架中繼信標（每 40 公尺一個）就直接從那裡開始
+            int start = 0;
+            if (GameState.Built.Count >= 6) start = Math.Min(Story.Stat("maxdepth"), goal) / 40 * 40;
+            t += 12; // 換裝、走到坑道口
+            int m = start, best = start;
+            Func<int, float> up = d => Math.Max(0, d - start) / 2f / 4.2f + 6f;                 // 飛回去幾秒
+            Func<int, float> reserve = d => up(d) * (1f + Pacing.JetDrain * 0.8f) + 8f;       // 飛回去要幾秒氧氣
+            Action<float> pass = s => { t += s; ox -= s * (1f + 0.12f * Pacing.JetDrain + Hazard(LayerAt(m)) + Weather.DiveDrain) + s / 60f * (GameState.Day > 3 ? 9f : 4f) * (1f + LayerAt(m) * 0.25f); };
+            Action<string> give = id => { if (used >= cap) return; int n; bag.TryGetValue(id, out n); bag[id] = n + 1; used++; };
+            Func<int, float> grab = L =>
+            {
+                var pool = Loot[L].Select(x => x.Split(':')).Where(x => Tier(x[0]) <= GameState.DrillTier).ToArray();
+                int tot = pool.Sum(x => int.Parse(x[1])), k = rng.Next(tot); string id = pool[0][0];
+                foreach (var x in pool) { k -= int.Parse(x[1]); if (k < 0) { id = x[0]; break; } }
+                float h; float dig = Hard.TryGetValue(id, out h) ? h * LayerHard[L] / power : 1.2f;
+                give(id);
+                return dig + R(2.2f, 5.2f) / Skills.DiveSpeedMult; // 走過去、插火把、看一下
+            };
+            string end = "背包滿";
+            // 往下挖（路上順手撿）
+            while (m < goal)
+            {
+                int L = LayerAt(m);
+                float tile = 0.55f * (0.6f * (1 - m / 180f * 0.75f) + 1.7f * (m / 180f * 0.75f + 0.1f)) * LayerHard[L] / power + 0.45f;
+                pass(tile); m += 2;
+                if (used < cap * 0.7f && rng.NextDouble() < 0.10) pass(grab(L));
+                if (ox < reserve(m)) { end = "氧氣"; break; }
+            }
+            best = Math.Max(best, m);
+            if (boss != null && m >= goal)
+            {
+                var sp = Bestiary.Get(boss);
+                float fight = sp.Hp / (2.2f * power) / 0.45f + 8f, hurt = sp.Damage * (1f - Mathf.Clamp01((GameState.SuitRating - 100) / 300f)) * 3f;
+                if (ox > fight * 1.2f + hurt + reserve(m)) { pass(fight); ox -= hurt; Stat(boss == "guardian" ? "boss" : "boss_" + boss, 1); }
+            }
+            bool village = Village.Seeking && m >= 104;
+            if (q != null && qk == "got_q_ancient" && m >= 110) { int n = 1 + rng.Next(2); pass(n * 14f); Stat("got_q_ancient", n); }
+            if (site != null)
+            {
+                if (site.Key.StartsWith("depth_")) Story.MaxStat(site.Key, m);
+                else if (site.Key.StartsWith("got_")) { int n = site.Target <= 1 ? 1 : 2 + rng.Next(3); pass(n * 12f); Stat(site.Key, n); }
+                else if (site.Key == "dish_planetfeast") { foreach (var id in new[] { "lakeprawn", "crystalherb", "volcsalt", "canyonfig", "corehoney" }) if (GameState.Storage[id] == 0) { GameState.Storage[id] += 1 + rng.Next(3); break; } }
+            }
+            while (used < cap && ox > reserve(m)) { pass(grab(LayerAt(m))); }
+            if (used < cap) end = "氧氣";
+            if (!village) t += up(m);
+            row.Dive += t; row.Depth = best; row.BagUsed = used; row.DiveEnd = end;
+
+            // 結算（跟 GameManager.OnDiveFinished 一樣記帳）
+            foreach (var kv in bag)
+            {
+                if (GameState.IsMineral(kv.Key)) { GameState.Minerals[kv.Key] += kv.Value; Stat("ore", kv.Value); }
+                else GameState.Storage[kv.Key] += kv.Value;
+                Stat("got_" + kv.Key, kv.Value);
+                if (GameState.IsMineral(kv.Key)) Skills.AddXp("explore", kv.Value);
+            }
+            Story.MaxStat("maxdepth", best);
+            GameState.Flags["today_depth"] = Math.Max(GameState.Flag("today_depth"), best);
+            Goals.AddXp(best / 20);
+            Automation.DailyProduce();
+            Story.Tick(); Goals.Check();
+            row.Result += 9f;
+            if (village) VisitVillage();
+        }
+
+        static void VisitVillage()
+        {
+            inVillage = true;
+            GameState.Flags["village_found"] = 1;
+            Story.MaxStat("village_visit", 1); Story.Tick();
+            row.Village += 45f; TalkQuests(); DoVillage();
+            inVillage = false;
+        }
+
+        static void DoVillage()
+        {
+            if (Story.AllDone) return;
+            for (int guard = 0; guard < 3; guard++)
+            {
+                if (Story.Current.Id == "c3_wells" && Story.State == 1)
+                    for (int i = 0; i < 3; i++)
+                        if (!Village.WellFixed(i) && Village.Have("microbe") >= 3) { GameState.Storage["microbe"] -= 3; GameState.Flags["well_" + i] = 1; Story.MaxStat("wells", Village.FixedCount); row.Village += 10f; }
+                if (Story.Current.Id == "c3_runes" && Story.State == 1)
+                    for (int i = 0; i < 3; i++) if (!Village.Rune(i)) { Village.SolveRune(i); row.Village += 45f; }
+                Story.Tick(); TalkQuests();
+            }
+        }
+
+        // ------------------------------------------------------------ 晚上
+        class C { public string Dish; public float Pat, Max, T, Tip; public int State; public bool Asked; }
+        static void Night()
+        {
+            row.Prep += 25f;
+            var q = Story.AllDone || Story.State != 1 ? null : Story.Current;
+            var plan = Kitchen.AutoPlan(q != null && q.Key != null && q.Key.StartsWith("dish_") ? q.Key.Substring(5) : null);
+            var rem = new Dictionary<string, int>(GameState.Storage);
+            foreach (var r in GameState.Recipes) foreach (var kv in r.Needs) rem[kv.Key] -= kv.Value * plan[r.Id];
+            Kitchen.AllocatePrime(plan); GameState.Storage = rem; Kitchen.ClampAll();
+            var stock = new Dictionary<string, int>(plan);
+
+            float nightLen = Pacing.NightLength, left = nightLen, spawnT = 1.2f, cook = 0, dt = 0.1f, clickCd = 0;
+            string cooking = "", counter = ""; int income = 0, served = 0, lost = 0, vip = 0, spawned = 0;
+            var cs = new List<C>(); C target = null;
+            float cookTime = Pacing.CookTime * (GameState.Hired("cook") ? (GameState.Trained("cook") ? 0.5f : 0.65f) : 1f);
+            bool special = Story.NightQuest() != null && Story.NightQuest().Goal == Goal.MaxStat;
+            while (left > 0)
+            {
+                left -= dt; spawnT -= dt; clickCd -= dt;
+                if (cs.All(c => c.State == 3) && !stock.Any(kv => kv.Value > 0)) row.Idle += dt;
+                if (spawnT <= 0)
+                {
+                    spawnT = R(Pacing.SpawnMin, Pacing.SpawnMax) * Pacing.RushMult(1f - left / nightLen) * Pacing.RepSpawn(GameState.Reputation) * GameState.SpawnMult * (special ? 0.8f : 1f);
+                    if (cs.Count(c => c.State < 3) < GameState.Seats)
+                    {
+                        var opt = new List<string>();
+                        foreach (var kv in stock) { int av = kv.Value - cs.Count(c => c.State < 2 && c.Dish == kv.Key && !ReferenceEquals(c, null)); for (int k = 0; k < av * (Kitchen.IsTrend(kv.Key) ? 3 : 1); k++) opt.Add(kv.Key); }
+                        if (opt.Count > 0)
+                        {
+                            spawned++;
+                            float p = new[] { 22f, 16f, 19f, 30f }[rng.Next(4)] * GameState.PatienceMult;
+                            var c = new C { Dish = opt[rng.Next(opt.Count)], Pat = p, Max = p, T = R(2f, 4.2f), Tip = R(0.5f, 1.6f) };
+                            cs.Add(c);
+                        }
+                    }
+                }
+                foreach (var c in cs)
+                {
+                    if (c.State == 0) { c.T -= dt; if (c.T <= 0) { c.State = 1; c.T = R(0.6f, 2.2f); } }          // 走到座位 → 等（玩家看到要一下）
+                    else if (c.State == 1) { c.Pat -= dt; c.T -= dt; if (!c.Asked && c.T <= 0 && clickCd <= 0) { c.Asked = true; clickCd = 0.5f; } if (c.Pat <= 0) { c.State = 3; lost++; } }
+                    else if (c.State == 2) { c.T -= dt; if (c.T <= 0) c.State = 3; }
+                }
+                if (cooking == "") { target = cs.FirstOrDefault(c => c.State == 1 && c.Asked && stock[c.Dish] > 0); if (target != null) { cooking = target.Dish; stock[cooking]--; cook = 0; } }
+                else
+                {
+                    cook += dt;
+                    if (cook >= cookTime)
+                    {
+                        if (target.State == 1)
+                        {
+                            var r = GameState.Recipe(cooking);
+                            bool prime = Kitchen.TakePrime(r.Id), hot = Kitchen.IsTrend(r.Id);
+                            float mult = (hot ? Kitchen.TrendPriceMult : 1f) * (prime ? 1.5f : 1f);
+                            int price = Mathf.RoundToInt(GameState.DishPrice(r) * GameState.PriceMult * mult), tip = Mathf.RoundToInt(GameState.DishPrice(r) * 0.4f * target.Tip * (target.Pat / target.Max) * GameState.TipMult * mult);
+                            income += price + tip; served++; GameState.Money += price + tip;
+                            if (prime) Stat("prime_served", 1);
+                            Stat("served", 1); Stat("dish_" + r.Id, 1); Skills.AddXp("cook", 2);
+                            GameState.Reputation += GameState.RepPerServe + (prime ? 1 : 0);
+                            if (q != null && q.Id == "c4_vip" && vip < 3 && served >= 2 + vip * 4) { vip++; Story.MaxStat("vip", vip); }
+                            target.State = 2; target.T = Pacing.EatTime;
+                        }
+                        cooking = "";
+                    }
+                }
+            }
+            foreach (var kv in stock) if (kv.Key != "mash") foreach (var n in GameState.Recipe(kv.Key).Needs) GameState.Storage[n.Key] += n.Value * kv.Value; // 沒煮完的退回
+            Kitchen.ReturnPrime();
+            row.Night += nightLen; row.Served = served; row.Income = income; row.Lost = lost;
+            Story.MaxStat("best_night", income); Story.RecordNight(income, served); Stat("income", income);
+            Goals.AddXp(served / 3); Skills.AddXp("manage", income / 25);
+            GameState.Money = Math.Max(0, GameState.Money - GameState.Wages);
+            Story.Tick(); Goals.Check(); row.Result += 9f;
+        }
+
+        // ------------------------------------------------------------ 一整天
+        static List<DayRow> Play(int seed, int untilChapter, int maxDays)
+        {
+            rng = new System.Random(seed); UnityEngine.Random.R = new System.Random(seed * 7 + 1);
+            GameState.Reset(); GameState.Slot = seed; GameState.Flags["ending10_shown"] = 1; // 不播結局畫面
+            var log = new List<DayRow>();
+            while (GameState.Day <= maxDays && !Story.AllDone && Story.Current.Chapter <= untilChapter)
+            {
+                row = new DayRow { Day = GameState.Day, Ch = Story.Current.Chapter }; log.Add(row);
+                DialogueBox.ReadSeconds = 0; inVillage = false;
+                Kitchen.EnsureInit(); Story.Migrate(); if (GameState.Flag("trend") == 0) Kitchen.RollTrend();
+                Goals.Morning(); Calendar.Morning(); Skills.Migrate(); var w = Weather.Today;
+                row.World += 14f;
+                int arr = Colony.ProcessArrivals().Count; row.World += arr * 9f;
+                if (DailyEvents.Today != null) DialogueBox.ReadSeconds += 7f;
+                TalkQuests();
+                foreach (var up in new[] { 0 }) { Spend(); TalkQuests(); }
+                if (Village.PassageOpen && !Story.AllDone && (Story.Current.Id == "c3_wells" || Story.Current.Id == "c3_runes") && (Story.Current.Id == "c3_runes" || Village.Have("microbe") >= 3)) { inVillage = true; row.World += 20f; row.Village += 20f; DoVillage(); inVillage = false; }
+                Farm(); Forage();
+                Story.Tick(); TalkQuests(); Spend();
+                foreach (var k in GameState.FoodIds) if (GameState.Storage[k] > 0) { }
+                if (GameState.Day > 6) row.World += 25f; // 聊天、送禮、逛街
+                row.World += 16f; // 走去南門
+                Dive();
+                if (GameState.Has("diner")) Night();
+                row.Money = GameState.Money; row.Rep = GameState.Reputation; row.Talk = DialogueBox.ReadSeconds;
+                Ranch.AdvanceDay(); GameState.Day += 1; GameState.AdvanceFarmDay(); GameState.MorningGather(); Automation.Morning(); DailyEvents.Roll(); Kitchen.AdvanceDay(); Kitchen.RollTrend(); Story.Tick();
+            }
+            return log;
+        }
+
+        public static void Main(string[] a)
+        {
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+            int until = a.Length > 0 ? int.Parse(a[0]) : 4, runs = a.Length > 1 ? int.Parse(a[1]) : 30;
+            verbose = a.Length > 2;
+            var all = new List<List<DayRow>>();
+            for (int s = 1; s <= runs; s++) all.Add(Play(s, until, 200));
+            Func<IEnumerable<float>, float> med = xs => { var l = xs.OrderBy(x => x).ToList(); return l.Count == 0 ? 0 : l[l.Count / 2]; };
+            Console.WriteLine("章 | 天數(中位) 最少~最多 | 小時 | 一天平均分鐘 | 早上 探勘 村子 備菜 晚上 結算 對話 (秒/天) | 章末資金 聲望 | 客人/晚 營收/晚 生氣/晚 賣完空等秒 | 背包先滿%");
+            for (int ch = 1; ch <= until; ch++)
+            {
+                var per = all.Select(l => l.Where(r => r.Ch == ch).ToList()).Where(l => l.Count > 0).ToList();
+                if (per.Count == 0) continue;
+                var rows = per.SelectMany(x => x).ToList(); var nights = rows.Where(r => r.Night > 0).ToList();
+                Console.WriteLine("{0} | {1} ({2}~{3}) | {4:0.0} h | {5:0.0} 分 | {6:0} {7:0} {8:0} {9:0} {10:0} {11:0} {12:0} | ${13:0} ★{14:0} | {15:0.0} ${16:0} {17:0.0} {19:0} | {18:0}%", ch, med(per.Select(l => (float)l.Count)), per.Min(l => l.Count), per.Max(l => l.Count), med(per.Select(l => l.Sum(r => r.Total) / 3600f)), rows.Average(r => r.Total) / 60f,
+                    rows.Average(r => r.World), rows.Average(r => r.Dive), rows.Average(r => r.Village), rows.Average(r => r.Prep), rows.Average(r => r.Night), rows.Average(r => r.Result), rows.Average(r => r.Talk), med(per.Select(l => (float)l.Last().Money)), med(per.Select(l => (float)l.Last().Rep)),
+                    nights.Count == 0 ? 0 : nights.Average(r => r.Served), nights.Count == 0 ? 0 : nights.Average(r => r.Income), nights.Count == 0 ? 0 : nights.Average(r => r.Lost), 100f * rows.Count(r => r.DiveEnd == "背包滿") / rows.Count, nights.Count == 0 ? 0 : nights.Average(r => r.Idle));
+            }
+            Console.WriteLine("合計 {0:0} 天、{1:0.0} 小時；沒打完的場次 {2}/{3}", med(all.Select(l => (float)l.Count)), med(all.Select(l => l.Sum(r => r.Total) / 3600f)), all.Count(l => l.Count >= 200), runs);
+            if (!verbose) return;
+            foreach (var r in all[0]) Console.WriteLine("第{0,3}天 ch{1} {2,4:0.0}分 | 早{3,3:0} 探{4,3:0}({5}m,{6}件,{7}) 晚{8,3:0} 話{9,3:0} | 客{10,2} ${11,4} | 存${12,5} ★{13,3} | {14}", r.Day, r.Ch, r.Total / 60f, r.World, r.Dive, r.Depth, r.BagUsed, r.DiveEnd, r.Night, r.Talk, r.Served, r.Income, r.Money, r.Rep, r.Done);
+        }
+    }
+}

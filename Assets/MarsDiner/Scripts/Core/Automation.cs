@@ -19,6 +19,33 @@ namespace MarsDiner
         /// <summary>今天早上的報告（WorldPhase 顯示一次就清掉，不存檔）。</summary>
         public static string Report = "";
 
+        // v0.68：晚上變長，建築每天產出的食材也變多
+        public const int GreenhouseYield = 5, IceYield = 6, HydroYield = 5;
+
+        /// <summary>殖民地建築的每日產出（探勘回來時結算）。回傳要顯示的文字。</summary>
+        public static List<string> DailyProduce()
+        {
+            var lines = new List<string>();
+            if (GameState.Has("greenhouse"))
+            {
+                GameState.Storage["fungus"] += GreenhouseYield;
+                lines.Add("殖民地溫室今日收成：火星菇 ×" + GreenhouseYield + "（已放進冷藏庫）");
+            }
+            if (GameState.Has("icemaker"))
+            {
+                GameState.Storage["ice"] += IceYield;
+                lines.Add("製冰廠今日產出：冰晶 ×" + IceYield + "（已放進冷藏庫）");
+            }
+            if (GameState.Has("hydro"))
+            {
+                string[] crops = { "potato", "wheat", "tomato", "strawberry" };
+                var c = crops[(GameState.Day * 7 + 3) % crops.Length];
+                GameState.Storage[c] += HydroYield;
+                lines.Add("水耕溫室今日收成：" + GameState.ItemName(c) + " ×" + HydroYield + "（已放進冷藏庫）");
+            }
+            return lines;
+        }
+
         /// <summary>過夜之後（作物已經長完）呼叫。</summary>
         public static void Morning()
         {

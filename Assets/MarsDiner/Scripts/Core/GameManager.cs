@@ -102,7 +102,9 @@ namespace MarsDiner
 
         void Update()
         {
-            if (InGame && !Paused) GameState.PlayTime += Time.unscaledDeltaTime;
+            if (!InGame || Paused) return;
+            GameState.PlayTime += Time.unscaledDeltaTime;
+            if (current != null) PlayLog.Tick(current.name, Time.unscaledDeltaTime); // v0.68 遊玩計時
         }
 
         public void SetBloom(bool on)
@@ -256,23 +258,7 @@ namespace MarsDiner
             }
             lines.Add("帶回礦物：" + GameState.ItemsText(minerals) + "（存進礦物倉庫，可以蓋建築或" + (GameState.Has("supply") || Colony.Legacy ? "到殖民地的補給站出售）" : "在建地選單左邊賣掉）"));
             // 殖民地建築的每日產出
-            if (GameState.Has("greenhouse"))
-            {
-                GameState.Storage["fungus"] += 2;
-                lines.Add(Ui.C("殖民地溫室今日收成：火星菇 ×2（已放進冷藏庫）"));
-            }
-            if (GameState.Has("icemaker"))
-            {
-                GameState.Storage["ice"] += 3;
-                lines.Add(Ui.C("製冰廠今日產出：冰晶 ×3（已放進冷藏庫）"));
-            }
-            if (GameState.Has("hydro"))
-            {
-                string[] crops = { "potato", "wheat", "tomato", "strawberry" };
-                var c = crops[(GameState.Day * 7 + 3) % crops.Length];
-                GameState.Storage[c] += 2;
-                lines.Add(Ui.C("水耕溫室今日收成：" + GameState.ItemName(c) + " ×2（已放進冷藏庫）"));
-            }
+            foreach (var l in Automation.DailyProduce()) lines.Add(Ui.C(l));
             var gmsg = Goals.Check();
             if (gmsg != null) lines.Add(Ui.Y("■ " + gmsg));
             if (Goals.GoalCount > 0) lines.Add(Goals.DailyLines(true) + "　殖民地 " + Ui.Y("Lv." + Goals.Level));
@@ -353,6 +339,7 @@ namespace MarsDiner
 
         void NextDay()
         {
+            PlayLog.EndDay();           // v0.68
             Ranch.AdvanceDay();         // v0.48：牧場產出（要在換日之前，才知道今天有沒有摸摸）
             GameState.Day += 1;
             GameState.AdvanceFarmDay(); // 過夜：有澆水的作物長大

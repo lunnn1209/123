@@ -231,8 +231,8 @@ namespace MarsDiner
                 Unlock = () => Got("corehoney"), Hint = "在地心洞窟撿到地心晶蜜（要五個潛點的特產）" },
         };
 
-        /// <summary>每晚菜單能放幾道（馬鈴薯泥不算）：3，蓋餐館擴建 +1，星際通訊塔 +1。</summary>
-        public static int MenuSlots { get { return 3 + (Has("expand") ? 1 : 0) + (Has("tower") ? 1 : 0) + Flag("menu_bonus") + Skills.MenuBonus; } }
+        /// <summary>每晚菜單能放幾道（馬鈴薯泥不算）：4（v0.68，原本 3），蓋餐館擴建 +1，星際通訊塔 +1。</summary>
+        public static int MenuSlots { get { return 4 + (Has("expand") ? 1 : 0) + (Has("tower") ? 1 : 0) + Flag("menu_bonus") + Skills.MenuBonus; } }
 
         /// <summary>找出剛解鎖、還沒通知過的食譜，並記下已通知。</summary>
         public static List<RecipeDef> NewRecipes()
@@ -247,15 +247,15 @@ namespace MarsDiner
             return list;
         }
 
-        public const int MashMax = 12;
+        public const int MashMax = 20, MashDefault = 10; // v0.68：晚上變長，免費的馬鈴薯泥也多一點
 
         // ------------------------------------------------------------ 農場
         public static readonly CropDef[] Crops =
         {
-            new CropDef { Id = "wheat", Name = "星麥", SeedName = "星麥種子", SeedPrice = 10, Days = 2, Regrow = 0, Yield = 2 },
-            new CropDef { Id = "potato", Name = "火星馬鈴薯", SeedName = "馬鈴薯種子", SeedPrice = 15, Days = 3, Regrow = 0, Yield = 2 },
-            new CropDef { Id = "tomato", Name = "紅土番茄", SeedName = "番茄種子", SeedPrice = 30, Days = 4, Regrow = 2, Yield = 1 },
-            new CropDef { Id = "strawberry", Name = "霜晶草莓", SeedName = "草莓種子", SeedPrice = 60, Days = 6, Regrow = 3, Yield = 2 },
+            new CropDef { Id = "wheat", Name = "星麥", SeedName = "星麥種子", SeedPrice = 10, Days = 2, Regrow = 0, Yield = 3 },
+            new CropDef { Id = "potato", Name = "火星馬鈴薯", SeedName = "馬鈴薯種子", SeedPrice = 15, Days = 3, Regrow = 0, Yield = 3 },
+            new CropDef { Id = "tomato", Name = "紅土番茄", SeedName = "番茄種子", SeedPrice = 30, Days = 4, Regrow = 2, Yield = 2 },
+            new CropDef { Id = "strawberry", Name = "霜晶草莓", SeedName = "草莓種子", SeedPrice = 60, Days = 6, Regrow = 3, Yield = 3 },
         };
         /// <summary>舊版（v0.6 以前）10×6 農場在新世界地圖上的左下角，讀舊存檔時用。</summary>
         public static readonly Vector2Int LegacyFarmOrigin = new Vector2Int(9, 7);
@@ -382,20 +382,20 @@ namespace MarsDiner
         public static readonly UpgradeDef[] Upgrades =
         {
             new UpgradeDef { Id = "tank", Name = "氧氣罐", Desc = "氧氣上限；Lv2 起不怕冰窟層的寒氣",
-                Stat = new[] { "110 秒", "170 秒", "240 秒", "330 秒", "400 秒", "470 秒", "540 秒", "620 秒" },
-                Costs = new[] { 140, 650, 2400, 4000, 6000, 8500, 12000 },
+                Stat = Pacing.Oxygen.Select(x => (int)x + " 秒").ToArray(),
+                Costs = new[] { 200, 2200, 9000, 14000, 20000, 28000, 38000 },
                 Needs = new[] { N("iron", 4), N("copper", 6, "titanium", 3), N("gold", 4, "rare", 2), N("gold", 4, "rare", 2), N("gold", 6, "rare", 3), N("gold", 8, "rare", 4), N("gold", 10, "rare", 6) } },
             new UpgradeDef { Id = "drill", Name = "採礦雷射", Desc = "挖掘與攻擊速度；Lv2 挖得動鈦、Lv3 挖得動金和稀土",
                 Stat = new[] { "1 倍", "1.5 倍", "2 倍", "3 倍", "3.5 倍", "4 倍", "4.5 倍", "5 倍" },
-                Costs = new[] { 180, 750, 2800, 4500, 6500, 9000, 13000 },
+                Costs = new[] { 260, 2600, 10000, 15500, 22000, 30000, 40000 },
                 Needs = new[] { N("iron", 5, "copper", 2), N("copper", 4, "titanium", 4), N("titanium", 4, "gold", 5), N("gold", 4, "rare", 2), N("gold", 6, "rare", 3), N("gold", 8, "rare", 4), N("gold", 10, "rare", 6) } },
             new UpgradeDef { Id = "suit", Name = "太空衣", Desc = "耐熱／耐壓；Lv2 擋孢子、Lv3 熔岩層、Lv4 深淵層，之後減少受到的傷害",
                 Stat = new[] { "0", "30", "60", "100", "130", "160", "200", "250" },
-                Costs = new[] { 160, 850, 3000, 4000, 6000, 8500, 12000 },
+                Costs = new[] { 240, 2800, 11000, 14000, 20000, 28000, 38000 },
                 Needs = new[] { N("iron", 3, "copper", 3), N("titanium", 3, "gold", 1), N("gold", 4, "rare", 2), N("gold", 4, "rare", 2), N("gold", 6, "rare", 3), N("gold", 8, "rare", 4), N("gold", 10, "rare", 6) } },
             new UpgradeDef { Id = "bag", Name = "採集背包", Desc = "背包容量",
-                Stat = new[] { "12 格", "18 格", "26 格", "36 格", "42 格", "48 格", "54 格", "60 格" },
-                Costs = new[] { 100, 420, 1400, 2500, 3500, 5000, 7000 },
+                Stat = Pacing.Bag.Select(x => x + " 格").ToArray(),
+                Costs = new[] { 160, 1500, 6000, 10000, 14000, 19000, 26000 },
                 Needs = new[] { N("iron", 3), N("copper", 5), N("titanium", 4, "gold", 2), N("gold", 3, "rare", 1), N("gold", 4, "rare", 2), N("gold", 6, "rare", 3), N("gold", 8, "rare", 4) } },
         };
         public const int MaxLevel = 7;
@@ -406,48 +406,48 @@ namespace MarsDiner
             // ---- v0.36 開墾：一開始只有著陸艙，下面這些都要自己蓋，蓋好才會出現在地圖上
             new BuildingDef { Id = "diner", Name = "火星餐館", Desc = "晚上開店的地方。蓋好才能營業", Cost = 40, House = "House_diner",
                 Needs = new Dictionary<string, int> { { "iron", 3 } } },
-            new BuildingDef { Id = "farm", Name = "溫室農場", Desc = "東門外的大溫室，整片草地都能種", Cost = 60, House = "House_farm", Requires = "diner",
-                Needs = new Dictionary<string, int> { { "iron", 4 } } },
-            new BuildingDef { Id = "supply", Name = "補給站", Desc = "裝備升級、雇員工、研發料理的地方", Cost = 80, House = "House_supply", Requires = "diner",
-                Needs = new Dictionary<string, int> { { "iron", 5 }, { "copper", 1 } } },
-            new BuildingDef { Id = "dorm1", Name = "宿舍 A", Desc = "給移民住的宿舍艙", Cost = 100, House = "Dorm_1", Requires = "supply",
-                Needs = new Dictionary<string, int> { { "iron", 5 }, { "copper", 2 } } },
-            new BuildingDef { Id = "dorm2", Name = "宿舍 B", Desc = "兩間宿舍蓋好，移民船就能降落", Cost = 120, House = "Dorm_2", Requires = "dorm1",
-                Needs = new Dictionary<string, int> { { "iron", 6 }, { "copper", 3 } } },
-            new BuildingDef { Id = "command", Name = "指揮中心", Desc = "莉亞指揮官的辦公室", Cost = 160, House = "House_command", Chapter = 2,
-                Needs = new Dictionary<string, int> { { "iron", 6 }, { "copper", 4 } } },
-            new BuildingDef { Id = "dorm3", Name = "宿舍 C", Desc = "讓礦工和送餐機器人搬進來", Cost = 180, House = "Dorm_3", Chapter = 2, Requires = "dorm2",
-                Needs = new Dictionary<string, int> { { "iron", 6 }, { "copper", 4 }, { "titanium", 1 } } },
-            new BuildingDef { Id = "workshop", Name = "工作坊", Desc = "工程師的工作室", Cost = 220, House = "House_workshop", Chapter = 3,
-                Needs = new Dictionary<string, int> { { "iron", 6 }, { "copper", 4 }, { "titanium", 2 } } },
-            new BuildingDef { Id = "lab", Name = "生物實驗室", Desc = "科學家的研究室", Cost = 240, House = "House_lab", Chapter = 3,
-                Needs = new Dictionary<string, int> { { "copper", 4 }, { "titanium", 3 } } },
-            new BuildingDef { Id = "hydro", Name = "水耕溫室", Desc = "每天早上產出隨機作物 ×2", Cost = 260, House = "House_greenhouse_a", Chapter = 3,
-                Needs = new Dictionary<string, int> { { "iron", 5 }, { "copper", 4 }, { "titanium", 2 } } },
-            new BuildingDef { Id = "ranch", Name = "地底生態艙", Desc = "養地底活捉的生物，用餐館的廚餘餵牠們，每天產出蛋、奶、絲", Cost = 280, Chapter = 3,
-                Needs = new Dictionary<string, int> { { "iron", 6 }, { "copper", 4 }, { "titanium", 2 } } },
-            new BuildingDef { Id = "school", Name = "生態學校", Desc = "給殖民地孩子上課的圓頂", Cost = 420, House = "House_greenhouse_b", Chapter = 5,
-                Needs = new Dictionary<string, int> { { "titanium", 4 }, { "gold", 3 } } },
+            new BuildingDef { Id = "farm", Name = "溫室農場", Desc = "東門外的大溫室，整片草地都能種", Cost = 80, House = "House_farm", Requires = "diner",
+                Needs = new Dictionary<string, int> { { "iron", 5 } } },
+            new BuildingDef { Id = "supply", Name = "補給站", Desc = "裝備升級、雇員工、研發料理的地方", Cost = 150, House = "House_supply", Requires = "diner",
+                Needs = new Dictionary<string, int> { { "iron", 7 }, { "copper", 2 } } },
+            new BuildingDef { Id = "dorm1", Name = "宿舍 A", Desc = "給移民住的宿舍艙", Cost = 300, House = "Dorm_1", Requires = "supply",
+                Needs = new Dictionary<string, int> { { "iron", 9 }, { "copper", 4 } } },
+            new BuildingDef { Id = "dorm2", Name = "宿舍 B", Desc = "兩間宿舍蓋好，移民船就能降落", Cost = 450, House = "Dorm_2", Requires = "dorm1",
+                Needs = new Dictionary<string, int> { { "iron", 12 }, { "copper", 6 } } },
+            new BuildingDef { Id = "command", Name = "指揮中心", Desc = "莉亞指揮官的辦公室", Cost = 900, House = "House_command", Chapter = 2,
+                Needs = new Dictionary<string, int> { { "iron", 14 }, { "copper", 8 } } },
+            new BuildingDef { Id = "dorm3", Name = "宿舍 C", Desc = "讓礦工和送餐機器人搬進來", Cost = 1700, House = "Dorm_3", Chapter = 2, Requires = "dorm2",
+                Needs = new Dictionary<string, int> { { "iron", 14 }, { "copper", 10 }, { "titanium", 5 } } },
+            new BuildingDef { Id = "workshop", Name = "工作坊", Desc = "工程師的工作室", Cost = 2200, House = "House_workshop", Chapter = 3,
+                Needs = new Dictionary<string, int> { { "iron", 14 }, { "copper", 12 }, { "titanium", 8 } } },
+            new BuildingDef { Id = "lab", Name = "生物實驗室", Desc = "科學家的研究室", Cost = 2800, House = "House_lab", Chapter = 3,
+                Needs = new Dictionary<string, int> { { "copper", 14 }, { "titanium", 12 } } },
+            new BuildingDef { Id = "hydro", Name = "水耕溫室", Desc = "每天產出隨機作物 ×" + Automation.HydroYield, Cost = 2400, House = "House_greenhouse_a", Chapter = 3,
+                Needs = new Dictionary<string, int> { { "iron", 12 }, { "copper", 10 }, { "titanium", 6 } } },
+            new BuildingDef { Id = "ranch", Name = "地底生態艙", Desc = "養地底活捉的生物，用餐館的廚餘餵牠們，每天產出蛋、奶、絲", Cost = 2400, Chapter = 3,
+                Needs = new Dictionary<string, int> { { "iron", 12 }, { "copper", 10 }, { "titanium", 6 } } },
+            new BuildingDef { Id = "school", Name = "生態學校", Desc = "給殖民地孩子上課的圓頂", Cost = 13000, House = "House_greenhouse_b", Chapter = 5,
+                Needs = new Dictionary<string, int> { { "titanium", 14 }, { "gold", 14 }, { "rare", 4 } } },
             // ---- 建地格子上的小建築（原本就有）
-            new BuildingDef { Id = "greenhouse", Name = "菇菇溫室", Desc = "每天早上收成火星菇 ×2", Cost = 120, Chapter = 2,
-                Needs = new Dictionary<string, int> { { "iron", 4 }, { "copper", 2 } } },
-            new BuildingDef { Id = "icemaker", Name = "製冰廠", Desc = "每天早上產出冰晶 ×3", Cost = 150, Chapter = 2,
-                Needs = new Dictionary<string, int> { { "iron", 3 }, { "copper", 4 } } },
-            new BuildingDef { Id = "o2plant", Name = "氧氣工廠", Desc = "出艙氧氣上限 +20 秒", Cost = 200, Chapter = 2,
-                Needs = new Dictionary<string, int> { { "iron", 5 }, { "titanium", 2 } } },
-            new BuildingDef { Id = "refinery", Name = "礦石精煉廠", Desc = "礦物售價 ×1.5", Cost = 250, Chapter = 3,
-                Needs = new Dictionary<string, int> { { "copper", 4 }, { "titanium", 3 } } },
-            new BuildingDef { Id = "expand", Name = "餐館擴建", Desc = "多一張桌子（座位 6→8），小費 ×1.25", Cost = 320, Chapter = 4,
-                Needs = new Dictionary<string, int> { { "iron", 6 }, { "titanium", 2 }, { "gold", 2 } } },
-            new BuildingDef { Id = "tower", Name = "星際通訊塔", Desc = "客人來得更快，出餐聲望 +2", Cost = 400, Chapter = 4,
-                Needs = new Dictionary<string, int> { { "titanium", 3 }, { "gold", 2 }, { "rare", 2 } } },
+            new BuildingDef { Id = "greenhouse", Name = "菇菇溫室", Desc = "每天收成火星菇 ×" + Automation.GreenhouseYield, Cost = 600, Chapter = 2,
+                Needs = new Dictionary<string, int> { { "iron", 8 }, { "copper", 6 } } },
+            new BuildingDef { Id = "icemaker", Name = "製冰廠", Desc = "每天產出冰晶 ×" + Automation.IceYield, Cost = 1200, Chapter = 2,
+                Needs = new Dictionary<string, int> { { "iron", 10 }, { "copper", 12 } } },
+            new BuildingDef { Id = "o2plant", Name = "氧氣工廠", Desc = "出艙氧氣上限 +20 秒", Cost = 2300, Chapter = 2,
+                Needs = new Dictionary<string, int> { { "iron", 12 }, { "copper", 8 }, { "titanium", 8 } } },
+            new BuildingDef { Id = "refinery", Name = "礦石精煉廠", Desc = "礦物售價 ×1.5", Cost = 3500, Chapter = 3,
+                Needs = new Dictionary<string, int> { { "copper", 14 }, { "titanium", 12 }, { "gold", 2 } } },
+            new BuildingDef { Id = "expand", Name = "餐館擴建", Desc = "多一張桌子（座位 6→8），小費 ×1.25", Cost = 6500, Chapter = 4,
+                Needs = new Dictionary<string, int> { { "iron", 16 }, { "titanium", 12 }, { "gold", 8 } } },
+            new BuildingDef { Id = "tower", Name = "星際通訊塔", Desc = "客人來得更快，出餐聲望 +2", Cost = 10000, Chapter = 4,
+                Needs = new Dictionary<string, int> { { "titanium", 14 }, { "gold", 12 }, { "rare", 6 } } },
             // ---- v0.50 自動化後期設備
-            new BuildingDef { Id = "harvestbot", Name = "自動收成機器人", Desc = "每天早上收成熟的作物，並幫有種東西的田澆水", Cost = 700, Chapter = 3,
-                Needs = new Dictionary<string, int> { { "iron", 6 }, { "copper", 4 }, { "titanium", 3 } } },
-            new BuildingDef { Id = "drone", Name = "採礦無人機", Desc = "每天早上帶回礦物；架得越深的中繼信標，帶回的礦越好", Cost = 900, Chapter = 4,
-                Needs = new Dictionary<string, int> { { "copper", 4 }, { "titanium", 4 }, { "gold", 2 } } },
-            new BuildingDef { Id = "servebot", Name = "自動送餐車", Desc = "軌道小車：晚上出餐台有菜就自動送給客人（可以跟服務生一起用）", Cost = 800, Chapter = 4,
-                Needs = new Dictionary<string, int> { { "copper", 6 }, { "titanium", 3 }, { "gold", 1 } } },
+            new BuildingDef { Id = "harvestbot", Name = "自動收成機器人", Desc = "每天早上收成熟的作物，並幫有種東西的田澆水", Cost = 5000, Chapter = 3,
+                Needs = new Dictionary<string, int> { { "iron", 14 }, { "copper", 12 }, { "titanium", 10 } } },
+            new BuildingDef { Id = "drone", Name = "採礦無人機", Desc = "每天早上帶回礦物；架得越深的中繼信標，帶回的礦越好", Cost = 7500, Chapter = 4,
+                Needs = new Dictionary<string, int> { { "copper", 14 }, { "titanium", 12 }, { "gold", 6 } } },
+            new BuildingDef { Id = "servebot", Name = "自動送餐車", Desc = "軌道小車：晚上出餐台有菜就自動送給客人（可以跟服務生一起用）", Cost = 6500, Chapter = 4,
+                Needs = new Dictionary<string, int> { { "copper", 14 }, { "titanium", 10 }, { "gold", 5 } } },
         };
 
         public static int Day = 1;
@@ -497,17 +497,15 @@ namespace MarsDiner
         public static bool IsMineral(string id) { return MineralIds.Contains(id); }
 
         public static int Lv(string id) { int v; Levels.TryGetValue(id, out v); return Mathf.Clamp(v, 0, MaxLevel); }
-        static readonly float[] OXY = { 110f, 170f, 240f, 330f, 400f, 470f, 540f, 620f };
         static readonly float[] DRILL = { 1f, 1.5f, 2f, 3f, 3.5f, 4f, 4.5f, 5f };
         static readonly int[] SUIT = { 0, 30, 60, 100, 130, 160, 200, 250 };
-        static readonly int[] BAG = { 12, 18, 26, 36, 42, 48, 54, 60 };
-        public static float MaxOxygen { get { return OXY[Lv("tank")] + (Has("o2plant") ? 20f : 0f) + Village.OxygenBonus; } }
+        public static float MaxOxygen { get { return Pacing.Oxygen[Lv("tank")] + (Has("o2plant") ? 20f : 0f) + Village.OxygenBonus; } }
         public static float DrillPower { get { return DRILL[Lv("drill")]; } }
         /// <summary>雷射等級 0~3：決定挖得動哪些礦（鈦 1、金與稀土 2）。</summary>
         public static int DrillTier { get { return Lv("drill"); } }
         /// <summary>太空衣耐熱／耐壓值 0 / 30 / 60 / 100。</summary>
         public static int SuitRating { get { return SUIT[Lv("suit")]; } }
-        public static int BagCapacity { get { return BAG[Lv("bag")]; } }
+        public static int BagCapacity { get { return Pacing.Bag[Lv("bag")]; } }
         // ------------------------------------------------------------ 餐館經營（v0.15）
         public static readonly StaffDef[] Staff =
         {
@@ -518,16 +516,16 @@ namespace MarsDiner
 
         public static readonly DecorDef[] Decor =
         {
-            new DecorDef { Id = "plant", Name = "火星植栽", Desc = "小費 +6%、客人耐心 +8%", Cost = 250, Needs = N("iron", 2) },
-            new DecorDef { Id = "lamp", Name = "霓虹燈飾", Desc = "小費 +6%、客人耐心 +8%", Cost = 300, Needs = N("iron", 3, "copper", 2) },
-            new DecorDef { Id = "mural", Name = "星空壁畫", Desc = "小費 +6%、客人耐心 +8%", Cost = 600, Needs = N("copper", 4, "titanium", 1) },
-            new DecorDef { Id = "jukebox", Name = "太空點唱機", Desc = "小費 +6%、客人耐心 +8%", Cost = 900, Needs = N("titanium", 2, "gold", 1) },
-            new DecorDef { Id = "tables", Name = "加開一桌", Desc = "座位 +2", Cost = 1200, Needs = N("iron", 8, "titanium", 3) },
+            new DecorDef { Id = "plant", Name = "火星植栽", Desc = "小費 +6%、客人耐心 +8%", Cost = 500, Needs = N("iron", 2) },
+            new DecorDef { Id = "lamp", Name = "霓虹燈飾", Desc = "小費 +6%、客人耐心 +8%", Cost = 700, Needs = N("iron", 3, "copper", 2) },
+            new DecorDef { Id = "mural", Name = "星空壁畫", Desc = "小費 +6%、客人耐心 +8%", Cost = 1500, Needs = N("copper", 4, "titanium", 1) },
+            new DecorDef { Id = "jukebox", Name = "太空點唱機", Desc = "小費 +6%、客人耐心 +8%", Cost = 2500, Needs = N("titanium", 2, "gold", 1) },
+            new DecorDef { Id = "tables", Name = "加開一桌", Desc = "座位 +2", Cost = 4000, Needs = N("iron", 8, "titanium", 3) },
             // 豪華裝潢（後期花錢出口，v0.18）
-            new DecorDef { Id = "chandelier", Name = "水晶吊燈", Desc = "豪華裝潢：小費 +6%、客人耐心 +8%", Cost = 2000, Needs = N("gold", 3, "rare", 1) },
-            new DecorDef { Id = "aquarium", Name = "全息水族箱", Desc = "豪華裝潢：小費 +6%、客人耐心 +8%", Cost = 2500, Needs = N("titanium", 4, "gold", 2) },
-            new DecorDef { Id = "pearlbar", Name = "深淵珍珠吧台", Desc = "豪華裝潢：小費 +6%、客人耐心 +8%", Cost = 3500, Needs = N("gold", 4, "rare", 2) },
-            new DecorDef { Id = "stage", Name = "星際樂團舞台", Desc = "豪華裝潢：小費 +6%、客人耐心 +8%", Cost = 5000, Needs = N("gold", 5, "rare", 3) },
+            new DecorDef { Id = "chandelier", Name = "水晶吊燈", Desc = "豪華裝潢：小費 +6%、客人耐心 +8%", Cost = 6000, Needs = N("gold", 3, "rare", 1) },
+            new DecorDef { Id = "aquarium", Name = "全息水族箱", Desc = "豪華裝潢：小費 +6%、客人耐心 +8%", Cost = 8000, Needs = N("titanium", 4, "gold", 2) },
+            new DecorDef { Id = "pearlbar", Name = "深淵珍珠吧台", Desc = "豪華裝潢：小費 +6%、客人耐心 +8%", Cost = 12000, Needs = N("gold", 4, "rare", 2) },
+            new DecorDef { Id = "stage", Name = "星際樂團舞台", Desc = "豪華裝潢：小費 +6%、客人耐心 +8%", Cost = 18000, Needs = N("gold", 5, "rare", 3) },
         };
 
         // ------------------------------------------------------------ 料理研發與員工進修（v0.18）
@@ -569,8 +567,8 @@ namespace MarsDiner
         {
             get
             {
-                float interval = 4.25f * Mathf.Max(0.55f, 1f - Reputation * 0.02f) * SpawnMult;
-                float n = Mathf.Min(80f / interval, Seats * 80f / 12f);
+                float interval = Pacing.SpawnAvg * Pacing.RushAverage * Pacing.RepSpawn(Reputation) * SpawnMult;
+                float n = Mathf.Min(Pacing.NightLength / interval, Seats * Pacing.NightLength / 16f);
                 return Mathf.Max(4, Mathf.RoundToInt(n));
             }
         }
@@ -636,7 +634,7 @@ namespace MarsDiner
         }
 
         /// <summary>餐館星等 1~5：用聲望換算（門檻偏輕鬆）。</summary>
-        public static readonly int[] StarAt = { 0, 60, 200, 450, 900 };
+        public static readonly int[] StarAt = { 0, 100, 350, 900, 1800 };
         public static int Stars { get { int n = 0; foreach (var t in StarAt) if (Reputation >= t) n++; return Mathf.Max(1, n); } }
         public static string StarText { get { return new string('★', Stars) + new string('☆', 5 - Stars); } }
         public static int NextStarAt { get { return Stars >= 5 ? -1 : StarAt[Stars]; } }
@@ -646,7 +644,7 @@ namespace MarsDiner
         public static float TipMult { get { return (Has("expand") ? 1.25f : 1f) * (1f + 0.1f * (Stars - 1)) * (1f + 0.06f * DecorCount) * DailyEvents.TipMult * Skills.TipMult; } }
         public static float PriceMult { get { return (1f + 0.05f * (Stars - 1)) * DailyEvents.NightPriceMult; } }
         public static float PatienceMult { get { return 1f + 0.08f * DecorCount; } }
-        public static float SpawnMult { get { return (Has("tower") ? 0.75f : 1f) * (1f - 0.07f * (Stars - 1)) * (1f - 0.08f * Flag("guest_bonus")) * DailyEvents.SpawnMult * Skills.SpawnMult; } }
+        public static float SpawnMult { get { return (Has("tower") ? 0.85f : 1f) * (1f - 0.04f * (Stars - 1)) * (1f - 0.08f * Flag("guest_bonus")) * DailyEvents.SpawnMult * Skills.SpawnMult; } }
 
         /// <summary>採集員：早上帶回的食材（顯示一次就清掉，不存檔）。</summary>
         public static string LastGather = "";

@@ -120,16 +120,16 @@ namespace MarsDiner
 
         static readonly Daily[] Dailies =
         {
-            new Daily { Stat = "served", Text = "出餐 {0} 份", Min = 6, Max = 14, Ok = () => Diner },
-            new Daily { Stat = "trend", Text = "賣出 {0} 份今晚熱門菜", Min = 3, Max = 6, Ok = () => Diner && Kitchen.Trend != null },
+            new Daily { Stat = "served", Text = "出餐 {0} 份", Min = 10, Max = 34, Ok = () => Diner },
+            new Daily { Stat = "trend", Text = "賣出 {0} 份今晚熱門菜", Min = 3, Max = 10, Ok = () => Diner && Kitchen.Trend != null },
             new Daily { Stat = "prime_served", Text = "端出 {0} 份極品★料理", Min = 2, Max = 4, Ok = () => Diner },
             new Daily { Stat = "netted", Text = "用電擊網活捉 {0} 隻甲殼蟲", Min = 1, Max = 3, Ok = () => Kitchen.Nets > 0 },
-            new Daily { Stat = "harvested", Text = "收成 {0} 個作物", Min = 4, Max = 10, Ok = () => Farm },
-            new Daily { Stat = "ore", Text = "帶回 {0} 個礦物", Min = 6, Max = 16, Ok = () => true },
+            new Daily { Stat = "harvested", Text = "收成 {0} 個作物", Min = 6, Max = 24, Ok = () => Farm },
+            new Daily { Stat = "ore", Text = "帶回 {0} 個礦物", Min = 8, Max = 26, Ok = () => true },
             new Daily { Stat = "got_ice", Text = "帶回 {0} 個冰晶", Min = 3, Max = 6, Ok = () => true },
             new Daily { Stat = "got_fungus", Text = "帶回 {0} 個火星菇", Min = 3, Max = 6, Ok = () => true },
             new Daily { Stat = "depth", Text = "下潛到地下 {0} 公尺", Min = 30, Max = 90, Ok = () => true },
-            new Daily { Stat = "income", Text = "今晚營收 ${0}", Min = 200, Max = 900, Ok = () => Diner },
+            new Daily { Stat = "income", Text = "今晚營收 ${0}", Min = 300, Max = 5000, Ok = () => Diner },
         };
 
         /// <summary>某個統計值現在的數字（"trend" 是今晚熱門菜賣出數、"depth" 是今天最深）。</summary>
@@ -179,7 +179,7 @@ namespace MarsDiner
 
         static bool DoneGoal(int g) { return F("dg_t" + g) > 0 && Progress(g) >= F("dg_n" + g); }
 
-        public static int DailyReward { get { return Mathf.Min(60 + GameState.Day * 6, 400); } }
+        public static int DailyReward { get { return Mathf.Min(60 + GameState.Day * 25, 2000); } }
 
         public static string DailyLines(bool compact)
         {
@@ -210,8 +210,8 @@ namespace MarsDiner
         public static int DaysLeft { get { return 7 - (GameState.Day - 1) % 7; } }        // 這週還剩幾天（含今天）
 
         public static int WeekXpTarget { get { return 60 + 25 * Mathf.Min(Week, 12); } }
-        public static int WeekIncomeTarget { get { return F("wk_diner") > 0 ? 400 + 450 * Mathf.Min(Week, 12) : 0; } }
-        public static int WeekGrant { get { return Mathf.RoundToInt((300 + 250 * Mathf.Min(Week, 12)) * Skills.GrantMult); } }
+        public static int WeekIncomeTarget { get { return F("wk_diner") > 0 ? 1200 + 3000 * Mathf.Min(Week, 10) : 0; } }
+        public static int WeekGrant { get { return Mathf.RoundToInt((300 + 700 * Mathf.Min(Week, 10)) * Skills.GrantMult); } }
 
         static int WeekXp { get { return Xp - F("wk_bxp"); } }
         static int WeekIncome { get { return Story.Stat("income") - F("wk_binc"); } }
@@ -256,7 +256,7 @@ namespace MarsDiner
                 bool xpOk = WeekXp >= PrevXpTarget();
                 int incTarget = PrevIncomeTarget();
                 bool incOk = incTarget == 0 || WeekIncome >= incTarget;
-                int grant = Mathf.RoundToInt((300 + 250 * Mathf.Min(F("wk_idx") - 1, 12)) * Skills.GrantMult);
+                int grant = Mathf.RoundToInt((300 + 700 * Mathf.Min(F("wk_idx") - 1, 10)) * Skills.GrantMult);
                 var sb = new System.Text.StringBuilder();
                 sb.Append("【地球總部週報・第 " + F("wk_idx") + " 週】\n");
                 sb.Append((xpOk ? "■" : "□") + " 殖民地經驗 " + WeekXp + "/" + PrevXpTarget());
@@ -276,7 +276,7 @@ namespace MarsDiner
         }
 
         static int PrevXpTarget() { return 60 + 25 * Mathf.Min(F("wk_idx") - 1, 12); }
-        static int PrevIncomeTarget() { return F("wk_diner") > 0 ? 400 + 450 * Mathf.Min(F("wk_idx") - 1, 12) : 0; }
+        static int PrevIncomeTarget() { return F("wk_diner") > 0 ? 1200 + 3000 * Mathf.Min(F("wk_idx") - 1, 10) : 0; }
 
         // ================================================================ 隨時檢查
 

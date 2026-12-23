@@ -312,6 +312,16 @@ namespace MarsDiner.EditorTools
             UnityEngine.Debug.Log("Next talker: " + MarsDiner.Story.NextTalker());
         }
 
+        /// <summary>v0.68：聲望任務進行中的狀態（右上角任務框以前會出錯的地方）。第 2 章和第 4 章的輪流。</summary>
+        [MenuItem("Mars Diner/Debug/Start Reputation Quest", false, 130)]
+        static void DebugRepQuest()
+        {
+            var q = MarsDiner.Story.Current;
+            string id = q != null && q.Id == "c2_rep" ? "c4_rep" : "c2_rep";
+            MarsDiner.Story.DebugStartQuest(id);
+            UnityEngine.Debug.Log("Reputation quest: " + id + "  next step: " + MarsDiner.QuestGuide.NextStep());
+        }
+
         static int siteCycle;
         [MenuItem("Mars Diner/Debug/Start Dive At Next Site", false, 123)]
         static void DebugSiteDive()
@@ -323,6 +333,7 @@ namespace MarsDiner.EditorTools
             MarsDiner.GameManager.I.DebugStartDive();
         }
 
+        [MenuItem("Mars Diner/Debug/Start Reputation Quest", true)]
         [MenuItem("Mars Diner/Debug/Start Dive Now", true)]
         [MenuItem("Mars Diner/Debug/Warp to Guardian Boss", true)]
         [MenuItem("Mars Diner/Debug/Spawn Crawler Nearby", true)]

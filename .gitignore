@@ -26,3 +26,6 @@ crashlytics-build.properties
 *.userprefs
 .DS_Store
 Tools/__pycache__/
+
+# 遊玩計時紀錄（v0.68）
+/PlayLogs/

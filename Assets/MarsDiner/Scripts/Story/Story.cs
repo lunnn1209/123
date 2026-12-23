@@ -162,6 +162,7 @@ namespace MarsDiner
                     else GameState.Storage[kv.Key] += kv.Value;
                 }
             JustCompleted = q.Title;
+            PlayLog.Event("done " + q.Id); // v0.68
             Sfx.Play("quest");
             Goals.AddXp(15); // v0.38
         }

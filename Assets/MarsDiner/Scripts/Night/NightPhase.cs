@@ -17,7 +17,6 @@ namespace MarsDiner
 #endif
     public class NightPhase : MonoBehaviour
     {
-        const float NIGHT_LENGTH = 80f, COOK_TIME = 1.6f;
         const int COUNTER_MAX = 3;
         float[] TABLE_X; // 擴建後 4 張桌子
         const float TABLE_Z = 2.6f, WALK_Z = 0.6f, DOOR_X = 10.4f, SEAT_Y = 0.42f;
@@ -101,8 +100,10 @@ namespace MarsDiner
         readonly List<string> counter = new List<string>();
         readonly List<GameObject> counterPlates = new List<GameObject>();
         string cooking = "";
-        float cookingT, timeLeft = NIGHT_LENGTH, spawnT = 1.2f, tAnim, waiterT = 1.5f;
-        float CookTime { get { return COOK_TIME * (GameState.Hired("cook") ? (GameState.Trained("cook") ? 0.5f : 0.65f) : 1f); } }
+        float nightLength = 150f; // v0.68：每章不同，Setup 時決定
+        bool rushSaid;
+        float cookingT, timeLeft = 150f, spawnT = 1.2f, tAnim, waiterT = 1.5f;
+        float CookTime { get { return Pacing.CookTime * (GameState.Hired("cook") ? (GameState.Trained("cook") ? 0.5f : 0.65f) : 1f); } }
         int income, tips, served, lost;
         bool ended;
         readonly List<Customer> customers = new List<Customer>();
@@ -128,6 +129,7 @@ namespace MarsDiner
         {
             stock = new Dictionary<string, int>(plan);
             finished = onFinished;
+            nightLength = timeLeft = Pacing.NightLength;
         }
 
         // ================================================================ 建立
@@ -349,6 +351,13 @@ namespace MarsDiner
             tAnim += dt;
             timeLeft -= dt;
             if (timeLeft <= 0) { End(); return; }
+            if (!rushSaid && Pacing.IsRush(1f - timeLeft / nightLength))
+            {
+                rushSaid = true; // v0.68 尖峰時段：中段客人變多
+                Sfx.Play("goal", 0.8f);
+                Float(new Vector3(DOOR_X - 3f, 2.6f, WALK_Z), "尖峰時段！客人一口氣湧進來了", Ui.Yellow);
+                spawnT = Mathf.Min(spawnT, 0.3f);
+            }
 
             if (cooking != "")
             {
@@ -377,7 +386,7 @@ namespace MarsDiner
             if (spawnT <= 0)
             {
                 TrySpawn();
-                spawnT = UnityEngine.Random.Range(3f, 5.5f) * Mathf.Max(0.55f, 1f - GameState.Reputation * 0.02f) * GameState.SpawnMult * (Story.NightQuest() != null && Story.NightQuest().Goal == Goal.MaxStat ? 0.8f : 1f);
+                spawnT = UnityEngine.Random.Range(Pacing.SpawnMin, Pacing.SpawnMax) * Pacing.RushMult(1f - timeLeft / nightLength) * Pacing.RepSpawn(GameState.Reputation) * GameState.SpawnMult * (Story.NightQuest() != null && Story.NightQuest().Goal == Goal.MaxStat ? 0.8f : 1f);
             }
 
             UpdateCustomers(dt);
@@ -699,7 +708,7 @@ namespace MarsDiner
             }
             if (GameState.Stars > starsBefore) Float(new Vector3(0, 4.5f, 3f), "餐館升到 " + GameState.StarText + "！", Ui.Yellow);
             c.State = State.Eating;
-            c.T = 3f;
+            c.T = Pacing.EatTime;
             var plate = Art.SpriteQuad(r.Icon, world, false);
             float side = Mathf.Sign(TABLE_X[c.Seat / 2] - seatX[c.Seat]);
             plate.transform.localPosition = new Vector3(seatX[c.Seat] + side * 0.95f, 1.0f, TABLE_Z - 0.2f);
@@ -722,7 +731,7 @@ namespace MarsDiner
 
         void RefreshUi()
         {
-            info.text = "營業中｜剩 " + Ui.Y(Mathf.CeilToInt(timeLeft) + "秒") + "　　今晚營收 " + Ui.Y("$" + income) +
+            info.text = (Pacing.IsRush(1f - timeLeft / nightLength) ? "<color=#ff8a5a>尖峰時段！</color>｜剩 " : "營業中｜剩 ") + Ui.Y(Mathf.CeilToInt(timeLeft) + "秒") + "　　今晚營收 " + Ui.Y("$" + income) +
                         "｜" + Ui.Y(GameState.StarText) + " 聲望 " + GameState.Reputation + "｜資金 " + Ui.Y("$" + GameState.Money);
             foreach (var r in GameState.Recipes)
             {

@@ -20,7 +20,7 @@ namespace MarsDiner
         void Start()
         {
             foreach (var r in GameState.Recipes) plan[r.Id] = 0;
-            plan["mash"] = 6;
+            plan["mash"] = GameState.MashDefault;
 
             var fresh = GameState.NewRecipes();
 
@@ -79,7 +79,7 @@ namespace MarsDiner
 
             limitLabel = Ui.Label(v.transform, "", 18, Ui.Cyan);
             var btns = Ui.Row(v.transform, 12, true);
-            Ui.Button(btns.transform, "自動配菜（熱門菜優先）", AutoFill);
+            Ui.Button(btns.transform, "自動配菜（今晚賣最多錢）", AutoFill);
             Ui.Button(btns.transform, "開店！", Confirm);
             Refresh();
         }
@@ -118,24 +118,8 @@ namespace MarsDiner
 
         void AutoFill()
         {
-            foreach (var r in GameState.Recipes) if (r.Id != "mash") plan[r.Id] = 0;
-            // 照預估客人數配（多 2 份備用）：挑貴的前幾道（菜單上限），輪流各加一份，
-            // 讓菜單有變化（客人點的菜不會全部一樣，「出餐某道菜」的任務也做得到）
-            int budget = GameState.ExpectedGuests + 2;
-            var picks = GameState.Recipes.Where(x => x.Unlocked && x.Id != "mash" && CanAdd(x.Id))
-                                         .OrderByDescending(x => Kitchen.IsTrend(x.Id) ? 1 : 0).ThenByDescending(x => GameState.DishPrice(x))
-                                         .Take(GameState.MenuSlots).ToList(); // 熱門菜一定排第一（做得出來的話），其餘先排貴的
-            bool added = true;
-            while (budget > 0 && added)
-            {
-                added = false;
-                foreach (var r in picks)
-                {
-                    if (budget <= 0) break;
-                    if (!CanAdd(r.Id)) continue;
-                    plan[r.Id]++; budget--; added = true;
-                }
-            }
+            var auto = Kitchen.AutoPlan();
+            foreach (var r in GameState.Recipes) plan[r.Id] = auto[r.Id];
             Refresh();
         }
 
