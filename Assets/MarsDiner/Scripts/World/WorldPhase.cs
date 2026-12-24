@@ -852,7 +852,7 @@ namespace MarsDiner
             if (GameState.IsMature(t))
             {
                 var c = GameState.Crop(t.Crop);
-                int yield = c.Yield + (UnityEngine.Random.value < Skills.ExtraHarvestChance ? 1 : 0); // v0.45 農耕：收成多 1 個
+                int yield = Story.StormYield(c.Yield) + (UnityEngine.Random.value < Skills.ExtraHarvestChance ? 1 : 0); // v0.45 農耕：收成多 1 個
                 GameState.Storage[c.Id] += yield;
                 Story.AddStat("harvested", yield);
                 Skills.AddXp("farm", 2 * yield);
@@ -1150,8 +1150,15 @@ namespace MarsDiner
                 eventTint.raycastTarget = false;
                 eventTint.transform.SetSiblingIndex(0);
             }
+            else if (Story.Storm) // v0.72 大沙暴：整個畫面都是沙的顏色
+            {
+                eventTint = Ui.Image(canvas.transform, "ui_white", new Color(0.72f, 0.36f, 0.14f, 0.16f));
+                Ui.Stretch(eventTint.rectTransform);
+                eventTint.raycastTarget = false;
+                eventTint.transform.SetSiblingIndex(0);
+            }
             if (Weather.IsDust)
-                for (int i = 0; i < 60; i++)
+                for (int i = 0; i < (Story.Storm ? 90 : 60); i++)
                 {
                     var d = Ui.Image(canvas.transform, "ui_white", new Color(0.95f, 0.7f, 0.45f, UnityEngine.Random.Range(0.25f, 0.6f)));
                     d.raycastTarget = false;

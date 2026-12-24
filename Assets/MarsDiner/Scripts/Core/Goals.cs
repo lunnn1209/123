@@ -206,6 +206,8 @@ namespace MarsDiner
 
         // ================================================================ 地球總部每週評鑑
 
+        /// <summary>「火星的菜單」之後，改由殖民地自己的議會評鑑。</summary>
+        static string ReviewBy { get { return Endings.World == Endings.Menu ? "殖民地議會" : "地球總部"; } }
         public static int Week { get { return (GameState.Day - 1) / 7; } }                 // 第幾週（0 起算）
         public static int DaysLeft { get { return 7 - (GameState.Day - 1) % 7; } }        // 這週還剩幾天（含今天）
 
@@ -227,7 +229,8 @@ namespace MarsDiner
         public static string WeekLines(bool compact)
         {
             if (F("wk_idx") == 0) return "";
-            string s = "<color=#7ad8ff>地球總部評鑑</color>　第 " + (Week + 1) + " 週・還剩 " + Ui.Y(DaysLeft + "") + " 天";
+            if (Story.Storm) return "<color=#7ad8ff>地球總部評鑑</color>　<color=#ff9a7a>通訊中斷，沙暴停了再算</color>";
+            string s = "<color=#7ad8ff>" + ReviewBy + "評鑑</color>　第 " + (Week + 1) + " 週・還剩 " + Ui.Y(DaysLeft + "") + " 天";
             if (compact) return s;
             s += "\n<size=14>" + Mark(WeekXp >= WeekXpTarget) + "殖民地經驗 " + Mathf.Min(WeekXp, WeekXpTarget) + "/" + WeekXpTarget;
             if (WeekIncomeTarget > 0) s += "　" + Mark(WeekIncome >= WeekIncomeTarget) + "營收 $" + Mathf.Min(WeekIncome, WeekIncomeTarget) + "/$" + WeekIncomeTarget;
@@ -250,6 +253,7 @@ namespace MarsDiner
                 Set("cxp", Mathf.Max(Xp, xp));
                 StartWeek();
             }
+            else if (F("wk_idx") != Week + 1 && Story.Storm) StartWeek(); // v0.72：大沙暴，跟地球斷訊，不評鑑
             else if (F("wk_idx") != Week + 1)
             {
                 // 新的一週：結算上一週
@@ -258,7 +262,7 @@ namespace MarsDiner
                 bool incOk = incTarget == 0 || WeekIncome >= incTarget;
                 int grant = Mathf.RoundToInt((300 + 700 * Mathf.Min(F("wk_idx") - 1, 10)) * Skills.GrantMult);
                 var sb = new System.Text.StringBuilder();
-                sb.Append("【地球總部週報・第 " + F("wk_idx") + " 週】\n");
+                sb.Append("【" + ReviewBy + "週報・第 " + F("wk_idx") + " 週】\n");
                 sb.Append((xpOk ? "■" : "□") + " 殖民地經驗 " + WeekXp + "/" + PrevXpTarget());
                 if (incTarget > 0) sb.Append("　" + (incOk ? "■" : "□") + " 營收 $" + WeekIncome + "/$" + incTarget);
                 if (xpOk && incOk)

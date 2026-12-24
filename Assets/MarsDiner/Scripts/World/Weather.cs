@@ -5,7 +5,8 @@ namespace MarsDiner
     /// - 晴天：晚上客人多 15%、小費 +10%。盛夏季比較常出太陽。
     /// - 沙塵暴：地底礦變多（×1.5）、生物變多（×1.4），但是風沙會多耗氧氣；地表走路變慢、採集點多採 1 個（原本的沙塵暴事件）。沙暴季比較常颳。
     /// - 多雲：沒有特別效果。
-    /// - 下雨（v0.71 結局之後）：農場翻好的土全部自動澆水。
+    /// - 下雨（v0.71 結局之後）：溫室會打開天窗，翻好的土全部自動澆水。
+    /// - 大沙暴（v0.72 第 9 章，Story.Storm）：每天都是沙暴，一直到打散沙暴之眼；溫室收成減半、走路稍慢，補給船和觀光團都不會來。
     /// 當天抽到隨機事件「沙塵暴」就是沙塵暴天；沒有事件時也可能颳起沙塵暴（會一起觸發沙塵暴事件的效果）。
     /// 旗標：wx 今天的天氣（0 多雲、1 晴天、2 沙塵暴）、wx_day 是哪一天抽的。
     /// </summary>
@@ -19,6 +20,7 @@ namespace MarsDiner
             get
             {
                 if (GameState.Flag("wx_day") != GameState.Day) Roll();
+                if (Story.Storm) return Dust;
                 int w = GameState.Flag("wx");
                 return w == Rainy && Endings.World != Endings.Rain ? Cloudy : w; // 回到晚宴改選別的結局，雨就停了
             }
@@ -36,6 +38,7 @@ namespace MarsDiner
             GameState.Flags["wx_day"] = day;
             int w = Cloudy;
             if (DailyEvents.Is("dust_storm")) w = Dust;
+            else if (Story.Storm) w = Cloudy; // 沙暴停的那一天，天空還灰灰的
             else if (Calendar.Today != null) w = Calendar.Today.Id == "lantern" ? Dust : Sunny; // 節慶：沙塵暴祭颳風，其他放晴
             else
             {
@@ -44,7 +47,7 @@ namespace MarsDiner
                 int season = SideContent.Season;
                 double sun = season == 1 ? 0.45 : season == 3 ? 0.2 : 0.3;
                 double dust = season == 2 ? 0.2 : 0.05;
-                if (day > 2 && DailyEvents.Today == null && r < dust) { w = Dust; DailyEvents.Force(0); } // All[0] 是沙塵暴事件
+                if ((Colony.Legacy || Story.Reached("c1_panels")) && DailyEvents.Today == null && r < dust) { w = Dust; DailyEvents.Force(0); } // All[0] 是沙塵暴事件
                 else if (Endings.World == Endings.Rain && r < dust + 0.35) w = Rainy; // v0.71
                 else if (r < dust + sun) w = Sunny;
             }
@@ -66,8 +69,8 @@ namespace MarsDiner
                 switch (Today)
                 {
                     case Sunny: return "天氣：" + Ui.Y("晴天") + (GameState.Has("diner") || Colony.Legacy ? "<size=14>（晚上客人多、小費 +10%）</size>" : "");
-                    case Dust: return "天氣：<color=#ffa060>沙塵暴</color><size=14>（地底礦多" + (GameState.Grace ? "）" : "，但更耗氧氣）") + "</size>";
-                    case Rainy: return "天氣：<color=#8fd0ff>下雨</color><size=14>（農場今天不用澆水）</size>";
+                    case Dust: return Story.Storm ? "天氣：<color=#ff9050>大沙暴</color><size=14>（溫室收成減半；地底礦多，但更耗氧氣）</size>" : "天氣：<color=#ffa060>沙塵暴</color><size=14>（地底礦多" + (GameState.Grace ? "）" : "，但更耗氧氣）") + "</size>";
+                    case Rainy: return "天氣：<color=#8fd0ff>下雨</color><size=14>（溫室開了天窗，今天不用澆水）</size>";
                     default: return "天氣：多雲";
                 }
             }

@@ -13,8 +13,13 @@ namespace MarsDiner
 
         SpriteRenderer body, mark;
         float t;
+        bool awayAtStart;
 
-        public override bool Available { get { return isActiveAndEnabled && Story.Chapter >= fromChapter; } }
+        /// <summary>v0.72：阿德停職（第 8 章）、葛雷回地球（第 5～9 章）就不在。早上走進地圖的時候決定，才不會講到一半消失。</summary>
+        bool Away { get { return npcId == "ade" ? Story.AdeAway : npcId == "gray" && Story.GrayAway; } }
+        bool Here { get { return Story.Chapter >= fromChapter && !(awayAtStart && Away); } }
+
+        public override bool Available { get { return isActiveAndEnabled && Here; } }
 
         public override string Prompt
         {
@@ -29,6 +34,7 @@ namespace MarsDiner
         void Start()
         {
             body = GetComponent<SpriteRenderer>();
+            awayAtStart = Away;
             var m = transform.Find("Mark");
             if (m == null)
             {
@@ -44,7 +50,7 @@ namespace MarsDiner
 
         void Update()
         {
-            bool show = Story.Chapter >= fromChapter;
+            bool show = Here;
             if (body != null) body.enabled = show;
             var col = GetComponent<Collider2D>();
             if (col != null) col.enabled = show;

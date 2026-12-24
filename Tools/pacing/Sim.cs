@@ -13,6 +13,8 @@ namespace MarsDiner
         static bool verbose;
         class DayRow { public int Day, Ch, Money, Rep, Depth, Served, Income, Lost, BagUsed; public float Idle, World, Dive, Village, Prep, Night, Result, Talk; public string Done = "", Event; public string DiveEnd; public float Total { get { return World + Dive + Village + Prep + Night + Result + Talk; } } }
         static DayRow row;
+        /// <summary>每個特別夜：場次、成績（第一筆＝第一次挑戰）。</summary>
+        static readonly Dictionary<string, List<int[]>> nights = new Dictionary<string, List<int[]>>();
 
         static readonly float[] LayerHard = { 1f, 1.3f, 1.7f, 2.2f, 2.8f };
         static readonly int[] LayerTop = { 0, 30, 70, 110, 140, 168 };
@@ -399,6 +401,8 @@ namespace MarsDiner
         static void Night()
         {
             row.Prep += 25f;
+            if (Story.DuelQuest != null && Story.DuelWait == 0) Story.AcceptDuel(); // v0.72：準備好就應戰
+            var sq = Story.NightQuest(); bool free = Story.FreeNight;
             var q = Story.AllDone || Story.State != 1 ? null : Story.Current;
             var plan = Kitchen.AutoPlan(q != null && q.Key != null && q.Key.StartsWith("dish_") ? q.Key.Substring(5) : null);
             var rem = new Dictionary<string, int>(GameState.Storage);
@@ -458,11 +462,12 @@ namespace MarsDiner
                             bool prime = Kitchen.TakePrime(r.Id), hot = Kitchen.IsTrend(r.Id);
                             float mult = (hot ? Kitchen.TrendPriceMult : 1f) * (prime ? 1.5f : 1f);
                             int price = Mathf.RoundToInt(GameState.DishPrice(r) * GameState.PriceMult * mult), tip = Mathf.RoundToInt(GameState.DishPrice(r) * 0.4f * target.Tip * (target.Pat / target.Max) * GameState.TipMult * mult);
+                            if (free) price = tip = 0;
                             kinds.Add(r.Id); if (target.Tour && ++tourOk == tour) { int g = Math.Max(EventActions.Scale(60), GameState.DishPrice(r) * tour); GameState.Money += g; income += g; GameState.Reputation += 6; }
                             income += price + tip; served++; GameState.Money += price + tip;
                             if (prime) Stat("prime_served", 1);
                             Stat("served", 1); Stat("dish_" + r.Id, 1); Skills.AddXp("cook", 2);
-                            GameState.Reputation += GameState.RepPerServe + (prime ? 1 : 0);
+                            GameState.Reputation += GameState.RepPerServe + (prime ? 1 : 0) + (free ? 2 : 0);
                             if (q != null && q.Id == "c4_vip" && vip < 3 && served >= 2 + vip * 4) { vip++; Story.MaxStat("vip", vip); }
                             target.State = 2; target.T = Pacing.EatTime;
                         }
@@ -475,6 +480,11 @@ namespace MarsDiner
             row.Night += nightLen; row.Served = served; row.Income = income; row.Lost = lost;
             if (q != null && q.Key == "menu_kinds") Story.MaxStat("menu_kinds", kinds.Count);
             EventActions.NightReport(served, lost, kinds.Count, tour > 0 && tourOk >= tour);
+            if (sq != null && sq.Goal == Goal.MaxStat && sq.Key != "vip")
+            {
+                List<int[]> l; if (!nights.TryGetValue(sq.Id, out l)) nights[sq.Id] = l = new List<int[]>();
+                l.Add(new[] { GameState.Slot, sq.NightServed ? served : income });
+            }
             Story.MaxStat("best_night", income); Story.RecordNight(income, served); Stat("income", income);
             Goals.AddXp(served / 3); Skills.AddXp("manage", income / 25);
             GameState.Money = Math.Max(0, GameState.Money - GameState.Wages);
@@ -482,6 +492,7 @@ namespace MarsDiner
         }
 
         // ------------------------------------------------------------ 一整天
+        static int orders;
         static readonly List<string> stuckAt = new List<string>();
         static List<DayRow> Play(int seed, int untilChapter, int maxDays)
         {
@@ -501,6 +512,7 @@ namespace MarsDiner
                 for (int k = 0; k < 24; k++) { Spend(); TalkQuests(); if (!FieldWork()) break; Story.Tick(); TalkQuests(); }
                 if (Village.PassageOpen && !Story.AllDone && (Story.Current.Id == "c3_wells" || Story.Current.Id == "c3_runes") && (Story.Current.Id == "c3_runes" || Village.Have("microbe") >= 3)) { inVillage = true; row.World += 20f; row.Village += 20f; DoVillage(); inVillage = false; }
                 Farm(); Forage();
+                if (SideContent.CanDeliverOrder && !(Story.State == 1 && Story.Current.Goal == Goal.Have)) { SideContent.DeliverOrder(); row.World += 12f; orders++; } // v0.72 週訂單
                 Story.Tick(); TalkQuests(); Spend();
                 foreach (var k in GameState.FoodIds) if (GameState.Storage[k] > 0) { }
                 if (GameState.Day > 6) row.World += 25f; // 聊天、送禮、逛街
@@ -538,6 +550,13 @@ namespace MarsDiner
             var span = new Dictionary<string, List<int>>();
             foreach (var l in all) { int prev = 0; foreach (var r in l) foreach (var id in r.Done.Split(new[] { ", " }, StringSplitOptions.RemoveEmptyEntries)) { List<int> x; if (!span.TryGetValue(id, out x)) span[id] = x = new List<int>(); x.Add(r.Day - prev); prev = r.Day; } }
             Console.WriteLine("任務天數（中位/最多）：" + string.Join("　", StoryData.Quests.Where(q => span.ContainsKey(q.Id)).Select(q => q.Id + " " + span[q.Id].OrderBy(x => x).ElementAt(span[q.Id].Count / 2) + "/" + span[q.Id].Max()).ToArray()));
+            Console.WriteLine("特別夜（目標｜第一次成績 最差 1/4 位 中位｜第一次就過｜平均挑戰次數）：");
+            foreach (var q in StoryData.Quests.Where(q => nights.ContainsKey(q.Id)))
+            {
+                var first = nights[q.Id].GroupBy(x => x[0]).Select(g => g.First()[1]).OrderBy(x => x).ToList();
+                Console.WriteLine("  {0} {1}：{2}｜{6} {7} {3}｜{4:0}%｜{5:0.0}", q.Id, q.Title, q.Target, first[first.Count / 2], 100f * first.Count(x => x >= q.Target) / first.Count, nights[q.Id].Count / (float)first.Count, first[0], first[first.Count / 4]);
+            }
+            Console.WriteLine("週訂單平均一場交 {0:0.0} 張", orders / (float)runs);
             if (!verbose) return;
             var evs = new Dictionary<string, int>(); foreach (var l in all) foreach (var r in l) if (r.Event != null) { int n; evs.TryGetValue(r.Event, out n); evs[r.Event] = n + 1; }
             Console.WriteLine("事件次數：" + string.Join("　", evs.OrderByDescending(kv => kv.Value).Select(kv => kv.Key + " " + kv.Value).ToArray()));

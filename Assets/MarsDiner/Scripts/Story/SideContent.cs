@@ -67,13 +67,24 @@ namespace MarsDiner
             new[] { "gold", "titanium", "meat", "strawberry", "microbe" },
             new[] { "rare", "gold", "pepper", "meat" },
             new[] { "rare", "pearl", "pepper", "gold" },
+            // v0.72 第 7～10 章：前面潛點的特產
+            new[] { "lakeprawn", "iceberry", "rare", "gold" },
+            new[] { "crystalherb", "lakeprawn", "pearl", "gold" },
+            new[] { "volcsalt", "crystalherb", "rare", "pepper" },
+            new[] { "canyonfig", "volcsalt", "rare", "crystalherb" },
         };
+        /// <summary>v0.72：訂單報酬跟著進度走，大約是一晚營收的六成。</summary>
+        static readonly float[] OrderPay = { 1f, 1f, 3.2f, 4.2f, 6.2f, 6f, 4.5f, 5.5f, 6f, 6f, 7f };
+        /// <summary>第 6 章起，一次要的數量加倍。</summary>
+        static int OrderSize { get { return Story.Chapter >= 6 ? 2 : 1; } }
 
         static int ItemValue(string id) { return GameState.ItemValue(id); }
 
         /// <summary>這週的訂單；第一天自動產生。</summary>
         /// <summary>第 2 週（第 8 天）起才有訂單，讓第一週專心熟悉遊戲。</summary>
-        public static bool OrdersActive { get { return Week >= 1; } }
+        public static bool OrdersActive { get { return Week >= 1 && !Story.Storm; } } // v0.72：大沙暴的時候沒有船
+        /// <summary>「火星的菜單」之後，地球的補給船不來了，改成維克多的船。</summary>
+        public static string OrderName { get { return Endings.World == Endings.Menu ? "維克多的船訂單" : "補給船訂單"; } }
 
         public static void EnsureOrder()
         {
@@ -89,7 +100,7 @@ namespace MarsDiner
             {
                 F["ord_k" + i] = System.Array.IndexOf(AllIds, picks[i]);
                 int value = ItemValue(picks[i]);
-                F["ord_n" + i] = Mathf.Clamp(Mathf.RoundToInt(60f / value) + rng.Next(0, 3), 2, 8);
+                F["ord_n" + i] = Mathf.Clamp(Mathf.RoundToInt(60f / value) + rng.Next(0, 3), 2, 8) * OrderSize;
             }
         }
 
@@ -110,7 +121,9 @@ namespace MarsDiner
 
         /// <summary>沒有進行中的訂單（第一週、或本週已交）。</summary>
         public static bool OrderDone { get { EnsureOrder(); return !OrdersActive || GameState.Flag("ord_done") > 0; } }
-        public static int OrderReward { get { return Mathf.RoundToInt(OrderLines().Sum(kv => kv.Value * ItemValue(kv.Key)) * 1.6f) + 40; } }
+        public static int OrderReward { get { return Mathf.RoundToInt((OrderLines().Sum(kv => kv.Value * ItemValue(kv.Key)) * 1.6f + 40) * OrderPay[Mathf.Clamp(Story.Chapter, 0, 10)] / 10f) * 10; } }
+
+        public static int OrderRep { get { return 3 + 2 * Mathf.Max(0, Story.Chapter - 2); } }
 
         public static int Have(string id) { return GameState.IsMineral(id) ? GameState.Minerals[id] : GameState.Storage[id]; }
         static void Take(string id, int n)
@@ -134,7 +147,7 @@ namespace MarsDiner
             foreach (var kv in OrderLines()) Take(kv.Key, kv.Value);
             int money = OrderReward;
             GameState.Money += money;
-            GameState.Reputation += 3;
+            GameState.Reputation += OrderRep;
             GameState.Flags["ord_done"] = 1;
             Story.AddStat("orders");
             return money;
@@ -163,7 +176,7 @@ namespace MarsDiner
                 new[] { "……坐。", "以前在地球，礦坑塌了。整班的人……只有我一個出來。\n後來就不太說話了。說話會想起他們。", "這塊金礦是我第一天在火星挖到的。……給你。下面很危險，平安回來。" },
                 "gold", 2) },
             { "alien", Q("ice", 3, 100,
-                "咕嚕咕嚕！咕嚕的星球很熱很熱，好想吃冰冰！\n主廚可以給咕嚕 3 個冰晶嗎？",
+                "咕嚕咕嚕！今天的太陽好大好大，曬得咕嚕頭暈暈，好想吃冰冰！\n主廚可以給咕嚕 3 個冰晶嗎？",
                 "冰冰……咕嚕在等冰冰……（肚子咕嚕叫）",
                 "冰冰！！咕嚕最喜歡主廚了！這個亮亮的給你！",
                 new[] { "咕嚕想跟主廚說一個祕密。", "村子裡的大家都說地表很可怕。可是有一天，風把主廚的菜香吹到了地底下。\n咕嚕忍不住，成了第一個敢爬上地表的族人。", "這裡有好吃的，有朋友。咕嚕覺得，這裡也是家。\n這是咕嚕家鄉的珍珠，咕嚕只有一顆……給主廚！" },
@@ -217,8 +230,10 @@ namespace MarsDiner
         /// <summary>5 顆心事件可以看了（委託做完、信任夠、還沒看過）。</summary>
         public static bool HeartEventDue(string id)
         {
-            return Quests.ContainsKey(id) && GameState.Flag("req_" + id) == 2 && TownsfolkData.Hearts(id) >= EventHearts && GameState.Flag("hev_" + id) == 0;
+            return Quests.ContainsKey(id) && GameState.Flag("req_" + id) == 2 && TownsfolkData.Hearts(id) >= EventHearts && GameState.Flag("hev_" + id) == 0 && FiveOk(id);
         }
+        /// <summary>咕嚕在第 3 章才說出自己是晶語族（v0.72）。</summary>
+        static bool FiveOk(string id) { return id != "alien" || Story.IsDone("c3_dinner"); }
 
         /// <summary>
         /// 對話時呼叫：回傳要插入的台詞（沒有就回傳 null）。會處理接委託、交委託、信任事件。
@@ -238,8 +253,9 @@ namespace MarsDiner
                 {
                     Take(q.Item, q.Count);
                     F["req_" + id] = 2;
-                    GameState.Money += q.Money;
-                    rewards.Add(new KeyValuePair<string, int>("$", q.Money));
+                    int pay = Mathf.Max(q.Money, GameState.Flag("req_pay_" + id));
+                    GameState.Money += pay;
+                    rewards.Add(new KeyValuePair<string, int>("$", pay));
                     if (q.Seed != null) { GameState.Seeds[q.Seed] += q.SeedN; rewards.Add(new KeyValuePair<string, int>("seed:" + q.Seed, q.SeedN)); }
                     hearts = 2;
                     Story.AddStat("requests");
@@ -252,20 +268,22 @@ namespace MarsDiner
             if (st == 0 && h >= QuestHearts)
             {
                 F["req_" + id] = 1;
+                F["req_pay_" + id] = EventActions.Scale(q.Money); // v0.72：報酬跟著進度走，接的時候就說好
                 lines.Add(new Line { Speaker = speaker, Text = q.Ask });
-                lines.Add(new Line { Text = "接到委託：交給" + TownsfolkData.Get(id).Name + " " + GameState.ItemName(q.Item) + " ×" + q.Count + "（報酬 $" + q.Money + "）" });
+                lines.Add(new Line { Text = "接到委託：交給" + TownsfolkData.Get(id).Name + " " + GameState.ItemName(q.Item) + " ×" + q.Count + "（報酬 $" + F["req_pay_" + id] + "）" });
                 return lines;
             }
-            if (st == 2 && h >= EventHearts && GameState.Flag("hev_" + id) == 0)
+            if (HeartEventDue(id))
             {
                 F["hev_" + id] = 1;
                 string t6;
                 lines.Add(Cinematic.HeartCard(TownsfolkData.Get(id), h, TownsfolkData.FiveTitles.TryGetValue(id, out t6) ? t6 : "心裡話"));
                 foreach (var t in q.Event) lines.Add(new Line { Speaker = speaker, Text = t });
-                if (q.EventReward == "$") GameState.Money += q.EventRewardN;
+                int evN = q.EventReward == "$" ? EventActions.Scale(q.EventRewardN) : q.EventRewardN;
+                if (q.EventReward == "$") GameState.Money += evN;
                 else if (GameState.IsMineral(q.EventReward)) GameState.Minerals[q.EventReward] += q.EventRewardN;
                 else GameState.Storage[q.EventReward] += q.EventRewardN;
-                rewards.Add(new KeyValuePair<string, int>(q.EventReward, q.EventRewardN));
+                rewards.Add(new KeyValuePair<string, int>(q.EventReward, evN));
                 hearts = 1;
                 Story.AddStat("heart_events");
                 return lines;

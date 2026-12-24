@@ -238,14 +238,14 @@ namespace MarsDiner
                 {
                     int n = Mathf.Min(makeable(r), share);
                     if (n <= 0) continue;
-                    float v = n * GameState.DishPrice(r) * (IsTrend(r.Id) ? TrendPriceMult : 1f) * (r.Id == want ? 100f : 1f);
+                    float v = Story.FreeNight ? n * 1000f / r.Price : n * GameState.DishPrice(r) * (IsTrend(r.Id) ? TrendPriceMult : 1f) * (r.Id == want ? 100f : 1f);
                     if (v > bestV) { bestV = v; best = r; bestN = n; }
                 }
                 if (best == null) break;
                 take(best, bestN); budget -= bestN; picks.Add(best); pool.Remove(best);
             }
             // 還有空額：已經上架的菜再多做幾份（貴的先）
-            foreach (var r in picks.OrderByDescending(GameState.DishPrice)) { int n = Mathf.Min(makeable(r), budget); if (n > 0) { take(r, n); budget -= n; } }
+            foreach (var r in picks.OrderByDescending(r => Story.FreeNight ? -GameState.DishPrice(r) : GameState.DishPrice(r))) { int n = Mathf.Min(makeable(r), budget); if (n > 0) { take(r, n); budget -= n; } }
             plan["mash"] = Mathf.Clamp(budget + 4, GameState.MashDefault, GameState.MashMax); // 其他菜不夠，就多備一點免費的馬鈴薯泥
             return plan;
         }

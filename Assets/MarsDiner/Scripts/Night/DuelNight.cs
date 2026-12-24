@@ -108,7 +108,7 @@ namespace MarsDiner
             int r = Mathf.RoundToInt(Mathf.Min(RivalCurve(1f), Mathf.Max(rival, duelGoal * 0.9f)) / 10f) * 10;
             LastDuel = income >= duelGoal
                 ? Ui.Y("■ 料理對決：你 $" + income + "　Nova Dine $" + r + "　贏了！")
-                : "料理對決：你 $" + income + "　Nova Dine $" + Mathf.Max(r, income + 20) + (income >= duelGoal * 0.75f ? "　差一點！明天晚上可以再比。" : "　輸了……準備貴一點的菜，明天晚上再比。");
+                : "料理對決：你 $" + income + "　Nova Dine $" + Mathf.Max(r, income + 20) + (income >= duelGoal * 0.75f ? "　差一點！聲望 -" + Story.DuelPenalty + "，" + Story.DuelRest + " 天後可以再比。" : "　輸了……聲望 -" + Story.DuelPenalty + "。準備貴一點的菜，" + Story.DuelRest + " 天後再比。");
         }
     }
 }

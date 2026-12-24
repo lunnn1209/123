@@ -105,6 +105,7 @@ namespace MarsDiner
             if (!AtGate()) return;
             if (!gateTip) { gateTip = true; Sfx.Play("goal", 0.7f, 0.8f); }
             if (!Keys.UsePressed) return;
+            if (Village.Sunk) { ShowMsg("石門後面全是水，推不開了。門縫裡，還透著一點點光。", 3.5f); return; } // v0.72
             Dialog.Confirm(canvas.transform, Village.Found
                 ? "走進石門，去晶語族村落？\n今天的探勘會在這裡結束（背包的東西都會帶走），逛完直接回餐館開店。"
                 : "石門後面透出溫溫的光。\n走進去？今天的探勘會在這裡結束（背包的東西都會帶走），逛完直接回餐館開店。", "走進去", () =>

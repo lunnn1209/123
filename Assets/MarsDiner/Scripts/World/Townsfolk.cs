@@ -389,7 +389,7 @@ namespace MarsDiner
                 if (Calendar.Tastes.TryGetValue(townId, out gt) && GameState.Flag("homehint_" + townId) == 0 && TownsfolkData.Hearts(townId) + heartsGain >= 2)
                 {
                     GameState.Flags["homehint_" + townId] = 1;
-                    lines.Add(new Line { Speaker = sp, Text = "我的家鄉是" + gt.HomeTown + "。……好久沒吃到" + Calendar.HomeDishName(townId) + "了，好想念那個味道。" });
+                    lines.Add(new Line { Speaker = sp, Text = "我的家鄉是" + Calendar.HomeTownOf(townId) + "。……好久沒吃到" + Calendar.HomeDishName(townId) + "了，好想念那個味道。" });
                     lines.Add(new Line { Text = def.Name + "的家鄉菜是" + Ui.Y(Calendar.HomeDishName(townId)) + "！做好之後靠近按 " + Ui.Key("Q") + " 請他吃，信任會大增。" });
                 }
             }

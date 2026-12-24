@@ -32,7 +32,7 @@ namespace MarsDiner
             GameState.Flags["mg_f"] = Followers + n;
             for (int i = 0; i < Milestones.Length; i++)
             {
-                if (Followers < Milestones[i] || GameState.Flag("mg_r" + i) > 0) continue;
+                if (Followers < Milestones[i] || GameState.Flag("mg_r" + i) > 0 || Story.Storm) continue; // v0.72：大沙暴，補給送不進來，風停之後再給
                 GameState.Flags["mg_r" + i] = 1;
                 switch (i)
                 {

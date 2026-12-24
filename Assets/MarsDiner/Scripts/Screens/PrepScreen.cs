@@ -15,7 +15,7 @@ namespace MarsDiner
         readonly Dictionary<string, Text> counts = new Dictionary<string, Text>();
         readonly Dictionary<string, Button> plus = new Dictionary<string, Button>();
         readonly Dictionary<string, Button> minus = new Dictionary<string, Button>();
-        Text storageLabel, limitLabel;
+        Text storageLabel, limitLabel, duelLabel;
 
         void Start()
         {
@@ -78,9 +78,13 @@ namespace MarsDiner
                     string.Join("　", locked.Select(r => r.Name + "＝" + r.Hint).ToArray()) + "</size>", 18, new Color(1, 1, 1, .55f));
 
             limitLabel = Ui.Label(v.transform, "", 18, Ui.Cyan);
+            if (Story.FreeNight) Ui.Label(v.transform, Ui.Y("救災之夜") + "：今晚全部請客，不收錢。挑食材多、做得出很多份的菜就好；請客的晚上，聲望漲得比較快。", 18);
+            var duel = Story.DuelQuest; // v0.72：哪一天比由你決定
+            if (duel != null) duelLabel = Ui.Label(v.transform, "", 18);
             var btns = Ui.Row(v.transform, 12, true);
-            Ui.Button(btns.transform, "自動配菜（今晚賣最多錢）", AutoFill);
-            Ui.Button(btns.transform, "開店！", Confirm);
+            Ui.Button(btns.transform, Story.FreeNight ? "自動配菜（今晚份數最多）" : "自動配菜（今晚賣最多錢）", AutoFill);
+            Ui.Button(btns.transform, duel != null && Story.DuelWait == 0 ? "今天先不比，正常開店" : "開店！", Confirm);
+            if (duel != null && Story.DuelWait == 0) Ui.Button(btns.transform, "應戰！今晚料理對決", () => { Story.AcceptDuel(); Confirm(); }, 24, true);
             Refresh();
         }
 
@@ -129,6 +133,13 @@ namespace MarsDiner
             int total = plan.Where(kv => kv.Key != "mash").Sum(kv => kv.Value);
             limitLabel.text = "預計今晚約 " + Ui.Y(GameState.ExpectedGuests + " 位") + "客人，已準備 " + Ui.Y(total + " 份") + "（不含馬鈴薯泥）。菜單 " +
                               Ui.Y(DishCount() + "/" + GameState.MenuSlots) + " 道，沒煮完的會退回冷藏庫。";
+            if (duelLabel != null && Story.DuelQuest != null)
+            {
+                int all = Mathf.RoundToInt(plan.Sum(kv => kv.Value * GameState.DishPrice(GameState.Recipe(kv.Key))) * GameState.PriceMult / 10f) * 10;
+                duelLabel.text = Story.DuelWait > 0
+                    ? "<color=#ff9a7a>料理對決：上次輸了，還要休息 " + Story.DuelWait + " 天才能再比。先把菜色練好！</color>"
+                    : Ui.Y("料理對決") + "：一晚營收要超過 " + Ui.Y("$" + Story.DuelQuest.Target) + "。這份菜單全部賣完約 " + Ui.C("$" + all) + "（不含小費）。輸了聲望 -" + Story.DuelPenalty + "，要等 " + Story.DuelRest + " 天才能再比。";
+            }
             foreach (var id in counts.Keys)
             {
                 counts[id].text = plan[id].ToString();

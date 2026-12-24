@@ -28,8 +28,9 @@ namespace MarsDiner
             var lines = new List<string>();
             if (GameState.Has("greenhouse"))
             {
-                GameState.Storage["fungus"] += GreenhouseYield;
-                lines.Add("殖民地溫室今日收成：火星菇 ×" + GreenhouseYield + "（已放進冷藏庫）");
+                int y = Story.StormYield(GreenhouseYield);
+                GameState.Storage["fungus"] += y;
+                lines.Add("菇菇溫室今日收成：火星菇 ×" + y + "（已放進冷藏庫）");
             }
             if (GameState.Has("icemaker"))
             {
@@ -40,8 +41,9 @@ namespace MarsDiner
             {
                 string[] crops = { "potato", "wheat", "tomato", "strawberry" };
                 var c = crops[(GameState.Day * 7 + 3) % crops.Length];
-                GameState.Storage[c] += HydroYield;
-                lines.Add("水耕溫室今日收成：" + GameState.ItemName(c) + " ×" + HydroYield + "（已放進冷藏庫）");
+                int y = Story.StormYield(HydroYield);
+                GameState.Storage[c] += y;
+                lines.Add("水耕溫室今日收成：" + GameState.ItemName(c) + " ×" + y + "（已放進冷藏庫）");
             }
             return lines;
         }
@@ -71,7 +73,7 @@ namespace MarsDiner
                     if (GameState.IsMature(t))
                     {
                         var c = GameState.Crop(t.Crop);
-                        int y = c.Yield;
+                        int y = Story.StormYield(c.Yield);
                         GameState.Storage[c.Id] += y;
                         Story.AddStat("harvested", y);
                         int n; got.TryGetValue(c.Id, out n); got[c.Id] = n + y;

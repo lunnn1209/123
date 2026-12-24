@@ -269,7 +269,7 @@ namespace MarsDiner
                         if (c == 1) { GameState.Reputation += 20; DialogueBox.Play(new[] { L("deleg", "有事要做。……我的辦公室裡，已經很久沒有人這樣說話了。"), N("<color=#ffd24a>聲望 +20</color>") }, done); }
                         else if (c == 2) { GameState.Reputation += 30; DialogueBox.Play(new[] { N("他真的去敲了門。出來的時候，手上多了一袋馬鈴薯。"), L("deleg", "……他們叫我帶回去種。"), N("<color=#ffd24a>聲望 +30</color>") }, done); }
                         else { GameState.Reputation += 20; DialogueBox.Play(new[] { L("deleg", "謝謝你說實話。大部分的人看到我，都會先準備好答案。"), N("<color=#ffd24a>聲望 +20</color>") }, done); }
-                    }, N("宿舍的牆壁很薄，聽得到隔壁在唱歌。"), L("deleg", "一個房間住四個人。沙暴吹了一整年。"));
+                    }, N("宿舍的牆壁很薄，聽得到隔壁在唱歌。"), L("deleg", "一個房間住四個人。外面吹了十幾天的沙暴。"));
                     break;
                 case 2:
                     EventActions.Ask("deleg", "交給公司管理的話，產量可以變成三倍。你反對嗎？", new[] { "三倍的什麼？我們種的是自己要吃的", "不反對，可是味道會不見", "那小禾要做什麼？" }, c =>
@@ -301,7 +301,7 @@ namespace MarsDiner
             { "miner", "我聽了它這麼久。……它很累。讓它睡吧。" },
             { "scientist", "我應該說「叫醒它」，論文會很精彩。可是錄音我聽了一百遍，它聽起來……像在打瞌睡。" },
             { "chef", "哼，要是給地球公司管，菜單就得先送審。那我寧願去挖礦！" },
-            { "traveler", "我看過二十七顆星球。只有這一顆，是大家自己一間一間蓋起來的。別交給別人。" },
+            { "traveler", "我看過十二顆星球。只有這一顆，是大家自己一間一間蓋起來的。別交給別人。" },
             { "officer", "公司的立場是接管。……以上是公司的立場。我的立場是，我想在這裡退休。" },
             { "mechanic", "誰來管都可以，只要他修過東西。沒修過東西的人，一來就會說要全部換新的。" },
             { "alien", "長老說家在上面，石伯說家在下面。咕嚕覺得，家在有湯的地方。" },

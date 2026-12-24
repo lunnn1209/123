@@ -185,6 +185,9 @@ namespace MarsDiner
             }
             if (q.Goal == Goal.Have) return "把" + (q.Key == "money" ? "錢" : GameState.ItemName(q.Key)) + "湊到 " + q.Target + " 個就完成（會直接交出去）";
             if (q.Key == "vip") return "晚上開店，菜單放辣、甜、海味、肉等不同口味的菜；葛雷頭上會說想吃什麼，他來了優先出餐";
+            if (q.Key == "duel1" || q.Key == "duel2")
+                return Story.DuelWait > 0 ? "還要休息 " + Story.DuelWait + " 天才能再比。先研發料理、多備貴的菜"
+                    : "菜單和食材準備好之後，晚上備菜時選「應戰」。輸了要等 " + Story.DuelRest + " 天才能再比";
             if (q.Night != null || q.NightServed || q.Key == "duel1" || q.Key == "duel2" || q.Key == "banquet")
                 return q.NightServed ? "晚上開店，一晚出餐越多越好；食材多備一點" : "晚上開店，排貴的菜、多備料，一晚營收要夠高";
             if (q.Goal == Goal.Build)

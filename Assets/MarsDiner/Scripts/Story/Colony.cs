@@ -65,6 +65,7 @@ namespace MarsDiner
                 if (a.AfterQuest == null || GameState.Flag("arr_" + a.Id) == 1) continue;
                 if (!Story.IsDone(a.AfterQuest)) continue;
                 GameState.Flags["arr_" + a.Id] = 1;
+                GameState.Flags["arr_day_" + a.Id] = GameState.Day; // v0.72 登陸紀念日
                 list.Add(a);
                 Goals.AddXp(20); // v0.38：有人搬來，殖民地經驗 +20
             }

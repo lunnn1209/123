@@ -53,7 +53,7 @@ namespace MarsDiner
     {
         public static readonly string[] ChapterNames =
         {
-            "", "第一章　新主廚報到", "第二章　讓殖民地活下去", "第三章　地底的訊號", "第四章　地球來的評論家", "第五章　火星之心",
+            "", "第一章　開墾者報到", "第二章　讓殖民地活下去", "第三章　地底的訊號", "第四章　地球來的評論家", "第五章　火星之心",
             "第六章　新航線", "第七章　晶語族的請求", "第八章　奧林帕斯之火", "第九章　沙暴之年", "第十章　兩顆星球的餐桌",
         };
 
@@ -72,6 +72,8 @@ namespace MarsDiner
             { "vil_mimi", new[] { "晶語族・米米", "World/Portraits/vil_mimi" } },
             { "vil_ayin", new[] { "晶語族・阿音", "World/Portraits/vil_ayin" } },
             { "vil_hui", new[] { "晶語族・灰灰", "World/Portraits/vil_hui" } },
+            { "vil_guang", new[] { "晶語族・光光", "World/Portraits/vil_guang" } }, // v0.72 村子的小孩（暫代圖）
+            { "vil_stone", new[] { "晶語族・小石", "World/Portraits/vil_stone" } },
             { "radio", new[] { "地球電台主持人", "World/Objects/console" } },          // v0.69
             { "council", new[] { "地球議會代表", "World/Objects/big_screen" } },
             { "deleg", new[] { "地球代表團・蘇團長", "World/Portraits/deleg" } },     // v0.71（暫代圖）
@@ -106,7 +108,7 @@ namespace MarsDiner
 
         public static readonly QuestDef[] Quests =
         {
-            // ================================================================ 第一章　新主廚報到（開墾）
+            // ================================================================ 第一章　開墾者報到
             new QuestDef
             {
                 Id = "c1_diner", Chapter = 1, Title = "第一間餐館", Desc = "在殖民地中間的建地蓋好「火星餐館」",
@@ -256,8 +258,8 @@ namespace MarsDiner
                 Done = new[]
                 {
                     N("你把殖民地的照片傳回地球：一間餐館、一座溫室、一個補給站、兩間宿舍。"),
-                    N("三天後，回覆來了。"),
-                    N("「第一艘移民船已經出發。預計明天早上抵達赤岩。」"),
+                    N("天還沒黑，回覆就來了。"),
+                    N("「第一艘移民船已經在軌道站待命。預計明天早上抵達赤岩。」"),
                     L("kettle", "嗶嗶嗶嗶！！有人要來了！小鍋要把餐館擦得亮晶晶！"),
                 },
             },
@@ -313,8 +315,8 @@ namespace MarsDiner
                 Goal = Goal.MaxStat, Key = "maxdepth", Target = 60, RewardMoney = 150, RewardItems = R("ice", 4),
                 Intro = new[]
                 {
-                    L("lia", "壞消息。地球議會說，殖民地要在一年內證明能自給自足，不然就停止移民計畫。"),
-                    L("lia", "我們需要水和氧氣。淺層沒什麼冰，得往深處去。記得升級氧氣罐。"),
+                    L("lia", "地球給的一年，我一條一條算過了。最缺的是水，再來是氧氣。"),
+                    L("lia", "淺層沒什麼冰，得往深處去。記得升級氧氣罐。"),
                 },
                 Done = new[] { L("lia", "六十公尺……以前的探勘無人機從沒下去那麼深過。你是主廚還是探險家啊？") },
             },
@@ -378,7 +380,7 @@ namespace MarsDiner
             {
                 Id = "c2_dorm3", Chapter = 2, Title = "第二艘移民船", Desc = "蓋好「宿舍 C」",
                 Goal = Goal.Build, Key = "dorm3", RewardMoney = 250,
-                Intro = new[] { L("lia", "第二艘移民船上有一位礦工和一台送餐機器人。宿舍不夠住，再蓋一間吧。") },
+                Intro = new[] { L("lia", "第二艘移民船上有一位礦工和一台送餐機器人。宿舍不夠住，再蓋一間吧。"), L("lia", "這次要用到鈦礦。冰窟層就有，三十公尺以下，亮亮的那種。雷射要升到 Lv2 才挖得動。") },
                 Done = new[] { L("lia", "好，明天早上移民船就會降落。殖民地越來越像一個小鎮了。") },
             },
             // v0.69：地底救援（布洛克是這艘移民船來的）
@@ -403,10 +405,10 @@ namespace MarsDiner
             {
                 Id = "c2_o2", Chapter = 2, Title = "呼吸的權利", Desc = "蓋好「氧氣工廠」",
                 Goal = Goal.Build, Key = "o2plant", RewardMoney = 300, RewardItems = R("titanium", 2),
-                Intro = new[] { L("lia", "氧氣工廠需要鈦礦，鈦礦大概在 70 公尺以下才有。蓋好之後，你出艙的氧氣也會多 20 秒。") },
+                Intro = new[] { L("lia", "氧氣工廠也要鈦礦，冰窟層越往下越多。蓋好之後，你出艙的氧氣也會多 20 秒。") },
                 Done = new[]
                 {
-                    N("氧氣工廠開始運轉。殖民地第一次不用靠地球補給的氧氣瓶。"),
+                    N("氧氣工廠開始運轉。防護罩裡的空氣，第一次不用靠地球補給的氧氣瓶。"),
                     L("lia", "我們做到了最重要的一步。地球終於願意派工程師和科學家來了。"),
                     L("lia", "不過他們要工作的地方：工程師要工作坊，科學家要實驗室。"),
                 },
@@ -468,13 +470,13 @@ namespace MarsDiner
                     L("mira", "奇怪的是——它們發光的節奏，每一隻都一樣。像在……同步。"),
                     L("mira", "能幫我多帶一些樣本回來嗎？當然，剩下的你拿去做星光濃湯也沒關係。"),
                 },
-                Done = new[] { L("mira", "果然！不管從哪裡採到的，閃爍週期都是 7.3 秒。\n這不是巧合，有什麼東西在發出訊號。") },
+                Done = new[] { L("mira", "果然！不管從哪裡採到的，閃爍週期都是 7.3 秒。"), L("kettle", "嗶？！跟先驅者七號的錄音一樣！小鍋就說著陸艙的感測器沒有壞！"), L("mira", "……四十年前就有了？這不是巧合。有什麼東西，一直在發出訊號。") },
             },
             new QuestDef
             {
                 Id = "c3_depth", Chapter = 3, Title = "訊號的源頭", Desc = "探勘到地下 130 公尺",
                 Goal = Goal.MaxStat, Key = "maxdepth", Target = 130, RewardMoney = 450, RewardItems = R("seed:strawberry", 3),
-                Intro = new[] { L("mira", "我用地震儀定位了訊號，源頭在非常深的地方。至少一百三十公尺以下。"), L("ade", "那裡冷到連雷射都會結霜……先把採礦雷射升級吧。") },
+                Intro = new[] { L("mira", "我用地震儀定位了訊號，源頭在非常深的地方。至少一百三十公尺以下。"), L("ade", "那裡是熔岩層，熱到連雷射都會過熱……先把採礦雷射和太空衣升級吧。") },
                 Done = new[] { L("you", "（在一百三十公尺深的地方，岩壁上的紫色結晶隨著同樣的節奏微微發光。）"), L("mira", "稀土結晶也在閃？它們和微生物是同一個系統的一部分！") },
             },
             new QuestDef
@@ -619,7 +621,7 @@ namespace MarsDiner
                 Id = "c4_rep", Chapter = 4, Title = "全殖民地的餐館", Desc = "餐館聲望達到 ★1100",
                 Goal = Goal.Rep, Target = 1100, RewardMoney = 1500,
                 Intro = new[] { L("gray", "一道菜好吃不算什麼。我想看的是：這裡的每個人，是不是每天都吃得開心。") },
-                Done = new[] { L("gray", "我看了三週。礦工、工程師、小孩，每個人晚上都在這裡笑。\n這就是我報告的結論。") },
+                Done = new[] { L("gray", "我每天晚上都坐在角落看。礦工、工程師、機器人，每個人都在這裡笑。\n這就是我報告的結論。") },
             },
             new QuestDef
             {
@@ -627,7 +629,7 @@ namespace MarsDiner
                 Goal = Goal.MaxStat, Key = "vip", Target = 3, RewardMoney = 2400, RewardItems = R("pearl", 2),
                 Intro = new[]
                 {
-                    L("gray", "我在這裡吃了三週。最後一晚，我要正式評鑑。"),
+                    L("gray", "過幾天我就要回地球了。離開之前，我要正式評鑑。"),
                     L("gray", "我會點三道菜，每一道告訴你我想吃什麼口味。讓我等太久，那一道就不算分。"),
                     L("kettle", "（小聲）主廚，菜單要排得多樣一點，辣的、甜的、海味的都放一些！"),
                 },
@@ -641,7 +643,7 @@ namespace MarsDiner
                 Intro = new[] { L("ade", "葛雷的報告得用通訊塔發回地球。最後一棟了，需要金礦和稀土！") },
                 Done = new[]
                 {
-                    N("通訊塔把葛雷的報告送回地球。三天後，回覆來了。"),
+                    N("通訊塔把葛雷的報告送回地球。那天傍晚，回覆就來了。"),
                     L("lia", "「赤岩殖民地，准予永久設立。」……我們留下來了。"),
                     L("gray", "我會再來的。下次，我想吃那道會唱歌的聖代。"),
                     L("mira", "主廚……恭喜。但訊號變強了。它好像，在叫我們過去。"),
@@ -686,7 +688,7 @@ namespace MarsDiner
                 Done = new[]
                 {
                     L("elder", "……燈、碗、地圖。都是我們的。"),
-                    L("elder", "一萬年前，天空變薄，河流乾掉。我們跟著心臟的溫度，一層一層往下走。"),
+                    L("elder", "一萬年前，天空變薄，河流乾掉。祖先跟著心臟的溫度，一層一層往下走。"),
                     L("elder", "心臟一直替我們保溫。現在它醒了，是因為它聽見了——地表又有人在煮飯了。"),
                     L("mira", "……所以它不是危險。它是在打招呼。"),
                 },
@@ -722,7 +724,7 @@ namespace MarsDiner
                 Intro = new[]
                 {
                     L("lia", "在決定怎麼處理這個發現之前，我想辦一場慶典。殖民地的人、還有晶語族，同一張桌子。"),
-                    L("elder", "一萬年來，我們第一次上到地表吃飯。……我會帶村子裡的人一起來。"),
+                    L("elder", "上次，是我一個人上來。這次，我帶整個村子一起來。……一萬年來，第一次。"),
                     L("kettle", "嗶嗶嗶！全員出動！小鍋會火力全開！晚上客人會很多喔！"),
                 },
                 Night = new[] { N("【火星之心慶典】餐館門口掛滿了發光的結晶，晶語族的村民一個一個走上地表。"), L("kettle", "嗶！今晚營收 $6500！晶語族的客人小費很大方喔！") },
@@ -886,7 +888,7 @@ namespace MarsDiner
                 {
                     L("lia", "維克多在軌道站下了戰帖。同一個晚上，看哪一邊賺得多。"),
                     L("victor", "Nova Dine 的分店一晚做八千塊。你的小餐館做得到嗎？"),
-                    L("lia", "接下來每天晚上都算數，只要有一晚超過 $8000 就贏了。菜單排好一點，主廚。"),
+                    L("lia", "哪一天應戰，由我們決定。菜單和食材都準備好了，再告訴小鍋。輸了的話，要等三天才能再比。"),
                 },
                 Night = new[] { N("【料理對決之夜】Nova Dine 的分店今晚也開張了。"), L("kettle", "嗶！今晚營收超過 $8000 就贏了！貴的菜多排一點！") },
                 Done = new[] { L("lia", "八千塊……你真的辦到了。軌道站的人說，Nova Dine 那邊只坐了一半。") },
@@ -951,13 +953,13 @@ namespace MarsDiner
                 Intro = new[]
                 {
                     L("elder", "守衛睡了。現在，可以看畫了。"),
-                    L("elder", "村子的牆上，有三幅畫。光照對了地方，畫才會說話。"),
+                    L("elder", "村子的牆上，有三幅畫。光照對了地方，畫才會說話。井還沒修好，先借你的頭燈。"),
                     L("elder", "我的眼睛，已經轉不動那些鏡子了。你來。"),
                 },
                 Done = new[]
                 {
                     L("elder", "河、冰、還有心。……三幅畫，說的是同一件事。"),
-                    L("mira", "（無線電）主廚，我把畫抄下來了。第二幅的那顆心……是不是就是火星之心？"),
+                    L("mira", "（無線電）主廚，我把畫抄下來了。第三幅的那顆心……是不是就是火星之心？"),
                     L("elder", "我們不是住在地底的人。我們只是，還沒回家。"),
                 },
             },
@@ -1032,7 +1034,7 @@ namespace MarsDiner
                 },
                 Done = new[]
                 {
-                    L("town_kid", "他們說下次還要來！我把我的彈珠分給灰灰了，他說那是「小小的太陽」。"),
+                    L("town_kid", "他們說下次還要來！我把我的彈珠分給小石了，他說那是「小小的太陽」。"),
                     L("town_kid", "……主廚，以後他們可以每天都來上學嗎？"),
                 },
             },
@@ -1042,7 +1044,7 @@ namespace MarsDiner
                 Goal = Goal.MaxStat, Key = "fest", Target = 40, NightServed = true, RewardMoney = 6400, RewardItems = R("seed:strawberry", 6),
                 Intro = new[]
                 {
-                    L("kettle", "嗶嗶！長老說，晶語族每一萬年會辦一次祭典。今年要在我們的餐館辦！"),
+                    L("kettle", "嗶嗶！晶語族的祭典，已經一萬年沒有辦過了！長老說，今年要在我們的餐館辦！"),
                     L("kettle", "村民會一個一個走上來，一晚要出 40 份才夠！食材多準備一點！"),
                 },
                 Night = new[] { N("【晶語族祭典夜】餐館門口掛滿了發光的結晶。"), L("kettle", "嗶！今晚出餐 40 份！客人會來得比較快喔！") },
@@ -1171,10 +1173,11 @@ namespace MarsDiner
                 Goal = Goal.Stat, Key = "boss_fireray", Target = 1, RewardMoney = 7200, RewardItems = R("rare", 3),
                 Intro = new[]
                 {
+                    L("lia", "阿德從宿舍打無線電過來。……我什麼都沒聽到。你們慢慢講。"),
                     L("ade", "（無線電）主廚，我是阿德。我雖然停職了，但無線電還是可以用。"),
                     L("ade", "無人機的記憶體還缺一塊，掉在飛鰩的巢裡。那傢伙會從熔岩上方俯衝，衝完會停一下，那時候打！"),
                 },
-                Done = new[] { L("ade", "記憶體找到了！裡面有完整的通訊紀錄……維克多，跑不掉了。") },
+                Done = new[] { L("lia", "記憶體讀出來了。阿德也在線上。"), L("ade", "（無線電）裡面有完整的通訊紀錄……維克多，跑不掉了。") },
             },
             new QuestDef
             {
@@ -1189,20 +1192,22 @@ namespace MarsDiner
                 Done = new[]
                 {
                     L("lia", "……我當指揮官這麼多年，第一次在公聽會上想拍手。"),
-                    L("lia", "可是，維克多還沒有認輸。"),
+                    L("lia", "調查員說，阿德的停職會撤銷，公文這幾天就到。"),
+                    L("lia", "可是，赤岩的補給航線還在維克多手上。他不肯放。"),
                 },
             },
             new QuestDef
             {
-                Id = "c8_duel", Chapter = 8, Title = "料理對決 #2", Desc = "和維克多本人對決：一晚營收達到 $9500",
-                Goal = Goal.MaxStat, Key = "duel2", Target = 9500, RewardMoney = 9600,
+                Id = "c8_duel", Chapter = 8, Title = "料理對決 #2", Desc = "和維克多本人對決：一晚營收達到 $14000",
+                Goal = Goal.MaxStat, Key = "duel2", Target = 14000, RewardMoney = 9600,
                 Intro = new[]
                 {
-                    L("lia", "維克多提出了一個條件：再比一次。他贏了，這件事就到此為止，公司不再追究；他輸了，就親自道歉。"),
-                    L("victor", "這次我親自下廚。一晚九千五。你輸了，赤岩的補給航線就歸 Nova Dine。"),
-                    L("lia", "……主廚，你決定。我相信你。"),
+                    L("lia", "維克多說，要他把補給航線還給我們，可以。但是要再比一次。"),
+                    L("victor", "這次我親自下廚。我輸了，航線還你們，我親自去道歉。你輸了，準備好了再來。我等你。"),
+                    L("victor", "……我只是想知道，我到底輸在哪裡。"),
+                    L("lia", "主廚，哪一天應戰，你來決定。"),
                 },
-                Night = new[] { N("【料理對決之夜】維克多親自站上了 Nova Dine 的爐台。"), L("kettle", "嗶！今晚營收超過 $9500 就贏了！為了阿德！") },
+                Night = new[] { N("【料理對決之夜】維克多親自站上了 Nova Dine 的爐台。"), L("kettle", "嗶！今晚營收超過 $14000 就贏了！為了阿德！") },
                 Done = new Line[0],
             },
             // ================================================================ 第九章　沙暴之年
@@ -1295,18 +1300,6 @@ namespace MarsDiner
             },
             new QuestDef
             {
-                Id = "c9_eye", Chapter = 9, Title = "沙暴之眼", Desc = "打倒水手谷峽谷最深處的沙暴之眼", Site = "canyon",
-                Goal = Goal.Stat, Key = "boss_stormeye", Target = 1, RewardMoney = 8000, RewardItems = R("gold", 5),
-                Intro = new[]
-                {
-                    L("mira", "那團沙……我分析了你傳回來的影像。它在吸收沙暴的能量。"),
-                    L("mira", "它越大，地表的沙暴就越強。打散它，沙暴說不定會提早結束。"),
-                    L("mira", "它會跟著你飄。保持距離，雷射不要停。"),
-                },
-                Done = new[] { L("mira", "氣象站回報：風速降了三成！……主廚，你打散了一場沙暴。") },
-            },
-            new QuestDef
-            {
                 Id = "c9_stew", Chapter = 9, Title = "一鍋湯", Desc = "用大家湊出來的食材，端出「沙暴大鍋湯」15 份",
                 Goal = Goal.Stat, Key = "dish_stormstew", Target = 15, RewardMoney = 5400, RewardItems = R("seed:potato", 6, "seed:wheat", 6),
                 Intro = new[]
@@ -1323,8 +1316,8 @@ namespace MarsDiner
             // v0.71 維克多：從對手變成端盤子的人
             new QuestDef
             {
-                Id = "c9_victor", Chapter = 9, Title = "端盤子的人", Desc = "維克多來幫忙：一個晚上出餐 26 份",
-                Goal = Goal.MaxStat, Key = "helpnight", Target = 26, NightServed = true, RewardMoney = 7000,
+                Id = "c9_victor", Chapter = 9, Title = "端盤子的人", Desc = "維克多來幫忙：一個晚上出餐 34 份",
+                Goal = Goal.MaxStat, Key = "helpnight", Target = 34, NightServed = true, RewardMoney = 7000,
                 Intro = new[]
                 {
                     L("kettle", "嗶。主廚，門口站著一個人。他已經站了十分鐘了。"),
@@ -1344,16 +1337,34 @@ namespace MarsDiner
             },
             new QuestDef
             {
-                Id = "c9_relief", Chapter = 9, Title = "救災之夜", Desc = "沙暴期間出餐 120 份，餵飽躲進殖民地的每一個人",
-                Goal = Goal.Stat, Key = "served", Target = 120, RewardMoney = 9600,
+                Id = "c9_relief", Chapter = 9, Title = "救災之夜", Desc = "沙暴期間請大家吃飯：出餐 120 份，不收錢",
+                Goal = Goal.Stat, Key = "served", Target = 120, RewardMoney = 24000,
                 Intro = new[]
                 {
                     L("lia", "軌道站、礦場、還有 Nova Dine 的員工……沙暴把所有人都趕進了赤岩。"),
                     L("lia", "餐館是全殖民地唯一有熱食的地方。接下來幾個晚上，請你餵飽他們。總共 120 份。"),
-                    L("kettle", "嗶！小鍋已經把大鍋子都洗好了！"),
+                    L("kettle", "嗶！小鍋把收銀機收起來了！這幾天，全部請客！"),
+                    L("lia", "……謝謝你。議會的救災補助一到，我會全部撥給餐館。"),
                 },
-                Night = new[] { N("【救災之夜】躲沙暴的人擠滿了餐館。"), L("kettle", "嗶！每一份都算數！能出多少就出多少！") },
-                Done = new Line[0],
+                Night = new[] { N("【救災之夜】躲沙暴的人擠滿了餐館。今晚不收錢。"), L("kettle", "嗶！每一份都算數！能出多少就出多少！請客的晚上，聲望會漲得比較快喔！") },
+                Done = new[]
+                {
+                    N("一百二十個碗，每一個都是空的。"),
+                    L("kettle", "帳本上，這幾天小鍋都寫「請客」。小鍋寫了一百二十次！"),
+                    L("lia", "大家都吃飽了。……接下來，該讓這場沙暴停下來了。"),
+                },
+            },
+            new QuestDef
+            {
+                Id = "c9_eye", Chapter = 9, Title = "沙暴之眼", Desc = "打倒水手谷峽谷最深處的沙暴之眼", Site = "canyon",
+                Goal = Goal.MaxStat, Key = "boss_stormeye", Target = 1, RewardMoney = 8000, RewardItems = R("gold", 5),
+                Intro = new[]
+                {
+                    L("mira", "你說過，峽谷底下有一團會發光的沙。我把你傳回來的影像分析完了。它在吸收沙暴的能量。"),
+                    L("mira", "它越大，地表的沙暴就越強。打散它，這場沙暴就會停。"),
+                    L("mira", "它會跟著你飄。保持距離，雷射不要停。"),
+                },
+                Done = new[] { L("mira", "氣象站回報：風速一直在降、一直在降……零了！主廚，你打散了一場沙暴！") },
             },
             // ================================================================ 第十章　兩顆星球的餐桌
             // v0.71 結局的三種想法，先從居民口中聽到
@@ -1381,7 +1392,9 @@ namespace MarsDiner
                 Intro = new[]
                 {
                     L("mira", "火星之心的正下方，有一個從來沒人去過的洞窟。影子就是從那裡長出來的。"),
-                    L("mira", "整片都是深淵，高壓又黑暗。太空衣 Lv4、火把帶滿。出發時選「地心洞窟」。"),
+                    L("mira", "它跟赤岩的深度不一樣，是從旁邊的裂縫斜斜地繞下去。高壓又黑暗，太空衣 Lv4、火把帶滿。出發時選「地心洞窟」。"),
+                    N("你把每一個潛點帶回來的食材都裝進背包。"),
+                    L("town_kid", "主廚！一定要回來喔！晚宴還要喝我的番茄湯！"),
                 },
                 Done = new[] { L("mira", "一百五十公尺……你的無線電裡，全是那個心跳的聲音。又快又亂。") },
             },
@@ -1430,18 +1443,18 @@ namespace MarsDiner
             },
             new QuestDef
             {
-                Id = "c10_soup", Chapter = 10, Title = "祖先的湯", Desc = "照長老的記憶，端出「祖先的湯」8 份", Site = "temple",
+                Id = "c10_soup", Chapter = 10, Title = "祖先的湯", Desc = "照著晶語族的歌，端出「祖先的湯」8 份", Site = "temple",
                 Goal = Goal.Stat, Key = "dish_ancestorsoup", Target = 8, RewardMoney = 9000, RewardItems = R("crystalherb", 4),
                 Intro = new[]
                 {
                     L("kettle", "嗶！長老把那支湯匙拿來了！離開地表前的最後一晚，全族一起喝的那鍋湯！"),
-                    L("elder", "湯匙還在，做法沒有了。我只記得有香草、有冰，喝完以後，手會發光。"),
+                    L("elder", "湯匙還在，做法沒有了。只剩下一首歌，唱著有香草、有冰，喝完以後，手會發光。"),
                     L("kettle", "香草、冰、會發光的……小鍋知道了！主廚，先煮 8 碗試試看！"),
                 },
                 Done = new[]
                 {
                     L("kettle", "嗶……長老把碗舔乾淨了。大家都舔了。小鍋今天不用洗碗。"),
-                    L("elder", "就是這個味道。……那天晚上每個人都有一碗。我一直覺得，好像漏了誰。"),
+                    L("elder", "歌裡唱的，就是這個味道。……歌還唱，那天晚上每個人都有一碗。我一直覺得，好像漏唱了誰。"),
                 },
             },
             new QuestDef
@@ -1473,15 +1486,15 @@ namespace MarsDiner
             },
             new QuestDef
             {
-                Id = "c10_banquet", Chapter = 10, Title = "最終晚宴", Desc = "最終晚宴：一晚營收達到 $10500，招待地球代表團",
-                Goal = Goal.MaxStat, Key = "banquet", Target = 10500, RewardMoney = 24000,
+                Id = "c10_banquet", Chapter = 10, Title = "最終晚宴", Desc = "最終晚宴：一晚營收達到 $17500，招待地球代表團",
+                Goal = Goal.MaxStat, Key = "banquet", Target = 17500, RewardMoney = 24000,
                 Intro = new[]
                 {
                     L("lia", "今天晚上就是晚宴了。吃完這頓飯，代表團要帶一個答案回地球。"),
                     L("gray", "我跟代表團一起來的。這次我只是客人，不寫評論。……大概吧。"),
                     L("lia", "主廚，拿出你全部的本事吧。"),
                 },
-                Night = new[] { N("【最終晚宴】地球代表團、晶語族、殖民地的大家，都坐進了餐館。"), L("kettle", "嗶！今晚營收 $10500！主廚，最後一晚了，加油！") },
+                Night = new[] { N("【最終晚宴】地球代表團、晶語族、殖民地的大家，都坐進了餐館。"), L("kettle", "嗶！今晚營收 $17500！主廚，最後一晚了，加油！") },
                 Done = new[] { N("晚宴結束了。可是沒有人想走。") },
             },
 
@@ -1490,9 +1503,9 @@ namespace MarsDiner
         /// <summary>
         /// 任務清單的版本（存在旗標 qver）。每次在中間插入任務就加一版，並把新任務記進 Inserted，
         /// 舊存檔讀檔時照任務 id 換算位置（Story.Migrate）。
-        /// 0／1：v0.63 以前　2：v0.64 第 1～4 章 Boss　3：v0.65 長老的託付　4：v0.66 第 2～4 章特別夜　5：v0.67 晶語族村落　6：v0.69 第 1、2 章加料　7：v0.70 第 6～8 章加料　8：v0.71 第 9、10 章加料
+        /// 0／1：v0.63 以前　2：v0.64 第 1～4 章 Boss　3：v0.65 長老的託付　4：v0.66 第 2～4 章特別夜　5：v0.67 晶語族村落　6：v0.69 第 1、2 章加料　7：v0.70 第 6～8 章加料　8：v0.71 第 9、10 章加料　9：v0.72 沙暴之眼移到第 9 章最後
         /// </summary>
-        public const int QuestVersion = 8;
+        public const int QuestVersion = 9;
         static readonly Dictionary<int, string[]> Inserted = new Dictionary<int, string[]>
         {
             { 2, new[] { "c1_worm", "c2_crab", "c3_spore", "c4_wyrm" } },
@@ -1509,57 +1522,89 @@ namespace MarsDiner
         {
             var skip = new HashSet<string>();
             foreach (var kv in Inserted) if (kv.Key > ver) foreach (var id in kv.Value) skip.Add(id);
-            return Quests.Where(q => !skip.Contains(q.Id)).Select(q => q.Id).ToArray();
+            var ids = Quests.Where(q => !skip.Contains(q.Id)).Select(q => q.Id).ToList();
+            if (ver < 9 && ids.Remove("c9_eye")) // v0.72 以前，沙暴之眼排在「一鍋湯」（更早是「救災之夜」）前面
+            {
+                int at = ids.IndexOf("c9_stew");
+                ids.Insert(at >= 0 ? at : ids.IndexOf("c9_relief"), "c9_eye");
+            }
+            return ids.ToArray();
         }
 
         /// <summary>結局名稱（v0.71：台詞、條件、播放都在 Endings）。</summary>
         public static string EndingName(int e) { return "結局　" + Endings.Name(e); }
 
         // ---------------------------------------------------------------- 閒聊（沒有劇情時和 NPC 說話）
-        static readonly Dictionary<string, string[][]> chatter = new Dictionary<string, string[][]>
+
+        /// <summary>v0.72：一句閒聊，第幾章到第幾章會講；Need＝還要符合的條件（人來了、東西蓋好了、還沒解決……）。</summary>
+        class Chat { public string Npc, Text; public int From, To; public System.Func<bool> Need; }
+        static Chat C(string npc, int from, int to, string text, System.Func<bool> need = null) { return new Chat { Npc = npc, From = from, To = to, Text = text, Need = need }; }
+        const int End = 11; // 看完結局之後
+
+        static readonly Chat[] chats =
         {
-            // 每個角色：[第 1~2 章, 第 3~4 章, 終章以後]
-            { "lia", new[]
-                {
-                    new[] { "殖民地的每一份補給都很珍貴。你的廚房，是大家撐下去的理由。", "我每天早上都會巡一次小鎮。今天的天空，紅得跟昨天一樣。" },
-                    new[] { "地球的回覆越來越客氣了。都是你的功勞。", "米拉那邊的研究……老實說，我有點擔心。" },
-                    new[] { "赤岩會一直在這裡。你也是。", "有空來指揮中心喝杯熱可可吧，雖然是粉泡的。" },
-                } },
-            { "ade", new[]
-                {
-                    new[] { "鐵礦、銅礦、鈦礦！有礦就有建築，有建築就有未來！", "荒地裡有些廢料堆，撿回來的金屬也能用喔。" },
-                    new[] { "精煉廠的爐子我調了三天三夜。你聞得到焦味嗎？那是成功的味道。", "下次挖到金礦先給我看一眼，就看一眼。" },
-                    new[] { "我在想下一棟要蓋什麼……火星遊樂園怎麼樣？", "通訊塔現在每天都收到地球的訂位信，好扯。" },
-                } },
-            { "mira", new[]
-                {
-                    new[] { "地底的微生物會發光，你看過嗎？很漂亮的。", "我在實驗室養了一些火星菇，它們長得比地球的快。" },
-                    new[] { "7.3 秒……我現在連作夢都在數這個節奏。", "結晶裡的水，比地表的冰還要乾淨。" },
-                    new[] { "我每天都會去確認它的心跳。今天也很平穩。", "謝謝你陪我走到最深的地方。" },
-                } },
-            { "kettle", new[]
-                {
-                    new[] { "嗶！今天的菜單是什麼？小鍋已經熱好鍋子了！", "嗶嗶！冷藏庫的食材記得早上確認一下喔！" },
-                    new[] { "嗶！評論家先生來了之後，小鍋每天擦盤子擦到發亮！", "小鍋發現，客人吃到喜歡的菜時，聲望會跳得特別高！" },
-                    new[] { "嗶嗶～小鍋覺得，火星是全宇宙最好吃的星球！", "今天也要開店喔，主廚！" },
-                } },
-            { "gray", new[]
-                {
-                    new[] { "……" },
-                    new[] { "一道好菜，是讓人想再回來的菜。", "我在地球吃過三千家餐廳。這裡是第一家讓我想留下來的。" },
-                    new[] { "下次來，我要點那道會唱歌的聖代。", "我的新書書名叫《紅色星球的餐桌》。你是第一章。" },
-                } },
+            C("lia", 1, 2, "殖民地的每一份補給都很珍貴。你的廚房，是大家撐下去的理由。"),
+            C("lia", 1, 3, "我每天早上都會巡一次小鎮。今天的天空，紅得跟昨天一樣。"),
+            C("lia", 3, 5, "地球的回覆越來越客氣了。都是你的功勞。"),
+            C("lia", 3, 4, "米拉那邊的研究……老實說，我有點擔心。", () => Colony.Arrived("mira")),
+            C("lia", 5, 5, "慶典的事交給我。你只要想菜單就好。"),
+            C("lia", 6, 7, "以前，地圖上只有赤岩。現在我每個禮拜都要換一張新的。"),
+            C("lia", 6, 7, "Nova Dine 的傳單，我都拿來當便條紙。紙質很好。"),
+            C("lia", 8, 8, "阿德的工作，我先頂著。……他的咖啡杯，我放在原來的位子。", () => Story.AdeAway),
+            C("lia", 9, 9, "我每天早上都點一次名。一個都沒有少。", () => Story.Storm),
+            C("lia", 9, 9, "風聲聽久了，反而睡得著。……騙你的。", () => Story.Storm),
+            C("lia", 10, 10, "不管大家怎麼選，我都會站在你旁邊。"),
+            C("lia", End, End, "赤岩會一直在這裡。你也是。"),
+            C("lia", End, End, "有空來指揮中心喝杯熱可可吧，雖然是粉泡的。"),
+
+            C("ade", 1, 3, "鐵礦、銅礦、鈦礦！有礦就有建築，有建築就有未來！"),
+            C("ade", 1, 4, "荒地裡有些廢料堆，撿回來的金屬也能用喔。"),
+            C("ade", 3, 5, "精煉廠的爐子我調了三天三夜。你聞得到焦味嗎？那是成功的味道。", () => Story.IsDone("c3_refinery")),
+            C("ade", 3, 7, "下次挖到金礦先給我看一眼，就看一眼。"),
+            C("ade", 5, 7, "我在想下一棟要蓋什麼……火星遊樂園怎麼樣？"),
+            C("ade", 5, 7, "通訊塔現在每天都收到地球的訂位信，好扯。"),
+            C("ade", 9, 9, "通訊塔歪了七度。我量過了，剛剛好七度。等風停，我就爬上去扶正它。", () => Story.Storm),
+            C("ade", 9, 9, "防護罩的洞，我和芮塔一個一個在補。她說我補得很醜。", () => Story.Storm),
+            C("ade", 10, 10, "全殖民地的螺絲，我都檢查過一遍了。……沒事做的時候，我手會癢。"),
+            C("ade", End, End, "火星遊樂園的設計圖，我畫好了！莉亞說，先蓋廁所。"),
+            C("ade", End, End, "下次挖到金礦先給我看一眼，就看一眼。"),
+
+            C("mira", 3, 4, "地底的微生物會發光，你看過嗎？很漂亮的。"),
+            C("mira", 3, 5, "我在實驗室養了一些火星菇，它們長得比地球的快。"),
+            C("mira", 3, 7, "7.3 秒……我現在連作夢都在數這個節奏。", () => Story.IsDone("c3_microbe")),
+            C("mira", 4, 7, "結晶裡的水，比地表的冰還要乾淨。"),
+            C("mira", 6, 8, "我每天都會去確認它的心跳。今天也很平穩。"),
+            C("mira", 9, 9, "它今天跳得比昨天快一點點。……希望是我數錯了。"),
+            C("mira", 9, 9, "風把實驗室的窗戶吹得一直響。我在算，每兩聲中間隔幾秒。", () => Story.Storm),
+            C("mira", 10, 10, "我把錄音放給艾克斯聽。他第一次，什麼話都沒有說。", () => !Story.IsDone("c10_shadow")),
+            C("mira", 10, 10, "回到 7.3 秒了。我昨天晚上，終於睡了八個小時。", () => Story.IsDone("c10_shadow")),
+            C("mira", End, End, "謝謝你陪我走到最深的地方。"),
+            C("mira", End, End, "我在寫一本書。第一句是：「它一直都活著。」"),
+
+            C("kettle", 1, 2, "嗶！今天的菜單是什麼？小鍋已經熱好鍋子了！"),
+            C("kettle", 1, 4, "嗶嗶！冷藏庫的食材記得早上確認一下喔！"),
+            C("kettle", 2, 6, "小鍋發現，客人吃到喜歡的菜時，聲望會跳得特別高！"),
+            C("kettle", 4, 4, "嗶！評論家先生來了之後，小鍋每天擦盤子擦到發亮！", () => Colony.Arrived("gray")),
+            C("kettle", 5, End, "嗶嗶～小鍋覺得，火星是全宇宙最好吃的星球！"),
+            C("kettle", 7, 7, "晶語族的客人喝湯都沒有聲音。小鍋喜歡有聲音的！可是小鍋很有禮貌，沒有說。"),
+            C("kettle", 8, 8, "阿德的位子，小鍋每天都有擦。", () => Story.AdeAway),
+            C("kettle", 9, 9, "嗶。外面在吹沙子，鍋子裡在冒泡泡。小鍋比較喜歡泡泡。", () => Story.Storm),
+            C("kettle", 10, 10, "晚宴的桌布，小鍋燙好了。燙了四次。"),
+            C("kettle", 1, End, "今天也要開店喔，主廚！"),
+
+            C("gray", 4, 4, "一道好菜，是讓人想再回來的菜。"),
+            C("gray", 4, 4, "我在地球吃過三千家餐廳。這裡是第一家，讓我忘記拿筆的。"),
+            C("gray", 10, 10, "我答應過，會再來的。那道會唱歌的聖代，還在菜單上吧？"),
+            C("gray", End, End, "下次來，我還要點那道會唱歌的聖代。"),
+            C("gray", End, End, "我的新書書名叫《紅色星球的餐桌》。你是第一章。"),
         };
 
         public static Line Chatter(string npc, int chapter, int day)
         {
             if (npc == "elder") return Village.ElderChatter(); // v0.67
-            string[][] sets;
-            if (!chatter.TryGetValue(npc, out sets)) return new Line { Speaker = npc, Text = "……" };
-            int band = chapter <= 2 ? 0 : (chapter <= 4 ? 1 : 2);
-            if (Story.AllDone && Story.Ending != 0) band = 2;
-            var lines = sets[band];
-            return new Line { Speaker = npc, Text = lines[(day + npc.Length) % lines.Length] };
+            if (Story.AllDone && Story.Ending != 0) chapter = End;
+            var lines = chats.Where(c => c.Npc == npc && chapter >= c.From && chapter <= c.To && (c.Need == null || c.Need())).ToArray();
+            return new Line { Speaker = npc, Text = lines.Length == 0 ? "……" : lines[(day + npc.Length) % lines.Length].Text };
         }
 
         public static readonly Line[] AfterEnding =

@@ -310,8 +310,8 @@ namespace MarsDiner
         void BuildDiner(Transform p)
         {
             int next = GameState.NextStarAt;
-            Ui.Label(p, "評價 " + Ui.Y(GameState.StarText) + "　聲望 " + GameState.Reputation + (next > 0 ? "／下一顆星 " + next : "（最高）") +
-                "\n<size=12>星越多：客人來得越快、菜價與小費越高；3 星起會有特殊客人（美食評論家、礦工隊長、星際商人）。</size>", 18);
+            Ui.Label(p, "評價 " + Ui.Y(GameState.StarText) + "　聲望 " + GameState.Reputation + (next > 0 ? "／" + GameState.NextStarName + " " + next : "（最高）") +
+                "\n<size=12>星越多：客人來得越快、菜價與小費越高；3 星起會有特殊客人。滿 5 星之後變「名店」，每升一級菜價 +2%。</size>", 18);
 
             Ui.Label(p, Ui.C("■ 員工") + "<size=12>　每晚打烊時付薪水，可以隨時解僱</size>", 18);
             foreach (var st in GameState.Staff)

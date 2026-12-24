@@ -63,10 +63,10 @@ namespace MarsDiner
             s.Robot = robot;
             s.Stars = Mathf.Clamp(3 + (ratio > 0.5f ? 1 : 0) + (prime || hot ? 1 : 0) + (Skills.StarChef ? 1 : 0), 3, 5);
             s.Likes = s.Stars * 37 + Random.Range(5, 60) + GameState.Stars * 20;
-            s.Bonus = (s.Stars * 10 + dish.Price / 4) * (Skills.StarChef ? 2 : 1); // v0.45 料理徽章「名廚」
+            s.Bonus = Story.Storm ? 0 : (s.Stars * 10 + dish.Price / 4) * (Skills.StarChef ? 2 : 1); // v0.45 料理徽章「名廚」
             GameState.Money += s.Bonus;
             GameState.Reputation += s.Stars >= 5 ? 2 : 1;
-            Marsgram.AddFollowers(s.Likes / 8); // v0.62：美食頻道轉播也會漲地球支援度
+            if (!Story.Storm) Marsgram.AddFollowers(s.Likes / 8); // v0.62：美食頻道轉播也會漲地球支援度
             Goals.AddXp(5);
         }
 
@@ -159,7 +159,7 @@ namespace MarsDiner
             }
             yield return Wait(0.3f);
 
-            var post = Ui.Label(cv.transform, "地球美食頻道轉播！　觀看 " + Ui.Y("+" + Likes) + "　地球支援度 +" + (Likes / 8) + "　話題獎金 " + Ui.Y("$" + Bonus) + "　聲望 +" + (Stars >= 5 ? 2 : 1),
+            var post = Ui.Label(cv.transform, Story.Storm ? "通訊中斷，沒有轉播。小鍋先錄下來，等風停了再寄！　聲望 +" + (Stars >= 5 ? 2 : 1) : "地球美食頻道轉播！　觀看 " + Ui.Y("+" + Likes) + "　地球支援度 +" + (Likes / 8) + "　話題獎金 " + Ui.Y("$" + Bonus) + "　聲望 +" + (Stars >= 5 ? 2 : 1),
                                 22, null, false, TextAnchor.MiddleCenter);
             Ui.Place(post.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -240), new Vector2(1100, 40));
             Sfx.Play("goal");

@@ -317,9 +317,9 @@ namespace MarsDiner
             Story.Tick();
             var lines = new List<string>();
             lines.Add("服務客人：" + Ui.Y(served + "") + " 位　　等太久生氣離開：" + lost + " 位");
-            lines.Add("今晚營收：" + Ui.Y("$" + income) + "（其中小費 $" + tips + "）");
+            lines.Add(NightPhase.LastFree ? "今晚營收：" + Ui.Y("$0") + "（請客 " + served + " 份）" : "今晚營收：" + Ui.Y("$" + income) + "（其中小費 $" + tips + "）");
             lines.Add("餐館評價：" + Ui.Y(GameState.StarText) + "　聲望 " + GameState.Reputation +
-                      (GameState.NextStarAt > 0 ? "（下一顆星：" + GameState.NextStarAt + "）" : "（最高評價！）"));
+                      (GameState.NextStarAt > 0 ? "（" + GameState.NextStarName + "：" + GameState.NextStarAt + "）" : "（最高評價！）"));
             int wages = GameState.Wages;
             if (wages > 0)
             {

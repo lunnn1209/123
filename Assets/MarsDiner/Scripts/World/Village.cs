@@ -29,6 +29,8 @@ namespace MarsDiner
         public static bool Found { get { return GameState.Flag("village_found") > 0; } }
         /// <summary>長老歡迎過你了（舊存檔已經過了第 3 章也算）。</summary>
         public static bool Welcomed { get { return Story.IsDone("c3_village"); } }
+        /// <summary>v0.72 結局「會下雨的星球」：村子淹在水裡了，村民都搬到地表。</summary>
+        public static bool Sunk { get { return Endings.World == Endings.Rain; } }
         public static bool PassageOpen { get { return Found || Welcomed; } }
         /// <summary>地底的石門：接到「晶語族的村子」之後就在。</summary>
         public static bool GateOpen { get { return PassageOpen || Seeking; } }
@@ -201,7 +203,19 @@ namespace MarsDiner
                 Dark = new[] { "我不怕黑喔。……你可以在這裡多站一下嗎？", "那顆大結晶會跳！我數過，要數到七，再多一點點！" },
                 Bright = new[] { "我看得到自己的影子了！它一直學我！", "石碑上的字會動，我看過。阿音姐姐說那不是動，是在唱歌。", "上面有小孩嗎？他們也要學寫「光」嗎？" },
                 Out = new[] { "影子不見了……它是不是也怕守衛？" },
-                Later = new[] { "我認識小宇了！他說要帶我去看夕陽，藍色的！", "太陽真的是圓的！麵也真的是長的！咕嚕哥哥都沒有騙我！" } },
+                Later = new[] { "我認識小豆了！他說要帶我去看夕陽，藍色的！", "太陽真的是圓的！麵也真的是長的！咕嚕哥哥都沒有騙我！" } },
+            new Folk { Id = "vil_guang", Sprite = "Chars/vil_guang", Pos = new Vector2(22.2f, 8.4f),
+                Intro = new[] { "你、你好。我是光光。……你的頭上有一盞燈。你也是光井嗎？" },
+                Dark = new[] { "媽媽說，我的名字是「光」。可是我還沒有看過三口井一起亮。" },
+                Bright = new[] { "三口都亮了！現在我的名字，大家都看得到了。", "小石說他不怕黑。可是他都走在我後面。" },
+                Out = new[] { "……我把名字借給井，可不可以？" },
+                Later = new[] { "學校的窗戶好大。我每次都坐在有太陽的位子。", "我畫了一張地球。小豆說，海要再藍一點。" } },
+            new Folk { Id = "vil_stone", Sprite = "Chars/vil_stone", Pos = new Vector2(15.4f, 8.6f),
+                Intro = new[] { "我是小石。石伯是我爺爺。……我一點都不怕你喔。" },
+                Dark = new[] { "爺爺說井會好的。爺爺說的話都是真的。……大概。" },
+                Bright = new[] { "我幫爺爺汲水！一天只能汲一次，多汲會被罵。", "我撿到一顆圓圓的石頭。你要看嗎？只可以看，不可以拿。" },
+                Out = new[] { "我沒有哭。是水滴下來。" },
+                Later = new[] { "小豆分我一顆彈珠。裡面有一個小小的太陽！", "太陽晒久了，頭頂會燙燙的。好好玩。" } },
             new Folk { Id = "vil_ayin", Sprite = "Chars/vil_ayin", Pos = new Vector2(27.3f, 11.2f),
                 Intro = new[] { "……（她哼完最後一個音才睜開眼睛。）", "你好。我是阿音。村子的事情，都放在歌裡。石碑上的字，也是唱出來的。" },
                 Dark = new[] { "石碑要靠光井的光才讀得到。井不亮，字也睡著了。", "很久沒有唱亮的歌了。" },
@@ -665,6 +679,17 @@ namespace MarsDiner
         }
     }
 
+    /// <summary>會下雨的星球：密道底下已經是湖了。</summary>
+    public class SunkPassage : Interactable
+    {
+        public override string Prompt { get { return "往密道裡面看"; } }
+        public override void Interact(WorldPhase world)
+        {
+            world.FacePlayerToward(transform.position);
+            DialogueBox.Play(new[] { new Line { Text = "水已經漲到密道口了，清得看得到底。\n很深的地方，三口光井還亮著。村子的屋頂，在水裡慢慢地發光。" } }, null);
+        }
+    }
+
     // ================================================================ 早上世界的接點
 
     public partial class WorldPhase
@@ -675,6 +700,7 @@ namespace MarsDiner
         void AddVillage()
         {
             if (!Village.Evening && !Village.PassageOpen) return;
+            if (Village.Sunk && !Village.Evening) { AddVillagePassage(); return; }
             village = VillageRoom.Build(map);
             if (Village.Evening) return;
             var front = AddVillagePassage();
@@ -736,6 +762,7 @@ namespace MarsDiner
             var col = go.AddComponent<BoxCollider2D>();
             col.size = new Vector2(2.2f, 0.9f);
             col.offset = new Vector2(0, 0.6f);
+            if (Village.Sunk) { go.AddComponent<SunkPassage>().range = 1.8f; return go.transform; }
             var d = go.AddComponent<DoorLink>();
             d.label = "咕嚕的密道（往晶語族村落）";
             d.target = village.Entry;

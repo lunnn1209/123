@@ -97,7 +97,7 @@ namespace MarsDiner
 
         static string TourKey { get { var d = FieldTasks.Current; return d != null && d.Key == "guide" ? "guide" : "tour"; } } // v0.71 代表團也走這一套
         static string[] TourFolk { get { return TourKey == "guide" ? GuideFolk : KidFolk; } }
-        static readonly string[] KidFolk = { "vil_mimi", "vil_ayin", "vil_hui" };
+        static readonly string[] KidFolk = { "vil_mimi", "vil_guang", "vil_stone" };
         static readonly string[] TourPlace = { "咕嚕的密道", "溫室農場", "學校", "火星餐館" };
 
         /// <summary>第 n 站的位置：建築門口附近走得到的格子；那棟沒蓋就在廣場找一格。</summary>
@@ -184,8 +184,8 @@ namespace MarsDiner
                     DialogueBox.Play(new[]
                     {
                         L("vil_mimi", "主廚！我們準備好了！……上次上來是晚上，什麼都是黑的。"),
-                        L("vil_ayin", "長老說，白天的地表有一個很亮、很亮的東西，掛在天上。"),
-                        L("vil_hui", "……我先說喔，我一點都不怕。我只是走在後面。"),
+                        L("vil_guang", "長老說，白天的地表有一個很亮、很亮的東西，掛在天上。"),
+                        L("vil_stone", "……我先說喔，我一點都不怕。我只是走在後面。"),
                         N("三個晶語族的孩子瞇著眼睛，踏出了密道。火星的陽光，第一次照在他們身上。"),
                     }, done);
                     break;
@@ -196,25 +196,25 @@ namespace MarsDiner
                         if (c == 2 && GameState.Storage["tomato"] > 0) { GameState.Storage["tomato"]--; GameState.Reputation += 10; r = "是酸的！……後面又甜了！\n<color=#ffd24a>聲望 +10</color>"; }
                         else if (c == 3) { GameState.Seeds["tomato"] += 4; r = "水會跑進土裡，然後變成紅色的！\n<color=#ffd24a>小禾送的番茄種子 ×4</color>"; }
                         else { GameState.Storage["microbe"] += 3; Story.AddStat("got_microbe", 3); r = "暖暖的。……這個送你，我從家裡帶來的光。\n<color=#ffd24a>發光微生物 ×3</color>"; }
-                        DialogueBox.Play(new[] { L("vil_mimi", r), L("vil_hui", "……我也要摸。") }, done);
+                        DialogueBox.Play(new[] { L("vil_mimi", r), L("vil_stone", "……我也要摸。") }, done);
                     }, N("溫室裡一整排的綠葉。三個孩子站在門口，一步都不敢動。"));
                     break;
                 case 2:
                     DialogueBox.Play(new[]
                     {
                         L("town_kid", "你們就是地底來的同學嗎！我是小豆！我帶你們看我的位子！"),
-                        L("vil_ayin", "牆上那個圓圓的、藍色的，是什麼？"),
-                        L("town_kid", "是地球！我們以前的家。你們以前的家，就是這裡啊！"),
-                        N("阿音看著窗外的紅色平原，看了很久。"),
-                        L("vil_ayin", "……原來這裡，是我們的家。"),
+                        L("vil_guang", "牆上那個圓圓的、藍色的，是什麼？"),
+                        L("town_kid", "是地球！我以前的家。你們以前的家，就是這裡啊！"),
+                        N("光光看著窗外的紅色平原，看了很久。"),
+                        L("vil_guang", "……原來這裡，是我們的家。"),
                     }, done);
                     break;
                 default:
                     DialogueBox.Play(new[]
                     {
                         L("kettle", "嗶嗶！歡迎光臨！小鍋準備了三個小碗！湯已經吹涼了！"),
-                        L("vil_hui", "……我跟你說一個祕密。我剛剛其實有一點怕。"),
-                        L("vil_hui", "可是太陽好暖。跟光井一樣暖。"),
+                        L("vil_stone", "……我跟你說一個祕密。我剛剛其實有一點怕。"),
+                        L("vil_stone", "可是太陽好暖。跟光井一樣暖。"),
                         N("三個孩子牽著手，走進了餐館。"),
                     }, done);
                     break;
@@ -261,10 +261,10 @@ namespace MarsDiner
             { "miner", "晶語族的祭典。……好。我會把鞋子擦乾淨再去。" },
             { "bot", "叮咚！已加入行事曆！提醒事項：不可以把貴賓的結晶當成盤子收走！" },
             { "mechanic", "要不要我去把舞台的線路檢查一遍？……我不是期待，我是怕出事。" },
-            { "scientist", "一萬年一次！我要帶三台錄音機！不、五台！" },
+            { "scientist", "停了一萬年的祭典！我要帶三台錄音機！不、五台！" },
             { "alien", "主廚！！咕嚕的族人要跟咕嚕的朋友一起吃飯了！！咕嚕今天開始不吃點心！" },
             { "chef", "哼，那我也要出一道菜。先說好，我的攤子要擺在你隔壁。" },
-            { "traveler", "我去過二十七顆星球的祭典。這是第一次，有人親手把請帖拿給我。" },
+            { "traveler", "我去過十二顆星球的祭典。這是第一次，有人親手把請帖拿給我。" },
             { "officer", "……公司的守則沒有寫聯絡官可不可以參加祭典。那就是可以。" },
             { "kid", "哇！是真的請帖！上面的字會發光耶！我要裱起來！" },
         };

@@ -21,7 +21,9 @@ namespace MarsDiner
     /// <summary>一段居民心事件。Lines 裡開頭是「N:」的是旁白，其他都是那位居民說的話。</summary>
     public class HeartEvent
     {
-        public int Hearts, Gate;
+        public int Hearts;
+        /// <summary>v0.72：什麼時候才看得到（null＝隨時）。照任務進度，不照章節，才不會提早講出還沒發生的事。</summary>
+        public System.Func<bool> Need;
         public string Title, Keepsake;
         public string[] Lines;
     }
@@ -45,7 +47,7 @@ namespace MarsDiner
             "地平線的另一頭，還有別的地方。",
             "我們不是火星唯一的住民。",
             "太陽系最高的火山，正在甦醒。",
-            "一場吹了整個火星年的沙暴。",
+            "聽說，這場沙暴會吹上一整個火星年。",
             "地球和火星，終於坐上同一張桌子。",
         };
 

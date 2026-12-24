@@ -23,14 +23,24 @@ namespace MarsDiner
     {
         public const float Chance = 0.7f; // v0.69：事件變多，0.6 → 0.7
 
+        /// <summary>v0.72：大沙暴的時候不會發生的事（船降落不了、通訊斷了、沒有人在外面走）。</summary>
+        static readonly HashSet<string> NotInStorm = new HashSet<string>
+        {
+            "dust_storm", "supply_ship", "meteor_shower", "food_festival", "traveler_gift", "critic_booking", "aurora_night",
+            "airdrop", "trader", "radio_quiz", "rival_flyer", "tour_group", "inspection", "lost_drone",
+        };
+        /// <summary>要跟地球打交道的事：「火星的菜單」之後就沒有了。</summary>
+        static readonly HashSet<string> NeedEarth = new HashSet<string> { "supply_ship", "inspection", "rival_flyer" };
+        static bool Fits(string id) { return !(Story.Storm && NotInStorm.Contains(id)) && !(Endings.World == Endings.Menu && NeedEarth.Contains(id)); }
+
         static bool Diner { get { return GameState.Has("diner") || Colony.Legacy; } }
         static int Food { get { int n = 0; foreach (var k in GameState.FoodIds) n += GameState.Storage[k]; return n; } }
 
         public static readonly EventDef[] All =
         {
-            new EventDef { Id = "dust_storm", Name = "沙塵暴", Weight = 12, Tint = new Color(0.85f, 0.45f, 0.15f, 0.22f),
-                Desc = "一陣沙塵暴正掃過赤岩殖民地。視線變差、大家走路都慢吞吞的，小豆和叮咚躲在室內。\n不過風把地底的東西吹了出來：今天的採集點每次多採 1 個。" },
-            new EventDef { Id = "supply_ship", Ok = () => Endings.World != Endings.Menu, Name = "補給船抵達", Weight = 10,
+            new EventDef { Id = "dust_storm", Ok = () => Colony.Legacy || Story.Reached("c1_panels"), Name = "沙塵暴", Weight = 12, Tint = new Color(0.85f, 0.45f, 0.15f, 0.22f),
+                Desc = "一陣沙塵暴正掃過赤岩殖民地。視線變差、大家走路都慢吞吞的，怕風的人都躲在室內。\n不過風把地底的東西吹了出來：今天的採集點每次多採 1 個。" },
+            new EventDef { Id = "supply_ship", Name = "補給船抵達", Weight = 10,
                 Desc = "地球的補給船昨晚降落了！\n種子攤今天所有種子打七折。" },
             new EventDef { Id = "meteor_shower", Name = "流星雨", Weight = 10,
                 Desc = "昨晚下了一場流星雨，荒地和沙地上多了幾塊還在冒煙的隕石。\n找到它們按 E 撿起來，裡面有礦物。" },
@@ -131,7 +141,7 @@ namespace MarsDiner
             for (int i = 0; i < All.Length; i++)
             {
                 int last = GameState.Flag("evl_" + All[i].Id);
-                if (i + 1 == prev || (last > 0 && day - last <= 6) || (All[i].Ok != null && !All[i].Ok())) continue;
+                if (i + 1 == prev || (last > 0 && day - last <= 6) || (All[i].Ok != null && !All[i].Ok()) || !Fits(All[i].Id)) continue;
                 w[i] = All[i].Weight * (last == 0 ? 2 : 1);
                 total += w[i];
             }
@@ -175,7 +185,7 @@ namespace MarsDiner
         public static float TipMult { get { return (Is("food_festival") || Is("night_blackout") ? 1.5f : Is("crystal_song") ? 1.3f : 1f) * Calendar.TipMult * Weather.TipMult; } }
         public static float SpawnMult { get { return (Is("food_festival") ? 0.7f : Is("leak") && !FieldTasks.LeaksFixed ? 1.25f : RivalChoice == 1 ? 0.85f : RivalChoice == 2 ? 1.25f : 1f) * Calendar.SpawnMult * Weather.SpawnMult; } }
         public static int ForageBonus { get { return Is("dust_storm") ? 1 : 0; } }
-        public static float WalkMult { get { return Is("dust_storm") ? 0.6f : 1f; } }
+        public static float WalkMult { get { return Is("dust_storm") ? 0.6f : Story.Storm ? 0.8f : 1f; } }
         public static bool ShopClosed { get { return Is("power_outage"); } }
         public static float OreMult { get { return (Is("ore_tremor") ? 1.6f : 1f) * Weather.OreMult; } }
         public static float CrawlerMult { get { return (Is("bug_migration") ? 2f : 1f) * Weather.CrawlerMult; } }

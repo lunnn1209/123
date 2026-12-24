@@ -47,6 +47,36 @@ namespace MarsDiner
             return i >= 0 && (Index > i || (Index == i && State > 0));
         }
 
+        // ---------------------------------------------------------------- v0.72 主線造成的「現在是什麼狀況」
+
+        /// <summary>第 9 章的大沙暴：從配給開始，到打散沙暴之眼、跟米拉回報為止。</summary>
+        public static bool Storm { get { return Reached("c9_stock") && !IsDone("c9_eye"); } }
+        /// <summary>沙暴裡溫室的收成減半（無條件進位，至少 1 個）。</summary>
+        public static int StormYield(int n) { return Storm ? Mathf.Max(1, (n + 1) / 2) : n; }
+        /// <summary>第 8 章：阿德停職，不在工作坊。</summary>
+        public static bool AdeAway { get { return Reached("c8_spice") && !IsDone("c8_duel"); } }
+        /// <summary>葛雷寫完報告就回地球了，第 10 章跟著代表團再來。</summary>
+        public static bool GrayAway { get { return IsDone("c4_tower") && !Reached("c10_guide"); } }
+        /// <summary>救災之夜：今晚請客，不收錢。</summary>
+        public static bool FreeNight { get { return !AllDone && State == 1 && Current.Id == "c9_relief"; } }
+
+        // ---------------------------------------------------------------- v0.72 料理對決：哪一天比由你決定，輸了要等 3 天
+
+        public const int DuelRest = 3, DuelPenalty = 40;
+        /// <summary>進行中的對決任務（沒有就是 null）。</summary>
+        public static QuestDef DuelQuest
+        {
+            get
+            {
+                if (GameState.Flag("opening") == 0 || AllDone || State != 1) return null;
+                return Current.Key == "duel1" || Current.Key == "duel2" ? Current : null;
+            }
+        }
+        /// <summary>還要等幾天才能再比。</summary>
+        public static int DuelWait { get { return Mathf.Max(0, GameState.Flag("duel_wait") - GameState.Day); } }
+        public static bool DuelTonight { get { return GameState.Flag("duel_day") == GameState.Day; } }
+        public static void AcceptDuel() { Set("duel_day", GameState.Day); }
+
         // v0.35 以前的任務順序（舊存檔用來對照）
         static readonly string[] LegacyIds =
         {
@@ -103,6 +133,7 @@ namespace MarsDiner
         {
             if (GameState.Flag("opening") == 0 || AllDone || State != 1) return null;
             var q = Current;
+            if ((q.Key == "duel1" || q.Key == "duel2") && !DuelTonight) return null; // v0.72：今晚沒有應戰
             return q.Night != null || q.NightServed || (q.Goal == Goal.MaxStat && NightKeys.Contains(q.Key)) ? q : null;
         }
         static readonly string[] NightKeys = { "duel1", "duel2", "fest", "banquet", "heartfest", "party", "crystaldinner", "vip", "candle", "helpnight" };
@@ -115,6 +146,11 @@ namespace MarsDiner
             var q = NightQuest();
             if (q == null) return;
             if (q.Goal == Goal.MaxStat && q.Key != "vip") MaxStat(q.Key, q.NightServed ? served : income); // vip 在出餐時就記了
+            if (q == DuelQuest && income < q.Target) // v0.72：輸了
+            {
+                Set("duel_wait", GameState.Day + DuelRest);
+                GameState.Reputation = Mathf.Max(0, GameState.Reputation - DuelPenalty);
+            }
             Tick();
         }
 
@@ -373,6 +409,7 @@ namespace MarsDiner
             var nq = Quests[i];
             Set("qb", nq.Goal == Goal.Stat ? Stat(nq.Key) : 0);
             Set("qstate", 1);
+            Set("duel_wait", 0);
             return nq.Title;
         }
 

@@ -148,23 +148,23 @@ namespace MarsDiner
         static int Heart(string id) { return Flag("town_fr_" + id); }
 
         /// <summary>
-        /// 食譜（v0.14）：馬鈴薯泥免費、不佔菜單；其他 13 道要解鎖。
+        /// 食譜（v0.14）：馬鈴薯泥免費（用補給箱裡的太空馬鈴薯粉沖的）、不佔菜單；其他 13 道要解鎖。
         /// 解鎖來源：採集／打倒甲殼蟲、居民信任、蓋建築、下到更深的地層。
         /// </summary>
         public static readonly RecipeDef[] Recipes =
         {
-            new RecipeDef { Id = "mash", Name = "溫室馬鈴薯泥", Icon = "dish_mash", Needs = new Dictionary<string, int>(), Price = 10, Color = Hex("#f2e08c") },
+            new RecipeDef { Id = "mash", Name = "太空馬鈴薯泥", Icon = "dish_mash", Needs = new Dictionary<string, int>(), Price = 10, Color = Hex("#f2e08c") },
             new RecipeDef { Id = "bread", Name = "星麥麵包", Icon = "dish_bread", Needs = Need("wheat", 2), Price = 15, Color = Hex("#f2c97a") },
             new RecipeDef { Id = "fries", Name = "火星薯條", Icon = "dish_fries", Needs = Need("potato", 2), Price = 20, Color = Hex("#ffd24a") },
             new RecipeDef { Id = "ramen", Name = "冰晶拉麵", Icon = "dish_ramen", Needs = Need("ice", 2, "fungus", 1), Price = 25, Color = Hex("#99d9ff") },
             new RecipeDef { Id = "grill", Name = "甲殼燒", Icon = "dish_grill", Needs = Need("meat", 1, "ice", 1), Price = 30, Color = Hex("#f28c4d"),
                 Unlock = () => Got("meat"), Hint = "取得甲殼肉" },
             new RecipeDef { Id = "risotto", Name = "菇菇燉飯", Icon = "dish_risotto", Needs = Need("fungus", 2, "wheat", 1), Price = 35, Color = Hex("#e8c890"),
-                Unlock = () => Heart("chef") >= 2, Hint = "鍋巴信任 2" },
-            new RecipeDef { Id = "stew", Name = "番茄甲殼燉", Icon = "dish_stew", Needs = Need("tomato", 1, "meat", 1), Price = 40, Color = Hex("#ff6a4a"),
                 Unlock = () => Heart("farmer") >= 2, Hint = "小禾信任 2" },
+            new RecipeDef { Id = "stew", Name = "番茄甲殼燉", Icon = "dish_stew", Needs = Need("tomato", 1, "meat", 1), Price = 40, Color = Hex("#ff6a4a"),
+                Unlock = () => Heart("miner") >= 2, Hint = "布洛克信任 2" },
             new RecipeDef { Id = "soup", Name = "星光濃湯", Icon = "dish_soup", Needs = Need("microbe", 1, "fungus", 1, "meat", 1), Price = 55, Color = Hex("#73ffa6"),
-                Unlock = () => Has("greenhouse"), Hint = "蓋好溫室" },
+                Unlock = () => Has("greenhouse"), Hint = "蓋好菇菇溫室" },
             new RecipeDef { Id = "parfait", Name = "霜晶草莓聖代", Icon = "dish_parfait", Needs = Need("strawberry", 1, "ice", 1), Price = 60, Color = Hex("#ff9ac0"),
                 Unlock = () => Has("icemaker"), Hint = "蓋好製冰廠" },
             new RecipeDef { Id = "salad", Name = "微光沙拉", Icon = "dish_salad", Needs = Need("microbe", 1, "tomato", 1, "potato", 1), Price = 65, Color = Hex("#9dff7a"),
@@ -647,13 +647,19 @@ namespace MarsDiner
         /// <summary>餐館星等 1~5：用聲望換算（門檻偏輕鬆）。</summary>
         public static readonly int[] StarAt = { 0, 100, 350, 900, 1800 };
         public static int Stars { get { int n = 0; foreach (var t in StarAt) if (Reputation >= t) n++; return Mathf.Max(1, n); } }
-        public static string StarText { get { return new string('★', Stars) + new string('☆', 5 - Stars); } }
-        public static int NextStarAt { get { return Stars >= 5 ? -1 : StarAt[Stars]; } }
+        public static string StarText { get { return new string('★', Stars) + new string('☆', 5 - Stars) + (Fame > 0 ? " 名店 " + Fame + " 級" : ""); } }
+        /// <summary>v0.72 名店等級：五顆星之後，聲望繼續累積，每升一級菜價 +2%（聲望掉了也會降級）。</summary>
+        public static readonly int[] FameAt = { 2600, 3500, 4500, 5600, 6800, 8100, 9500, 11000, 12600, 14300 };
+        public static int Fame { get { int n = 0; foreach (var t in FameAt) if (Reputation >= t) n++; return n; } }
+        public static int FamePercent { get { return Fame * 2; } }
+        /// <summary>下一顆星（滿五顆星之後是下一級名店）要多少聲望；全滿是 -1。</summary>
+        public static int NextStarAt { get { return Stars < 5 ? StarAt[Stars] : Fame < FameAt.Length ? FameAt[Fame] : -1; } }
+        public static string NextStarName { get { return Stars < 5 ? "下一顆星" : "名店 " + (Fame + 1) + " 級"; } }
 
         public static int Tables { get { return 3 + (Has("expand") ? 1 : 0) + (OwnsDecor("tables") ? 1 : 0); } }
         public static int Seats { get { return Tables * 2; } }
         public static float TipMult { get { return (Has("expand") ? 1.25f : 1f) * (1f + 0.1f * (Stars - 1)) * (1f + 0.06f * DecorCount) * DailyEvents.TipMult * Skills.TipMult; } }
-        public static float PriceMult { get { return (1f + 0.05f * (Stars - 1)) * DailyEvents.NightPriceMult * Aftermath.PriceMult; } }
+        public static float PriceMult { get { return (1f + 0.05f * (Stars - 1) + 0.02f * Fame) * DailyEvents.NightPriceMult * Aftermath.PriceMult; } }
         public static float PatienceMult { get { return 1f + 0.08f * DecorCount; } }
         public static float SpawnMult { get { return (Has("tower") ? 0.85f : 1f) * (1f - 0.04f * (Stars - 1)) * (1f - 0.08f * Flag("guest_bonus")) * DailyEvents.SpawnMult * Skills.SpawnMult; } }
 
@@ -749,7 +755,7 @@ namespace MarsDiner
 
         public static string NeedsText(RecipeDef r)
         {
-            if (r.Needs.Count == 0) return "溫室供應（免費）";
+            if (r.Needs.Count == 0) return "太空馬鈴薯粉（免費）";
             return string.Join("、", r.Needs.Select(kv => ItemName(kv.Key) + "×" + kv.Value).ToArray());
         }
 

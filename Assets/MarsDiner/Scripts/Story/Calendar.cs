@@ -12,7 +12,7 @@ namespace MarsDiner
         public int Season, Day;
     }
 
-    /// <summary>一位居民的登陸紀念日、家鄉菜和口味（v0.59，取代原本的生日與送禮喜好）。</summary>
+    /// <summary>一位居民的登陸紀念日（v0.72 起是真的搬來那天，這裡的日期只給舊存檔用）、家鄉菜和口味（v0.59，取代原本的生日與送禮喜好）。</summary>
     public class GiftTaste
     {
         public int Season, Day;           // 登陸火星紀念日
@@ -94,8 +94,8 @@ namespace MarsDiner
                 "……這味道。麻、辣、燙，跟我老家巷口那鍋一模一樣。可惡，眼睛進沙了。……謝了。", "夠辣！你這手藝，可以來我的廚房幫忙。", "嗯，能吃。廚師請廚師吃飯，有意思。", "甜的……我的舌頭只認得辣。") },
             { "miner", T(3, 3, "stew", "地球・魯爾礦區", "肉", "甜",
                 "……番茄燉肉。我爸下礦前，我媽都煮這個。……謝了。", "……有肉。好。", "……嗯。吃飽了。", "……太甜。") },
-            { "alien", T(2, 11, "parfait", "咕嚕星・冰之海", "冰涼", "辣",
-                "咕嚕咕嚕咕嚕！！冰冰甜甜的！跟咕嚕的家鄉一樣冷冷的！咕嚕要跳舞了咕嚕！", "冰涼的咕嚕！好吃咕嚕！", "咕嚕？咕嚕吃完了咕嚕。", "辣辣辣辣——！咕嚕的舌頭著火了咕嚕！") },
+            { "alien", T(2, 11, "parfait", "咕嚕星（……大概）", "冰涼", "辣",
+                "咕嚕咕嚕咕嚕！！冰冰甜甜的！跟夏天喝到的井水一樣！咕嚕要跳舞了咕嚕！", "冰涼的咕嚕！好吃咕嚕！", "咕嚕？咕嚕吃完了咕嚕。", "辣辣辣辣——！咕嚕的舌頭著火了咕嚕！") },
             { "farmer", T(0, 4, "risotto", "地球・台東池上", "田園", "肉",
                 "這是……菇菇燉飯。小時候，阿嬤收割完都會煮。我……我好想她。謝謝你。", "是溫室的味道！好溫柔。", "謝謝你，很好吃。", "肉……我還是比較喜歡蔬菜。對不起。") },
             { "bot", T(0, 12, "bread", "地球・橫濱機器人工廠", "冰涼", "辣",
@@ -108,8 +108,8 @@ namespace MarsDiner
                 "……醃菇丼。我母親的醃菜就是這個味道。依規定我必須保持冷靜。……謝謝你。", "蛋白質充足。收到。", "已用餐，已登記。", "這個……不在我的營養標準裡。") },
             { "scientist", T(1, 2, "soup", "地球・日內瓦", "海味", "田園",
                 "星光濃湯！我在實驗室熬夜時，媽媽寄來的湯就是這個顏色！我要把它寫進論文致謝！", "有意思！這是什麼生物的味道？我要分析！", "嗯嗯，謝謝！", "馬鈴薯……蔬菜沒有什麼好研究的啦。") },
-            { "kid", T(0, 10, "pancake", "火星・赤岩殖民地（在這裡出生！）", "甜", "辣",
-                "果醬鬆餅！我出生那天，大家就是吃這個慶祝的！主廚最好了！", "甜甜的！謝謝主廚！", "嗯？謝謝……", "嗚……好辣……我不要啦！") },
+            { "kid", T(0, 10, "pancake", "地球・高雄", "甜", "辣",
+                "果醬鬆餅！每次我生日，媽媽都會做這個！主廚最好了！", "甜甜的！謝謝主廚！", "嗯？謝謝……", "嗚……好辣……我不要啦！") },
         };
 
         /// <summary>料理的口味（看食材）：辣、甜、海味、肉、冰涼、田園。</summary>
@@ -139,22 +139,36 @@ namespace MarsDiner
         public static RecipeDef Recipe(string id) { return GameState.Recipes.FirstOrDefault(r => r.Id == id); }
         public static string HomeDishName(string id) { var r = Recipe(Tastes[id].HomeDish); return r != null ? r.Name : "？"; }
 
-        /// <summary>登陸紀念日（他／她踏上火星的那一天，每年都會過）。</summary>
+        public const int YearLen = SideContent.SeasonLen * 4;
+        /// <summary>v0.72：他／她搬來火星那一天。舊存檔沒有記，就用原本表上的日期（當作第一年）。</summary>
+        public static int LandingDay(string id)
+        {
+            int d = GameState.Flag("arr_day_" + id);
+            GiftTaste t;
+            if (d > 0) return d;
+            return Tastes.TryGetValue(id, out t) ? t.Season * SideContent.SeasonLen + t.Day : 0;
+        }
+
+        /// <summary>登陸紀念日：搬來之後，每個火星年的同一天。搬來的當天不算。</summary>
         public static bool IsBirthday(string id)
         {
-            GiftTaste t;
-            return Tastes.TryGetValue(id, out t) && t.Season == SideContent.Season && t.Day == SideContent.DayInSeason;
+            int d = LandingDay(id);
+            return d > 0 && GameState.Day > d && (GameState.Day - d) % YearLen == 0;
         }
+
+        /// <summary>家鄉。咕嚕說出自己是晶語族之前，只會說「咕嚕星」。</summary>
+        public static string HomeTownOf(string id) { return id == "alien" && Story.IsDone("c3_dinner") ? "火星・地底的晶語族村落" : Tastes[id].HomeTown; }
 
         public static string BirthdayText(string id)
         {
-            GiftTaste t;
-            return Tastes.TryGetValue(id, out t) ? SideContent.SeasonNames[t.Season] + " 第 " + t.Day + " 天" : "";
+            int d = LandingDay(id) - 1;
+            return d < 0 ? "" : SideContent.SeasonNames[d / SideContent.SeasonLen % 4] + " 第 " + (d % SideContent.SeasonLen + 1) + " 天";
         }
 
         public static string[] BirthdaysOn(int season, int day)
         {
-            return Tastes.Where(kv => kv.Value.Season == season && kv.Value.Day == day).Select(kv => kv.Key).ToArray();
+            int at = season * SideContent.SeasonLen + day, now = GameState.Day - SideContent.Season * SideContent.SeasonLen - SideContent.DayInSeason; // 今年的第 at 天
+            return Tastes.Keys.Where(id => { int d = LandingDay(id); return d > 0 && now + at > d && (now + at - d) % YearLen == 0; }).ToArray();
         }
 
         public static bool GaveToday(string id) { return GameState.Flag("gift_day_" + id) == GameState.Day; }
@@ -260,7 +274,7 @@ namespace MarsDiner
             srt.sizeDelta = new Vector2(900, 600);
             var t = Calendar.Tastes[townId];
             Ui.Header(v.transform, "請" + def.Name + "吃一道菜" + (Calendar.IsBirthday(townId) ? "　<color=#ff8ab0>今天是登陸紀念日！信任加倍</color>" : ""), 28);
-            Ui.Label(v.transform, "信任 " + TownsfolkData.Hearts(townId) + "/" + TownsfolkData.MaxHearts + "　家鄉：" + t.HomeTown + "\n" + Calendar.KnownTastes(townId) +
+            Ui.Label(v.transform, "信任 " + TownsfolkData.Hearts(townId) + "/" + TownsfolkData.MaxHearts + "　家鄉：" + Calendar.HomeTownOf(townId) + "\n" + Calendar.KnownTastes(townId) +
                                   "\n<size=14>家鄉菜 +3、喜歡的口味 +2、普通 +1、不合口味 0；每人每天請一次，會用掉冷藏庫的食材。</size>", 18);
             var dishes = GameState.Recipes.Where(r => r.Unlocked && Calendar.CanCook(r))
                 .OrderByDescending(r => r.Id == t.HomeDish && Calendar.HomeRevealed(townId)).ThenByDescending(r => r.Price).ToList();
@@ -363,7 +377,7 @@ namespace MarsDiner
             foreach (var d in TownsfolkData.All)
             {
                 if (!Colony.Arrived(d.Id)) continue;
-                Ui.Label(v.transform, d.Name + "　<size=16>登陸紀念日 " + Calendar.BirthdayText(d.Id) + "　家鄉：" + Calendar.Tastes[d.Id].HomeTown + "　" + Calendar.KnownTastes(d.Id) + "</size>", 18);
+                Ui.Label(v.transform, d.Name + "　<size=16>登陸紀念日 " + Calendar.BirthdayText(d.Id) + "　家鄉：" + Calendar.HomeTownOf(d.Id) + "　" + Calendar.KnownTastes(d.Id) + "</size>", 18);
             }
             Ui.Label(v.transform, "<color=#8a93a8>" + Ui.Key("C") + " / " + Ui.Key("ESC") + " 關閉</color>", 16, null, false, TextAnchor.MiddleCenter);
         }

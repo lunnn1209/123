@@ -157,6 +157,9 @@ namespace MarsDiner
         {
             var sp = Bestiary.Get(DiveSite.Current.Boss);
             if (sp == null) return;
+            // v0.72：劇情還沒講到牠之前不會出現，才不會先打倒了、之後才聽說有這隻
+            var bq = System.Array.Find(StoryData.Quests, q => q.Key == "boss_" + sp.Id);
+            if (bq != null && !Colony.Legacy && !Story.Reached(bq.Id)) return;
             var size = sp.Move == Move.Fly ? new Vector2(1.6f, 1.0f) : new Vector2(1.6f, 1.05f);
             for (int k = 0; k < 4000; k++)
             {
