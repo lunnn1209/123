@@ -1,0 +1,297 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace MarsDiner
+{
+    /// <summary>
+    /// v0.70 潛點任務（第 6～8 章）：湖水樣本、冰封的種子、神殿古燈、熔岩管感測器。
+    /// 畫面上方會指出最近的一個在哪裡；一次沒做完，剩下的下次還在（位置會跟著地形變）。
+    /// 另外：北極冰下湖 84 公尺以下是真的湖水，可以往四個方向游。
+    /// </summary>
+    public partial class DivePhase
+    {
+        class TaskItem
+        {
+            public string Type, Site, Track, Color;
+            public int PerDive, Lo, Hi;
+            public bool Float; // 漂在水中，不用貼著地面
+        }
+
+        static readonly TaskItem[] TASK_ITEMS =
+        {
+            new TaskItem { Type = "q_scout", Site = "main", Track = "求救訊號", Color = "#ff9a7a" }, // 位置由 PlaceScouts 決定
+            new TaskItem { Type = "q_sample", Site = "icelake", Track = "水樣反應", Color = "#8af0ff", PerDive = 4, Lo = 92, Hi = 134, Float = true },
+            new TaskItem { Type = "q_seedpod", Site = "icelake", Track = "種子訊號", Color = "#c8ffb0", PerDive = 2, Lo = 50, Hi = 134 },
+            new TaskItem { Type = "q_lamp", Site = "temple", Track = "古燈", Color = "#ffd27a", PerDive = 4, Lo = 24, Hi = 104 },
+            new TaskItem { Type = "q_vent", Site = "lavatube", Track = "噴氣口", Color = "#ffb070", PerDive = 2, Lo = 46, Hi = 118 },
+        };
+        static TaskItem TaskOf(string type) { foreach (var t in TASK_ITEMS) if (t.Type == type) return t; return null; }
+
+        /// <summary>目前的任務要在這個潛點放東西嗎？有放就回傳 true。</summary>
+        bool PlaceTaskItems()
+        {
+            foreach (var t in TASK_ITEMS)
+            {
+                if (t.Site != DiveSite.Current.Id || !Story.WantsItem(t.Type)) continue;
+                if (t.Type == "q_scout") { PlaceScouts(); return true; }
+                int n = Mathf.Min(t.PerDive, Story.Current.Target - Story.Progress(Story.Current)), tries = 0;
+                int lo = RowOfMeters(t.Lo), hi = RowOfMeters(t.Hi);
+                while (n > 0 && tries++ < 9000)
+                {
+                    int x = rng.Next(4, COLS - 4), y = rng.Next(lo, hi);
+                    if (Cell(x, y) != EMPTY || Cell(x, y - 1) != EMPTY) continue;
+                    if (t.Float ? Solid(x, y + 1) || Solid(x - 1, y) || Solid(x + 1, y) : !Solid(x, y + 1)) continue;
+                    bool taken = false;
+                    float gap = tries < 6000 ? 1f : 0.4f; // 放不下就靠近一點
+                    foreach (var p in pickups)
+                        if (p.Type == t.Type ? Mathf.Abs(p.Cell.x - x) < 16 * gap && Mathf.Abs(p.Cell.y - y) < 10 * gap : p.Cell.x == x && p.Cell.y == y) { taken = true; break; }
+                    if (taken) continue;
+                    AddPickup(x, y, t.Type);
+                    var pk = pickups[pickups.Count - 1];
+                    pk.Sq.SetMaterial(Art.Glow(t.Type, Color.white, 1.5f));
+                    pk.Light = Art.PointLight(world, new Vector3(x + 0.5f, -(y + 0.4f), ZC - 0.3f), GameState.Hex(t.Color), 4.5f, 2f);
+                    n--;
+                }
+                return true;
+            }
+            return false;
+        }
+
+        static readonly string[] SampleSays =
+        {
+            "水是溫的。零下五十度的冰底下，水居然是溫的。", "樣本裡有很小的光點，在慢慢游。", "儀器嗶了一聲：含氧量，剛好是人可以呼吸的比例。",
+            "水聲裡夾著很輕的震動。7.3 秒一次。", "湖水喝起來……不行，米拉說過不可以喝樣本。", "最後一瓶也裝滿了。瓶子在手裡微微發亮。",
+        };
+        static readonly string[] SeedSays = { "冰塊裡包著一顆藍色的種子，像睡著了一樣。", "種子的殼上，有手指摸過的痕跡。是有人把它們收在這裡的。", "三顆都找到了！帶回去給小禾看看吧。" };
+        static readonly string[] LampSays =
+        {
+            "古燈亮了。火光碰到牆壁，照出一排小小的手印。", "燈座底下刻著字：「給晚回來的人。」", "燈亮的瞬間，遠處好像有人鬆了一口氣。",
+            "這盞燈很矮，剛好是小孩子搆得到的高度。", "燈芯是結晶做的，一萬年了，還點得著。", "六盞燈都亮了。黑暗裡，第一次看得見神殿有多大。",
+        };
+        static readonly string[] VentSays = { "感測器裝好了。數字往上跳了一下，又慢慢穩定下來。", "裝好了！阿德要是在的話，一定會說線要再拉直一點。", "三個都裝好了！熔岩什麼時候會噴，現在提早知道了。" };
+
+        /// <summary>撿到／裝好任務物件。不是這裡管的就回傳 false。</summary>
+        bool TakeTaskItem(string id, Vector2 at)
+        {
+            if (TaskOf(id) == null) return false;
+            if (id == "q_scout") { RescueScout(at); return true; }
+            int target = Story.Current.Target, got = Story.State == 2 ? target : Mathf.Clamp(Story.Stat("got_" + id) - GameState.Flag("qb"), 1, target);
+            string n = " " + got + "／" + target;
+            switch (id)
+            {
+                case "q_sample": Float(at, "湖水樣本" + n, Ui.Cyan); ShowMsg(SampleSays[(got - 1) % SampleSays.Length], 4f); break;
+                case "q_seedpod": Float(at, "冰封的種子" + n, GameState.Hex("#c8ffb0")); ShowMsg(SeedSays[(got - 1) % SeedSays.Length], 4.5f); break;
+                case "q_lamp":
+                    Float(at, "點亮古燈" + n, Ui.Yellow);
+                    ShowMsg(LampSays[(got - 1) % LampSays.Length], 4f);
+                    int x = Mathf.FloorToInt(at.x), y = Mathf.FloorToInt(at.y);
+                    AddDecor(x, y, x, y + 1, "q_lamp_on", 0.8f, false, true); // 留在原地，一直照亮附近
+                    glowSources[glowSources.Count - 1].Power = 1f;
+                    Art.PointLight(world, new Vector3(x + 0.5f, -(y + 0.3f), ZC - 0.4f), GameState.Hex("#ffc060"), 7f, 2.6f);
+                    break;
+                default: Float(at, "感測器" + n, Ui.Yellow); ShowMsg(VentSays[(got - 1) % VentSays.Length], 4f); break;
+            }
+            return true;
+        }
+
+        // ================================================================ 噴氣口：趁沒噴的時候按住 E 裝感測器
+
+        const float VENT_CYCLE = 4.4f, VENT_BLOW = 3.0f, VENT_NEED = 2.4f;
+        readonly Dictionary<Pickup, float> ventWork = new Dictionary<Pickup, float>();
+        string ventHint = "";
+
+        void UpdateVents(float dt)
+        {
+            ventHint = "";
+            Pickup finished = null;
+            var pr = new Rect(pPos, P_SIZE);
+            foreach (var pk in pickups)
+            {
+                if (pk.Type != "q_vent") continue;
+                float phase = Mathf.Repeat(time + pk.Cell.x * 0.7f, VENT_CYCLE);
+                bool blow = phase > VENT_BLOW, warn = phase > VENT_BLOW - 0.6f;
+                string tex = blow ? "q_vent_b" : "q_vent";
+                pk.Sq.Set(tex, false);
+                pk.Sq.SetMaterial(Art.Glow(tex, warn ? GameState.Hex("#ffb0a0") : Color.white, blow ? 2.4f : 1.5f));
+                pk.Sq.transform.localPosition = new Vector3(pk.Cell.x + 0.5f + (warn && !blow ? Mathf.Sin(time * 60f) * 0.05f : 0f), -(pk.Cell.y + 1), ZC + 0.3f);
+                if (pk.Light != null) pk.Light.intensity = blow ? 5f : warn ? 3f : 1.6f;
+                if (!pr.Overlaps(new Rect(pk.Cell.x - 0.5f, pk.Cell.y - 0.6f, 2f, 1.6f)))
+                {
+                    if (pr.Overlaps(new Rect(pk.Cell.x - 1.6f, pk.Cell.y - 0.6f, 4.2f, 1.6f))) ventHint = blow ? "<color=#ff8a6a>噴氣中！等它停</color>" : "再靠近噴氣口一點";
+                    continue;
+                }
+                float work;
+                ventWork.TryGetValue(pk, out work);
+                if (blow)
+                {
+                    ventHint = "<color=#ff8a6a>噴氣中！先退開</color>";
+                    if (invuln > 0 || !pr.Overlaps(new Rect(pk.Cell.x - 0.1f, pk.Cell.y - 1.5f, 1.2f, 2.5f))) continue;
+                    oxygen -= 6f;
+                    invuln = 1f;
+                    pVel = new Vector2(pPos.x + P_SIZE.x / 2 < pk.Cell.x + 0.5f ? -7f : 7f, -5f);
+                    Sfx.Play("hurt");
+                    Float(pPos, "-6 氧氣", GameState.Hex("#ff6a5a"));
+                    ShowMsg("噴氣口噴發了！等它停下來再靠近，發抖就是快要噴了。", 3f);
+                    continue;
+                }
+                if (Keys.Use)
+                {
+                    work += dt;
+                    ventWork[pk] = work;
+                    Sfx.Play("click", 0.3f, 1f + work * 0.3f, 0.2f);
+                    if (work >= VENT_NEED) finished = pk;
+                }
+                int bars = Mathf.Clamp(Mathf.FloorToInt(work / VENT_NEED * 6f), 0, 6);
+                ventHint = "按住 " + Ui.Key("E") + " 安裝　" + Ui.C(new string('■', bars)) + "<color=#4a5468>" + new string('□', 6 - bars) + "</color>" + (warn ? "　<color=#ff8a6a>快噴了！</color>" : "");
+            }
+            if (finished == null) return;
+            var at = new Vector2(finished.Cell.x + 0.2f, finished.Cell.y + 0.25f);
+            pickups.Remove(finished);
+            Destroy(finished.Sq.gameObject);
+            if (finished.Light != null) Destroy(finished.Light.gameObject);
+            AddDecor(finished.Cell.x, finished.Cell.y, finished.Cell.x, finished.Cell.y + 1, "q_vent_ok", 0.9f, false, true);
+            TakeQuestItem("q_vent", at);
+        }
+
+        // ================================================================ 指路
+
+        GameObject taskPanel;
+        Text taskLabel;
+
+        void UpdateTaskHud()
+        {
+            Pickup best = null;
+            float bd = 1e9f;
+            var c = pPos + P_SIZE / 2;
+            foreach (var p in pickups)
+            {
+                if (TaskOf(p.Type) == null) continue;
+                float d = Vector2.Distance(new Vector2(p.Cell.x + 0.5f, p.Cell.y + 0.5f), c);
+                if (d < bd) { bd = d; best = p; }
+            }
+            if (best == null) { if (taskPanel != null) taskPanel.SetActive(false); return; }
+            if (taskPanel == null)
+            {
+                var p = Ui.Panel(canvas.transform, 0, "ui_header", 12, 0);
+                Ui.Place((RectTransform)p.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -74), new Vector2(100, 48));
+                taskLabel = Ui.Label(p.transform, "", 20, null, false);
+                taskPanel = p.gameObject;
+            }
+            taskPanel.SetActive(!InAirlock());
+            var t = TaskOf(best.Type);
+            taskLabel.color = GameState.Hex(t.Color);
+            if (best.Type == "q_vent" && ventHint != "") { taskLabel.text = ventHint; return; }
+            int dx = best.Cell.x - Mathf.FloorToInt(c.x), dy = (best.Cell.y - Mathf.FloorToInt(pPos.y + P_SIZE.y - 0.1f)) * METERS_PER_TILE;
+            taskLabel.text = t.Track + "　" + (Mathf.Abs(dx) <= 1 ? (Mathf.Abs(dy) <= 2 ? "就在旁邊" : "正" + (dy > 0 ? "下方" : "上方")) : (dx > 0 ? "→ 右邊 " : "← 左邊 ") + Mathf.Abs(dx) + " 格") +
+                             (dy > 2 ? "　↓ 再往下 " + dy + " 公尺" : dy < -2 ? "　↑ 往上 " + -dy + " 公尺" : "");
+        }
+
+        /// <summary>除錯：瞬移到下一個任務物件左邊兩格。</summary>
+        public void DebugWarpTask()
+        {
+            var p = pickups.Find(q => q.Type.StartsWith("q_"));
+            if (p == null) { ShowMsg("（除錯）這次沒有任務物件。", 2f); return; }
+            for (int x = p.Cell.x - 3; x < p.Cell.x; x++)
+            {
+                if (x < 1 || grid[p.Cell.y * COLS + x] == BEDROCK) continue;
+                for (int y = p.Cell.y - 1; y <= p.Cell.y; y++) { grid[y * COLS + x] = EMPTY; RemoveDecor(x, y); MarkDirty(x, y); }
+            }
+            leftBase = true;
+            pPos = new Vector2(p.Cell.x - 2.4f, p.Cell.y + 1 - P_SIZE.y - 0.01f);
+            pVel = Vector2.zero;
+        }
+
+        // ================================================================ 冰下湖：游泳
+
+        const int WATER_M = 84;
+        static bool Lake { get { return DiveSite.Current.Id == "icelake"; } }
+        int WaterRow { get { return RowOfMeters(WATER_M); } }
+        bool inWater;
+        float bubbleT;
+        class Bubble { public Transform T; public float Life, Phase; }
+        readonly List<Bubble> bubbles = new List<Bubble>();
+
+        /// <summary>湖面以下把岩石挖空一大半，留下一座一座的水中岩島。</summary>
+        void CarveLake()
+        {
+            float ox = Rand() * 1000f, oy = Rand() * 1000f;
+            int top = WaterRow, bot = RowOfMeters(138);
+            for (int y = top; y <= bot; y++)
+                for (int x = 2; x < COLS - 2; x++)
+                    if (Mathf.PerlinNoise(ox + x * 0.075f, oy + y * 0.13f) > (y < top + 3 ? 0.22f : 0.44f)) Carve(x, y);
+        }
+
+        void BuildWater()
+        {
+            if (!Lake) return;
+            int W = COLS + DARK_PAD * 2, H = ROWS - WaterRow;
+            var go = new GameObject("Water", typeof(RectTransform));
+            go.transform.SetParent(world, false);
+            var cv = go.AddComponent<Canvas>();
+            cv.renderMode = RenderMode.WorldSpace;
+            cv.worldCamera = cam;
+            cv.sortingOrder = -1; // 在黑暗的後面
+            var rt = (RectTransform)go.transform;
+            rt.pivot = Vector2.zero;
+            rt.sizeDelta = new Vector2(W, H);
+            rt.localScale = Vector3.one;
+            rt.localPosition = new Vector3(-DARK_PAD, -ROWS, TerrainChunk.FRONT - 0.04f);
+            var body = Ui.Image(go.transform, "ui_white", new Color(0.12f, 0.45f, 0.85f, 0.30f));
+            body.raycastTarget = false;
+            Ui.Stretch(body.rectTransform);
+            var top = Ui.Image(go.transform, "ui_white", new Color(0.6f, 0.95f, 1f, 0.75f));
+            top.raycastTarget = false;
+            Ui.Place(top.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(W, 0.10f));
+        }
+
+        /// <summary>在水裡：W／空白往上、S 往下、A／D 左右，不用噴射背包。回傳 true＝這一幀由游泳處理。</summary>
+        bool Swim(float dir, float dt)
+        {
+            bool was = inWater;
+            float mid = pPos.y + P_SIZE.y * 0.5f;
+            inWater = Lake && mid >= WaterRow;
+            if (inWater != was) Sfx.Play("water", 0.9f, inWater ? 0.8f : 1.2f);
+            if (inWater && !was && GameState.Flag("tut_swim") == 0)
+            {
+                GameState.Flags["tut_swim"] = 1;
+                ShowMsg("噗通！湖水是溫的。" + Ui.Key("W") + " 往上游、" + Ui.Key("S") + " 往下潛，在水裡不用噴射背包。", 6f);
+            }
+            if (!inWater) return false;
+            jetting = false;
+            jumpHold = 0f;
+            jumpPrev = Keys.Jump;
+            float sp = 4.8f * Skills.DiveSpeedMult, vy = Keys.Jump ? -sp : Keys.Down ? sp : 0.5f;
+            pVel.x = Mathf.MoveTowards(pVel.x, dir * sp, 16f * dt);
+            pVel.y = Mathf.MoveTowards(pVel.y, vy, 18f * dt);
+            if (Keys.Jump && mid - WaterRow < 0.4f) pVel.y = -8.5f; // 浮出水面時往上一跳
+            bool wall;
+            MoveBox(ref pPos, P_SIZE, ref pVel, dt, out pFloor, out wall);
+            return true;
+        }
+
+        void UpdateBubbles(float dt)
+        {
+            if (!Lake) return;
+            bubbleT -= dt;
+            if (inWater && bubbleT <= 0)
+            {
+                bubbleT = 0.28f + UnityEngine.Random.value * 0.3f;
+                var s = Art.SpriteQuad("ui_white", world, false);
+                s.SetMaterial(Art.Glow(null, GameState.Hex("#c8f4ff"), 1.1f, false));
+                s.transform.localPosition = new Vector3(pPos.x + P_SIZE.x / 2 + facing * 0.25f, -(pPos.y + 0.3f), ZC - 0.05f);
+                s.transform.localScale = Vector3.one * (0.35f + UnityEngine.Random.value * 0.35f);
+                bubbles.Add(new Bubble { T = s.transform, Life = 2.4f, Phase = UnityEngine.Random.value * 6f });
+            }
+            for (int i = bubbles.Count - 1; i >= 0; i--)
+            {
+                var b = bubbles[i];
+                b.Life -= dt;
+                b.T.localPosition += new Vector3(Mathf.Sin(time * 5f + b.Phase) * 0.35f, 1.5f, 0) * dt;
+                if (b.Life > 0 && -b.T.localPosition.y > WaterRow) continue;
+                Destroy(b.T.gameObject);
+                bubbles.RemoveAt(i);
+            }
+        }
+    }
+}

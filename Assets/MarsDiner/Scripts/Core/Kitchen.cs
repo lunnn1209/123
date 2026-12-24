@@ -207,11 +207,20 @@ namespace MarsDiner
             // 任務要交的食材先留著，不要煮掉（第 8 章的辣椒、第 9 章的星麥）
             var q = Story.AllDone || Story.State != 1 ? null : Story.Current;
             if (q != null && q.Goal == Goal.Have && rem.ContainsKey(q.Key)) rem[q.Key] = 0;
+            if (want == null && q != null && q.Key.StartsWith("dish_")) want = q.Key.Substring(5); // v0.70：任務要端出的菜先排
             System.Func<RecipeDef, int> makeable = r => r.Needs.Count == 0 ? 0 : r.Needs.Min(kv => rem[kv.Key] / kv.Value);
             System.Action<RecipeDef, int> take = (r, n) => { foreach (var kv in r.Needs) rem[kv.Key] -= kv.Value * n; plan[r.Id] += n; };
             int budget = GameState.ExpectedGuests + 2, slots = GameState.MenuSlots;
             var pool = GameState.Recipes.Where(r => r.Id != "mash" && r.Unlocked).ToList();
             var picks = new List<RecipeDef>();
+            // v0.70：任務要端出的菜先排好；還不夠做的份數，食材也先留著，不要被別的菜煮掉（例如「兩顆星球的餐桌」要湊 5 種特產）
+            if (q != null && q.Key == "dish_" + want)
+            {
+                var wr = GameState.Recipe(want);
+                int left = Mathf.Max(0, Story.TargetOf(q) - Story.Progress(q)), n = wr.Unlocked ? Mathf.Min(makeable(wr), Mathf.Min(left, budget)) : 0;
+                if (n > 0) { take(wr, n); budget -= n; picks.Add(wr); pool.Remove(wr); }
+                foreach (var kv in wr.Needs) rem[kv.Key] = Mathf.Max(0, rem[kv.Key] - kv.Value * (left - n));
+            }
             // v0.69：任務或稽查要看「幾種菜」的晚上，先每種各排 2 份湊菜色（用料少的先），剩下的再衝營收
             if (Variety)
                 foreach (var r in pool.OrderBy(x => x.Id == want ? 0 : 1).ThenBy(x => x.Needs.Sum(kv => kv.Value)).ThenBy(x => x.Needs.Min(kv => -rem[kv.Key])).ToArray())

@@ -133,13 +133,14 @@ namespace MarsDiner
             new ItemDef { Id = "scraps", Name = "廚餘", Color = Hex("#a08a60") },
             // v0.63 第 6～10 章潛點的特產（同樣只能加在最後面）
             new ItemDef { Id = "lakeprawn", Name = "冰湖晶蝦", Color = Hex("#9fe6ff") },
+            new ItemDef { Id = "iceberry", Name = "冰莓", Color = Hex("#7fc4ff") },
             new ItemDef { Id = "crystalherb", Name = "晶語香草", Color = Hex("#b8ffd0") },
             new ItemDef { Id = "volcsalt", Name = "火山鹽", Color = Hex("#ffb08a") },
             new ItemDef { Id = "canyonfig", Name = "峽谷沙棗", Color = Hex("#e0904a") },
             new ItemDef { Id = "corehoney", Name = "地心晶蜜", Color = Hex("#d6a0ff") },
         };
 
-        public static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "potato", "wheat", "tomato", "strawberry", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel", "redcarp", "trout", "koi", "icefin", "shrimp", "cod", "marsegg", "marsmilk", "glowsilk", "scraps", "lakeprawn", "crystalherb", "volcsalt", "canyonfig", "corehoney" };
+        public static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "potato", "wheat", "tomato", "strawberry", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel", "redcarp", "trout", "koi", "icefin", "shrimp", "cod", "marsegg", "marsmilk", "glowsilk", "scraps", "lakeprawn", "crystalherb", "volcsalt", "canyonfig", "corehoney", "iceberry" };
         public static readonly string[] MineralIds = { "iron", "copper", "titanium", "gold", "rare" };
 
         static Dictionary<string, int> Need(params object[] kv) { return N(kv); }
@@ -221,6 +222,8 @@ namespace MarsDiner
             // ---- v0.63 潛點特產料理
             new RecipeDef { Id = "prawnnoodle", Name = "晶蝦冰湖麵", Icon = "dish_prawnnoodle", Needs = Need("lakeprawn", 1, "wheat", 1, "ice", 1), Price = 150, Color = Hex("#9fe6ff"),
                 Unlock = () => Got("lakeprawn"), Hint = "在北極冰下湖撿到冰湖晶蝦" },
+            new RecipeDef { Id = "berrysorbet", Name = "冰莓雪酪", Icon = "dish_berrysorbet", Needs = Need("iceberry", 1, "ice", 1), Price = 155, Color = Hex("#7fc4ff"),
+                Unlock = () => Got("iceberry"), Hint = "種出冰莓（第 6 章從北極冰下湖帶回種子）" },
             new RecipeDef { Id = "herbflatbread", Name = "晶語香草烤餅", Icon = "dish_herbflatbread", Needs = Need("crystalherb", 1, "wheat", 1, "microbe", 1), Price = 160, Color = Hex("#b8ffd0"),
                 Unlock = () => Got("crystalherb"), Hint = "在晶語族古代神殿撿到晶語香草" },
             new RecipeDef { Id = "saltgrill", Name = "火山鹽烤甲殼", Icon = "dish_saltgrill", Needs = Need("volcsalt", 1, "meat", 1, "pepper", 1), Price = 175, Color = Hex("#ff9a6a"),
@@ -256,6 +259,7 @@ namespace MarsDiner
             new CropDef { Id = "potato", Name = "火星馬鈴薯", SeedName = "馬鈴薯種子", SeedPrice = 15, Days = 3, Regrow = 0, Yield = 3 },
             new CropDef { Id = "tomato", Name = "紅土番茄", SeedName = "番茄種子", SeedPrice = 30, Days = 4, Regrow = 2, Yield = 2 },
             new CropDef { Id = "strawberry", Name = "霜晶草莓", SeedName = "草莓種子", SeedPrice = 60, Days = 6, Regrow = 3, Yield = 3 },
+            new CropDef { Id = "iceberry", Name = "冰莓", SeedName = "冰莓種子", SeedPrice = 90, Days = 3, Regrow = 2, Yield = 2 }, // v0.70 第 6 章
         };
         /// <summary>舊版（v0.6 以前）10×6 農場在新世界地圖上的左下角，讀舊存檔時用。</summary>
         public static readonly Vector2Int LegacyFarmOrigin = new Vector2Int(9, 7);
@@ -329,6 +333,8 @@ namespace MarsDiner
         public static int Sprinklers; // 背包裡還沒放下的灑水器
         public static int Energy, Water;
 
+        /// <summary>v0.70：冰莓種子已經帶回來了（種子攤開始賣）。</summary>
+        public static bool IceberryKnown { get { return Story.IsDone("c6_seed") || (Seeds.ContainsKey("iceberry") && Seeds["iceberry"] > 0); } }
         public static CropDef Crop(string id) { return Crops.First(x => x.Id == id); }
 
         public static bool IsMature(FarmTile t)
@@ -487,7 +493,7 @@ namespace MarsDiner
             Flags = new Dictionary<string, int> { { "beacons", 2 }, { "torches", 20 }, { "torch_init", 1 }, { "farm_gh", 1 }, { "colony_v36", 1 }, { "nets", 5 }, { "net_init", 1 } }; // 開局送 2 個返回信標、20 支火把
             Farm = new Dictionary<Vector2Int, FarmTile>();
             // 開局送一些種子
-            Seeds = new Dictionary<string, int> { { "wheat", 4 }, { "potato", 6 }, { "tomato", 0 }, { "strawberry", 0 } };
+            Seeds = new Dictionary<string, int> { { "wheat", 4 }, { "potato", 6 }, { "tomato", 0 }, { "strawberry", 0 }, { "iceberry", 0 } };
             Sprinklers = 0;
             Energy = MaxEnergy;
             Water = MaxWater;
@@ -550,7 +556,7 @@ namespace MarsDiner
             if (IsMineral(id)) return Item(id).Price;
             switch (id)
             {
-                case "pepper": return 35;
+                case "pepper": case "iceberry": return 35;
                 case "lakeprawn": case "crystalherb": case "volcsalt": case "canyonfig": return 45;
                 case "corehoney": return 70;
                 case "sundried": return 30;

@@ -259,6 +259,7 @@ namespace MarsDiner
         static readonly Vector3 Origin = new Vector3(800f, 0f, 0f);
         static readonly Vector2[] WellPos = { new Vector2(6.4f, 12.4f), new Vector2(31.6f, 12.4f), new Vector2(14.6f, 19.6f) };
         static readonly Vector2[] StelePos = { new Vector2(9.2f, 14.6f), new Vector2(28.8f, 14.6f), new Vector2(17.6f, 21.4f) };
+        static readonly Vector2[] MuralPos = { new Vector2(11.2f, 20.8f), new Vector2(24.2f, 21.0f), new Vector2(27.5f, 20.8f) };
         static readonly Color DarkTint = GameState.Hex("#5a628c"), Mint = GameState.Hex("#7dffe0"), Pink = GameState.Hex("#ff9acb");
 
         public Transform Entry;
@@ -411,6 +412,13 @@ namespace MarsDiner
             Entry = en;
             Exit.target = en; // 早上的版本由 WorldPhase 改成密道口
 
+            // v0.70 祖先的畫（第 7 章）
+            for (int i = 0; i < 3; i++)
+            {
+                var m = Put("Mural_" + i, "Objects/vil_mural_" + i + "_off", MuralPos[i], new Vector2(2.4f, 0.5f)).gameObject.AddComponent<Mural>();
+                m.index = i; m.range = 1.8f; m.interactOffset = new Vector2(0, -0.1f);
+            }
+
             // 長老（主線 NPC）
             var el = Put("NPC_elder", "Chars/npc_elder_0", new Vector2(21.4f, 19.6f), new Vector2(0.9f, 0.35f), false).gameObject.AddComponent<NpcActor>();
             el.npcId = "elder"; el.fromChapter = 1; el.range = 1.6f;
@@ -425,6 +433,7 @@ namespace MarsDiner
             // 牆邊的結晶和蘑菇
             var taken = new List<Vector2>(WellPos);
             taken.AddRange(StelePos);
+            foreach (var m in MuralPos) { taken.Add(m); taken.Add(m + new Vector2(0.8f, 0)); taken.Add(m - new Vector2(0.8f, 0)); }
             taken.AddRange(new[] { new Vector2(28.6f, 6.9f), new Vector2(7.4f, 19.6f), new Vector2(30.6f, 19.6f), new Vector2(9.6f, 6.6f) });
             string[] deco = { "vil_crystal_a", "vil_mushroom_a", "vil_crystal_b", "vil_mushroom_b" };
             for (int y = 2; y < H - 1; y++)

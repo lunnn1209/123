@@ -31,6 +31,7 @@ namespace MarsDiner
 
         void SetupEvents()
         {
+            SetupDuel(); // v0.70
             var q = Story.NightQuest();
             candle = DailyEvents.Is("night_blackout") || (q != null && q.Id == "c1_blackout");
             if (!candle) return;
@@ -76,6 +77,7 @@ namespace MarsDiner
         void UpdateEvents(float dt)
         {
             UpdateTour(dt);
+            UpdateDuel(dt);
             if (!candle) return;
             for (int i = 0; i < flames.Count; i++) if (flames[i] != null) flames[i].intensity = 2.2f + Mathf.Sin(tAnim * 9f + i * 2f) * 0.2f + Mathf.Sin(tAnim * 23f + i) * 0.12f;
             dark.color = new Color(0.01f, 0.02f, 0.06f, Mathf.MoveTowards(dark.color.a, powerOut ? 0.62f : 0.25f, dt * 2.5f));
@@ -153,6 +155,7 @@ namespace MarsDiner
         string EventInfo()
         {
             var q = Story.NightQuest();
+            if (duel) return ""; // 計分板已經有了
             if (q != null && q.NightServed) return "｜出餐 " + Ui.C(served + "／" + q.Target);
             if (!Story.AllDone && Story.State == 1 && Story.Current.Key == "menu_kinds") return "｜菜色 " + Ui.C(kinds.Count + "／" + Story.Current.Target + " 種");
             if (DailyEvents.Is("inspection")) return "｜稽查：菜色 " + Ui.C(kinds.Count + "／5 種");

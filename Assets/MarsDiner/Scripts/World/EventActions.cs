@@ -256,6 +256,7 @@ namespace MarsDiner
         public static List<string> NightReport(int served, int lost, int kinds, bool tourOk)
         {
             var l = new List<string>();
+            if (NightPhase.LastDuel != null) { l.Add(NightPhase.LastDuel); NightPhase.LastDuel = null; } // v0.70 料理對決
             if (DailyEvents.Is("zero_miss"))
             {
                 if (served >= 8 && lost == 0) { int m = Scale(90); GameState.Money += m; GameState.Reputation += 5; l.Add(Ui.Y("■ 零失誤挑戰成功！") + "小鍋的獎金 $" + m + "，聲望 +5"); }

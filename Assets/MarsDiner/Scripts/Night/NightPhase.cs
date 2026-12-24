@@ -413,7 +413,7 @@ namespace MarsDiner
             float flick = (tAnim % 7f) > 0.12f ? 3.2f : 0.8f;
             signGlow.SetColor("_BaseColor", new Color(flick, flick, flick, 1));
 
-            hint.SetActive(counter.Count == 0 && cooking == "" && customers.Any(c => c.State == State.Waiting && !c.AutoServe));
+            hint.SetActive(!duel && counter.Count == 0 && cooking == "" && customers.Any(c => c.State == State.Waiting && !c.AutoServe));
             RefreshUi();
         }
 
@@ -446,6 +446,7 @@ namespace MarsDiner
                             c.State = State.Leaving;
                             seatTaken[c.Seat] = false;
                             lost++;
+                            combo = 0;
                             int pen = c.Type.Special == "critic" || c.Type.Special == "vip" ? 4 : 1;
                             GameState.Reputation = Mathf.Max(0, GameState.Reputation - pen);
                             Sfx.Play("angry");
@@ -699,13 +700,14 @@ namespace MarsDiner
             // v0.37：今晚熱門菜 ×1.5、極品料理（用到極品食材）×1.5、想吃熱門菜沒吃到的客人小費減半
             bool prime = Kitchen.TakePrime(r.Id);
             bool hot = Kitchen.IsTrend(r.Id);
-            float mult = (hot ? Kitchen.TrendPriceMult : 1f) * (prime ? 1.5f : 1f);
+            float mult = (hot ? Kitchen.TrendPriceMult : 1f) * (prime ? 1.5f : 1f) * CheerMult;
             int price = Mathf.RoundToInt(GameState.DishPrice(r) * GameState.PriceMult * c.Type.PriceMult * mult);
             int tip = Mathf.RoundToInt(GameState.DishPrice(r) * 0.4f * c.Type.Tip * ratio * GameState.TipMult * mult * (c.Wanted ? 0.5f : 1f));
             if (prime) Story.AddStat("prime_served");
             income += price + tip;
             tips += tip;
             served++;
+            combo++; // v0.70 對決的拿手菜
             kinds.Add(r.Id); // v0.69
             if (c.Tour) TourServed(c);
             Story.AddStat("served");
@@ -825,6 +827,7 @@ namespace MarsDiner
                 }
             }
             Kitchen.ReturnPrime();
+            EndDuel(); // v0.70
             LastKinds = kinds.Count; // v0.69
             LastTourOk = tourTotal > 0 && tourServed >= tourTotal;
             // v0.60：每出 3 份菜留下 1 份廚餘，給地底生態艙的生物吃

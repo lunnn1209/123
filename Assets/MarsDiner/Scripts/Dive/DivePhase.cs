@@ -293,11 +293,12 @@ namespace MarsDiner
             BuildBackdrop();
             BuildHabitat();
             BuildColony();
+            BuildWater(); // v0.70 冰下湖
 
             oxygen = MaxOxy;
             pPos = new Vector2(4f, SURF - P_SIZE.y - 0.01f);
             player = Art.SpriteQuad("astro_idle", world);
-            headlamp = Art.PointLight(player.transform, new Vector3(0, 0.9f, -0.6f), GameState.Hex("#ffe9c8"), 7f, 0f, false);
+            headlamp = Art.PointLight(player.transform, new Vector3(0, 0.9f, -0.6f), GameState.Hex("#b8ecff"), 7f, 0f, false);
             jetFlame = new GameObject("jet");
             jetFlame.transform.SetParent(player.transform, false);
             var flame = Art.SpriteQuad("ui_white", jetFlame.transform, false);
@@ -549,6 +550,7 @@ namespace MarsDiner
                     grid[y * COLS + x] = t;
                 }
             CarveFeatures();
+            if (Lake) CarveLake(); // v0.70 湖水
             AddVeins();
             for (int x = AIRLOCK_LEFT; x <= AIRLOCK_RIGHT; x++) grid[SURF * COLS + x] = BEDROCK; // 居住艙金屬地基
             for (int y = SURF; y < SURF + 9; y++)
@@ -640,7 +642,8 @@ namespace MarsDiner
                     if (Cell(x, y) != EMPTY) continue;
                     int L = LayerAt((y - SURF) * METERS_PER_TILE);
                     float r = Rand();
-                    if (L == 1 && Solid(x, y - 1) && !Solid(x, y + 1) && r < 0.14f) AddDecor(x, y, x, y - 1, "deco_icicle", 0.95f, true, false);
+                    if (Lake && y >= WaterRow) { if (Solid(x, y + 1) && !Solid(x, y - 1) && r < 0.13f) AddDecor(x, y, x, y + 1, "deco_kelp", 0.9f, false, true); } // v0.70 湖底的發光水草
+                    else if (L == 1 && Solid(x, y - 1) && !Solid(x, y + 1) && r < 0.14f) AddDecor(x, y, x, y - 1, "deco_icicle", 0.95f, true, false);
                     else if (L == 2 && !Solid(x, y + 1) && r < 0.025f) AddDecor(x, y, -1, -1, "deco_spore", 0.7f, true, true);
                     else if (L == 3 && Solid(x, y + 1) && !Solid(x, y - 1) && r < 0.09f) AddDecor(x, y, x, y + 1, "deco_lava", 1f, false, true);
                     else if (L == 4 && Solid(x, y + 1) && r < 0.1f) AddDecor(x, y, x, y + 1, "deco_crystal", 0.9f, false, true);
@@ -957,7 +960,7 @@ namespace MarsDiner
                 if (layer >= 0 && L > layer) ShowMsg("進入" + LAYERS[L].Name + "：" + LAYERS[L].Warn, 3.5f);
                 layer = L;
             }
-            drain += HazardDrain(L);
+            if (!inWater) drain += HazardDrain(L); // 湖水是溫的：在水裡不會冷
             if (depthCells > 0) drain += Weather.DiveDrain; // v0.51 沙塵暴天：風沙灌進坑道
             if (jetting) drain += Pacing.JetDrain * DailyEvents.JetMult;
             if (InAirlock()) drain = 0f;
@@ -980,7 +983,9 @@ namespace MarsDiner
             UpdateTorchInput();
             UpdateNetInput();
             UpdatePhotoInput();
-            if (DiveSite.Main) { UpdateStations(); UpdateGate(); UpdateScoutHud(); }
+            UpdateVents(dt);
+            UpdateTaskHud();
+            if (DiveSite.Main) { UpdateStations(); UpdateGate(); }
             else if (Keys.ElevatorPressed) ShowMsg("中繼信標只能架在赤岩地底。", 2f);
             if (!torchTip && depthCells >= 4 && torches.Count == 0)
             {
@@ -992,7 +997,7 @@ namespace MarsDiner
             float dk = Mathf.Clamp01(depthCells / 18f);
             // 黑暗改由光照圖處理；環境光只稍微偏向該層色調，火把照到的地方才看得清楚
             GameManager.I.SetAmbient(Color.Lerp(GameState.Hex("#8a6a5e"), Color.Lerp(LAYERS[Mathf.Max(layer, 0)].Dark, GameState.Hex("#a89aa0"), 0.55f), dk));
-            headlamp.intensity = 0f; // v0.33：主角沒有光源，要靠火把
+            headlamp.intensity = Mathf.MoveTowards(headlamp.intensity, inWater ? 1.6f : 0f, dt * 3f); // v0.33：主角沒有光源，要靠火把；v0.70：湖水會發微光
             invuln -= dt;
 
             UpdateVisuals();
@@ -1026,6 +1031,7 @@ namespace MarsDiner
             if (Keys.Right) dir += 1;
             if (dir != 0) { facing = (int)Mathf.Sign(dir); walkT += dt; }
             else walkT = 0;
+            if (Swim(dir, dt)) return; // v0.70 冰下湖
             float speed = MOVE_SPEED * Skills.DiveSpeedMult, accel = 40f;
             if (layer == 1 && pFloor) accel = 9f;                                // 冰窟層：地面很滑
             if (layer == 2 && GameState.SuitRating < 30) speed *= 0.75f;         // 菌洞層：孢子讓動作變慢
@@ -1301,6 +1307,7 @@ namespace MarsDiner
                     Sfx.Play("hurt");
                     Juice.HitStop(0.05f);
                     invuln = 1f;
+                    if (!c.Boss && sp.Move == Move.Fly) c.Scared = 2.4f; // 咬到一口就先飛開，不會黏著人一直咬
                     pVel = new Vector2(Mathf.Sign(pc.x - cc.x) * 8f, -6f);
                     Float(pPos, "-" + Mathf.CeilToInt(dmg) + " 氧氣", GameState.Hex("#ff6a5a"));
                     ShowMsg(c.Boss ? BossSp(c).Name + "撞過來了！拉開距離再用雷射。" : "太空衣被" + (Bestiary.Known(sp.Id) ? sp.Name : "地底生物") + "咬破了！用雷射對付牠。", 2f);
@@ -1323,6 +1330,7 @@ namespace MarsDiner
                     pickups.RemoveAt(i);
                     continue;
                 }
+                if (pk.Type == "q_vent") continue; // 要按住 E 安裝（UpdateVents）
                 if (pk.Type.StartsWith("q_"))
                 {
                     if (!pr.Overlaps(r)) continue;
@@ -1398,11 +1406,13 @@ namespace MarsDiner
             // 太空人
             string key = "astro_idle";
             if (jetting) key = "astro_jet";
+            else if (inWater) key = (time % 0.7f) < 0.35f ? "astro_walk1" : "astro_walk2"; // 踢水
             else if (!pFloor && !Demo) key = "astro_walk1";
             else if (walkT > 0) key = (walkT % 0.3f) < 0.15f ? "astro_walk1" : "astro_walk2";
             player.Set(key, facing < 0);
             player.transform.localPosition = new Vector3(pPos.x + P_SIZE.x / 2, -(pPos.y + P_SIZE.y), ZC);
             player.SetVisible(!(invuln > 0 && (time % 0.16f) < 0.08f));
+            UpdateBubbles(Time.deltaTime);
             jetFlame.SetActive(jetting);
             if (jetting) jetFlame.transform.localScale = new Vector3(1, 0.8f + UnityEngine.Random.value * 0.5f, 1);
 
@@ -1589,6 +1599,8 @@ namespace MarsDiner
                     light[Idx(x, y)] = sun;
                 }
             foreach (var kv in torches) AddLight(kv.Key % COLS, kv.Key / COLS, 1f);
+            if (Lake) // v0.70：湖水自己會發一點微光，遠處的岩島看得到輪廓
+                for (int i = WaterRow * COLS; i < light.Length; i++) if (grid[i] == EMPTY) light[i] = Mathf.Max(light[i], 0.2f);
             for (int k = glowSources.Count - 1; k >= 0; k--)
             {
                 var g = glowSources[k];
@@ -1598,7 +1610,7 @@ namespace MarsDiner
             foreach (var pk in pickups) if (pk.Type == "microbe") AddLight(pk.Cell.x, pk.Cell.y, 0.55f);
             if (lasering && laserEnd.x > -900) AddLight(Mathf.FloorToInt(laserEnd.x), Mathf.FloorToInt(laserEnd.y), 0.5f);
             // 主角身上只有一點點微光，剛好看得到自己的輪廓
-            AddLight(Mathf.FloorToInt(pPos.x + P_SIZE.x / 2), Mathf.FloorToInt(pPos.y + P_SIZE.y / 2), Village.RuneLight ? 0.6f : 0.22f); // v0.67 光之符文：身上多一圈光
+            AddLight(Mathf.FloorToInt(pPos.x + P_SIZE.x / 2), Mathf.FloorToInt(pPos.y + P_SIZE.y / 2), Village.RuneLight || inWater ? 0.62f : 0.22f); // v0.67 光之符文：身上多一圈光
 
             // 兩輪「正掃＋反掃」把光往四周擴散（8 方向，斜角衰減 ×1.41）
             for (int it = 0; it < 2; it++)
@@ -1873,10 +1885,11 @@ namespace MarsDiner
             oxyLabel.text = "氧氣 " + Ui.Y(Mathf.CeilToInt(oxygen) + "") + " / " + (int)mx + " 秒";
             bool low = oxygen < mx * 0.25f;
             oxyFill.color = low ? ((time % 0.5f) < 0.25f ? GameState.Hex("#ff5a4a") : GameState.Hex("#ff9a3a")) : GameState.Hex("#4fb4ff");
-            string zone = depthM > 0 ? LAYERS[Mathf.Max(layer, 0)].Name : (DiveSite.Main ? "地表" : DiveSite.Current.Name);
-            if (depthM > 0 && layer > 0 && (HazardDrain(layer) > 0 || (layer == 2 && GameState.SuitRating < 30)))
+            string zone = depthM > 0 ? LAYERS[Mathf.Max(layer, 0)].Name : (DiveSite.Main ? "地表" : (DiveSite.Current.Name.Length > 5 ? "\n" : "") + DiveSite.Current.Name); // 名字太長就換行
+            if (inWater) zone = "湖水裡";
+            if (!inWater && depthM > 0 && layer > 0 && (HazardDrain(layer) > 0 || (layer == 2 && GameState.SuitRating < 30)))
                 zone += "\n" + Ui.C("！危險：" + LAYERS[layer].Hazard);
-            depthLabel.text = "深度：" + Ui.Y(depthM + "") + "公尺｜" + zone;
+            depthLabel.text = "深度：" + Ui.Y(depthM + "") + "公尺" + (zone.StartsWith("\n") ? "" : "｜") + zone;
             bagLabel.text = "背包：" + Ui.Y(BagCount() + "") + "/" + GameState.BagCapacity;
             bagItems.text = bag.Count > 0 ? GameState.ItemsText(bag) : "";
             bagItems.gameObject.SetActive(bag.Count > 0);
@@ -1910,6 +1923,8 @@ namespace MarsDiner
                 hintLabel.text = Ui.Key("E") + " 走進石門，去晶語族村落（結束今天的探勘）";
             else if (DiveSite.Main && StationAt() >= 0)
                 hintLabel.text = Ui.Key("T") + " 傳送（回氣閘或其他信標）";
+            else if (inWater)
+                hintLabel.text = Ui.Key("W/空白") + " 往上游｜" + Ui.Key("S") + " 往下潛｜" + Ui.Key("A/D") + " 左右｜" + Ui.Key("左鍵") + " 採集｜" + Ui.Key("R") + " 信標 " + GameState.Beacons + "｜" + Ui.Key("右鍵/F") + " 火把 " + GameState.Torches;
             else if (jetting)
                 hintLabel.text = "噴射背包啟動中（耗氧 ×4）";
             else

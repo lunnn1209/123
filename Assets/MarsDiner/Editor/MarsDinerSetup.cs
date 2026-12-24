@@ -127,6 +127,8 @@ namespace MarsDiner.EditorTools
         [MenuItem("Mars Diner/Debug/Start Dive Now", false, 106)]
         static void DebugDive()
         {
+            var site = MarsDiner.DiveSite.Get(MarsDiner.DiveSite.QuestSite() ?? ""); // 有任務潛點就直接去那裡
+            if (site != null) MarsDiner.DiveSite.Current = site;
             MarsDiner.GameManager.I.DebugStartDive();
         }
 
@@ -323,13 +325,13 @@ namespace MarsDiner.EditorTools
         }
 
         // v0.69：第 1、2 章新任務、新隨機事件（每按一次換下一個）
-        static readonly string[] NewQuests = { "c1_signal", "c1_panels", "c2_lost", "c2_race", "c2_council", "c2_rescue", "c1_blackout", "c1_menu", "c1_photo", "c1_home", "c2_garden", "c2_thirst" };
+        static readonly string[] NewQuests = { "c6_test", "c6_swim", "c6_seed", "c7_lamp", "c7_murals", "c7_invite", "c7_tour", "c8_clues", "c8_vent", "c8_spy", "c8_hearing", "c6_duel", "c6_berry", "c7_barter", "c6_taste", "c6_fish", "c8_shield", "c1_signal", "c1_panels", "c2_lost", "c2_race", "c2_council", "c2_rescue", "c1_blackout", "c1_menu", "c1_photo", "c1_home", "c2_garden", "c2_thirst" };
         static int newQuest = -1, newEvent = 13;
         [MenuItem("Mars Diner/Debug/Next New Quest", false, 131)]
         static void DebugNewQuest()
         {
             newQuest = (newQuest + 1) % NewQuests.Length;
-            foreach (var k in new System.Collections.Generic.List<string>(MarsDiner.GameState.Flags.Keys)) if (k.StartsWith("ft_")) MarsDiner.GameState.Flags.Remove(k);
+            foreach (var k in new System.Collections.Generic.List<string>(MarsDiner.GameState.Flags.Keys)) if (k.StartsWith("ft_") || k.StartsWith("mural_")) MarsDiner.GameState.Flags.Remove(k);
             MarsDiner.Story.DebugStartQuest(NewQuests[newQuest]);
             UnityEngine.Debug.Log("New quest: " + NewQuests[newQuest] + "  " + MarsDiner.QuestGuide.NextStep());
         }
@@ -348,7 +350,9 @@ namespace MarsDiner.EditorTools
         [MenuItem("Mars Diner/Debug/Warp To Next Field Spot", false, 133)]
         static void DebugWarpField()
         {
-            if (MarsDiner.DivePhase.Current != null) MarsDiner.DivePhase.Current.DebugWarpScout();
+            var night = Object.FindAnyObjectByType<MarsDiner.NightPhase>();
+            if (night != null) night.DebugCombo(); // 晚上：料理對決的「拿手菜」直接可以用
+            else if (MarsDiner.DivePhase.Current != null) MarsDiner.DivePhase.Current.DebugWarpTask();
             else if (MarsDiner.WorldPhase.Current != null) MarsDiner.WorldPhase.Current.DebugWarpField();
         }
 

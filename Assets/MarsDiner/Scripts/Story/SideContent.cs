@@ -40,6 +40,7 @@ namespace MarsDiner
             { "potato", new[] { 0, 1, 2 } },
             { "tomato", new[] { 1, 2 } },
             { "strawberry", new[] { 3, 0 } },
+            { "iceberry", new[] { 0, 1, 2, 3 } }, // v0.70：耐寒，一年四季都能種
         };
         public static bool InSeason(string crop)
         {

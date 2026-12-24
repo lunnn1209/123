@@ -137,6 +137,9 @@ namespace MarsDiner
             row.World += 24f; // 來回溫室
             int tiles = Math.Min(8 + GameState.Day / 2, 28);
             if (!Story.AllDone && Story.State == 1 && Story.Current.Goal == Goal.Have && GameState.Crops.Any(x => x.Id == Story.Current.Key)) tiles += 12; // 任務要的作物：多開一塊田
+            // 會一直長的作物（番茄、草莓、冰莓）最多占三分之一，才有地方輪種
+            int keep = 0; for (int i = 0; i < tiles; i++) { var k = GameState.FarmAtOrNew(GameState.GreenhouseOrigin + new Vector2Int(5 + i % 8, 5 + i / 8)); if (k.Crop != null && GameState.Crop(k.Crop).Regrow > 0) keep++; }
+            Func<string, bool> room = id => GameState.Crop(id).Regrow == 0 || keep < tiles / 3 + (!Story.AllDone && Story.Current.Key == id ? 6 : 0);
             for (int i = 0; i < tiles; i++)
             {
                 var c = GameState.GreenhouseOrigin + new Vector2Int(5 + i % 8, 5 + i / 8);
@@ -154,21 +157,23 @@ namespace MarsDiner
                 if (t.Tilled && t.Crop == null)
                 {
                     // 輪流種；沒種子就買
-                    var order = new[] { "potato", "wheat", "tomato", "strawberry" };
+                    var order = new[] { "potato", "wheat", "tomato", "strawberry", "iceberry" };
                     string must = !Story.AllDone && Story.State == 1 && Story.Current.Goal == Goal.Have && order.Contains(Story.Current.Key) ? Story.Current.Key : null; // 任務要交的就先種那個
                     if (must != null) order = new[] { must };
-                    string pick = order.Where(id => GameState.Seeds[id] > 0).OrderBy(id => GameState.Storage[id]).FirstOrDefault();
+                    string pick = order.Where(id => GameState.Seeds[id] > 0 && room(id)).OrderBy(id => GameState.Storage[id]).FirstOrDefault();
                     if (pick == null)
                     {
                         foreach (var id in order.OrderBy(id => GameState.Storage[id] + rng.Next(4)))
                         {
                             var def = GameState.Crop(id);
+                            if (!room(id)) continue;
+                            if (id == "iceberry" && !GameState.IceberryKnown) continue;
                             if (id == "strawberry" && GameState.Money < 400 || id == "tomato" && GameState.Money < 200) continue;
                             int p = DailyEvents.SeedPrice(def);
                             if (!DailyEvents.ShopClosed && GameState.Money > p * 4 + 60) { GameState.Money -= p * 4; GameState.Seeds[id] += 4; pick = id; row.World += 6f; break; }
                         }
                     }
-                    if (pick != null) { GameState.Seeds[pick]--; t.Crop = pick; t.Growth = 0; row.World += 0.6f; }
+                    if (pick != null) { GameState.Seeds[pick]--; t.Crop = pick; t.Growth = 0; row.World += 0.6f; if (GameState.Crop(pick).Regrow > 0) keep++; }
                 }
                 if (t.Tilled && t.Crop != null && !t.Watered && GameState.Energy >= 1)
                 {
@@ -179,6 +184,7 @@ namespace MarsDiner
         }
 
         // ------------------------------------------------------------ v0.69 地表任務和今日事件
+        static int barterDay;
         static bool FieldWork()
         {
             if (Story.AllDone || Story.State != 1) return false;
@@ -190,6 +196,16 @@ namespace MarsDiner
                 case "escort": for (int i = 0; i < 3; i++) { row.World += R(14f, 28f); DialogueBox.ReadSeconds += 7f; Stat("escort", 1); } row.World += 18f; GameState.Reputation += 6; break;
                 case "race": row.World += 12f; do row.World += R(32f, 46f); while (rng.NextDouble() < 0.35); Stat("race", 1); break;
                 case "council": row.World += 14f; EventActions.Council(); break;
+                // v0.70
+                case "rally": row.World += 14f; do row.World += R(48f, 75f); while (rng.NextDouble() < 0.4); Stat("rally", 1); break;
+                case "clue": for (int i = 0; i < 5; i++) { row.World += R(9f, 17f); DialogueBox.ReadSeconds += 8f; Stat("clue", 1); } break;
+                case "spy": for (int i = 0; i < 3; i++) { row.World += R(16f, 38f); Stat("spy", 1); } break;
+                case "tour": for (int i = 0; i < 4; i++) { row.World += R(14f, 26f); DialogueBox.ReadSeconds += 18f; Stat("tour", 1); } break;
+                case "invite": for (int i = 0; i < 6; i++) { row.World += R(8f, 16f); DialogueBox.ReadSeconds += 4f; Stat("invite", 1); } break;
+                case "hearing": row.World += 14f; CaseFile.Hearing(); break;
+                case "murals": row.World += 40f; row.Village += 20f; for (int i = 0; i < 3; i++) { row.Village += R(22f, 40f) * (1f + i * 0.5f); DialogueBox.ReadSeconds += 9f; } Story.MaxStat("murals", 3); break;
+                case "barter": if (barterDay == GameState.Day) return false; barterDay = GameState.Day; row.World += 40f; row.Village += 25f; { int n = 0; var of = Village.Today(); for (int i = 0; i < of.Count; i++) if (Village.CanTrade(i, of[i])) { Village.Trade(i, of[i]); row.Village += 5f; n++; } if (n == 0) return false; } break;
+                case "fish": if (GameState.Energy < 4) return false; row.World += R(30f, 55f); GameState.Energy -= 2; if (rng.NextDouble() < 0.8) { Stat("fish", 1); GameState.Storage[new[] { "redcarp", "trout", "icefin", "shrimp" }[rng.Next(4)]]++; } break;
                 case "decor_placed":
                     if (GameState.Money < 40) return false;
                     GameState.Money -= 40; Stat("decor_placed", 1); row.World += 9f; break;
@@ -237,6 +253,13 @@ namespace MarsDiner
             var q = Story.AllDone || Story.State != 1 ? null : Story.Current;
             string qk = q == null || q.Key == null ? "" : q.Key; // 聲望任務沒有 Key
             // 決定今天去多深：任務 → 缺的礦 → 舒服的深度
+            // 端菜任務：特產夠了、缺別的（甲殼肉、微生物…）就回赤岩找
+            bool dishOther = false;
+            if (q != null && qk.StartsWith("dish_") && q.Site != null)
+            {
+                int left = q.Target - Story.Progress(q); var need = GameState.Recipe(qk.Substring(5)).Needs; string sp0 = DiveSite.Get(q.Site).Special;
+                dishOther = GameState.Storage[sp0] >= Math.Min(left, 5) && need.Any(kv => kv.Key != sp0 && GameState.Storage[kv.Key] < kv.Value * left);
+            }
             string boss = null; QuestDef site = null; // 第 6 章以後的新潛點
             // 平常：輪流去撿食材和礦，去得了多深就去多深
             int comfy = GameState.Lv("tank") == 0 ? 26 : GameState.Lv("suit") == 0 ? 50 : GameState.Lv("suit") == 1 ? 88 : 122;
@@ -252,6 +275,7 @@ namespace MarsDiner
                 if (qk == "maxdepth" && ready) goal = q.Target + 2;
                 if (qk.StartsWith("depth_") && ready) goal = q.Target + 2;
                 if (q.Chapter >= 6 && qk.StartsWith("got_") && ready) goal = 110;
+                if (qk.StartsWith("dish_") && q.Site != null && ready) goal = dishOther ? (GameState.Storage["pepper"] < 5 && qk == "dish_saltgrill" ? 122 : 60) : 100;
                 if (qk == "got_q_scout" && ready) goal = 60;
                 if (qk == "got_microbe" && ready) goal = 85;
                 if (qk == "wells" && Village.Have("microbe") < (3 - Village.FixedCount) * 3) goal = 85;
@@ -260,7 +284,7 @@ namespace MarsDiner
                 if (qk.StartsWith("boss_") && ready) { boss = qk.Substring(5); goal = q.Chapter >= 6 ? 150 : new Dictionary<string, int> { { "sandworm", 24 }, { "icecrab", 60 }, { "sporequeen", 100 }, { "lavawyrm", 132 } }[boss]; }
                 if (q.Goal == Goal.Have && qk == "pepper") goal = 125; // 熔岩層才有辣椒
                 if (qk == "boss" && ready) { boss = "guardian"; goal = 160; }
-                if (q.Chapter >= 6 && ready && (qk.StartsWith("depth_") || qk.StartsWith("boss_") || qk.StartsWith("got_") || qk == "dish_planetfeast")) site = q;
+                if (q.Chapter >= 6 && ready && (qk.StartsWith("depth_") || qk.StartsWith("boss_") || qk.StartsWith("got_") || (qk.StartsWith("dish_") && (q.Site != null ? !dishOther : qk == "dish_planetfeast")))) site = q;
             }
             // 有架中繼信標（每 40 公尺一個）就直接從那裡開始
             int start = 0;
@@ -304,8 +328,19 @@ namespace MarsDiner
             if (site != null)
             {
                 if (site.Key.StartsWith("depth_")) Story.MaxStat(site.Key, m);
+                else if (site.Key.StartsWith("got_q_") && site.Id != "c7_relic" && site.Id != "c8_drone") // v0.70 水樣、種子、古燈、感測器
+                {
+                    int per = site.Key == "got_q_seedpod" || site.Key == "got_q_vent" ? 2 : 4;
+                    for (int i = 0; i < per && Story.Progress(site) < site.Target && ox > reserve(m) + 20f; i++) { pass(R(11f, 24f) + (site.Key == "got_q_vent" ? 6f : 0f)); Stat(site.Key, 1); }
+                }
                 else if (site.Key.StartsWith("got_")) { int n = site.Target <= 1 ? 1 : 2 + rng.Next(3); pass(n * 12f); Stat(site.Key, n); }
                 else if (site.Key == "dish_planetfeast") { foreach (var id in new[] { "lakeprawn", "crystalherb", "volcsalt", "canyonfig", "corehoney" }) if (GameState.Storage[id] == 0) { GameState.Storage[id] += 1 + rng.Next(3); break; } }
+            }
+            // v0.70：任務要端的菜用到潛點特產
+            if (site != null && site.Site != null && DiveSite.Get(site.Site).Special != null)
+            {
+                string sp = DiveSite.Get(site.Site).Special; int n = site.Key.StartsWith("dish_") ? 5 + rng.Next(4) : rng.Next(3);
+                for (int i = 0; i < n && ox > reserve(m); i++) { pass(R(5f, 10f)); give(sp); }
             }
             while (used < cap && ox > reserve(m)) { pass(grab(LayerAt(m))); }
             if (used < cap) end = "氧氣";
@@ -440,6 +475,7 @@ namespace MarsDiner
         }
 
         // ------------------------------------------------------------ 一整天
+        static readonly List<string> stuckAt = new List<string>();
         static List<DayRow> Play(int seed, int untilChapter, int maxDays)
         {
             rng = new System.Random(seed); UnityEngine.Random.R = new System.Random(seed * 7 + 1);
@@ -455,7 +491,7 @@ namespace MarsDiner
                 int arr = Colony.ProcessArrivals().Count; row.World += arr * 9f;
                 Events();
                 TalkQuests();
-                for (int k = 0; k < 14; k++) { Spend(); TalkQuests(); if (!FieldWork()) break; Story.Tick(); TalkQuests(); }
+                for (int k = 0; k < 24; k++) { Spend(); TalkQuests(); if (!FieldWork()) break; Story.Tick(); TalkQuests(); }
                 if (Village.PassageOpen && !Story.AllDone && (Story.Current.Id == "c3_wells" || Story.Current.Id == "c3_runes") && (Story.Current.Id == "c3_runes" || Village.Have("microbe") >= 3)) { inVillage = true; row.World += 20f; row.Village += 20f; DoVillage(); inVillage = false; }
                 Farm(); Forage();
                 Story.Tick(); TalkQuests(); Spend();
@@ -467,6 +503,7 @@ namespace MarsDiner
                 row.Money = GameState.Money; row.Rep = GameState.Reputation; row.Talk = DialogueBox.ReadSeconds;
                 Ranch.AdvanceDay(); GameState.Day += 1; GameState.AdvanceFarmDay(); GameState.MorningGather(); Automation.Morning(); DailyEvents.Roll(); Kitchen.AdvanceDay(); Kitchen.RollTrend(); Story.Tick();
             }
+            if (!Story.AllDone && GameState.Day > maxDays) stuckAt.Add(Story.Current.Id + " 狀態" + Story.State + " 進度" + Story.Progress(Story.Current) + " 背包" + string.Join(",", GameState.Minerals.Select(kv => kv.Key + kv.Value).ToArray()) + " 裝備" + string.Join(",", new[] { "tank", "suit", "drill", "bag" }.Select(k => k + GameState.Lv(k)).ToArray()));
             return log;
         }
 
@@ -489,6 +526,7 @@ namespace MarsDiner
                     nights.Count == 0 ? 0 : nights.Average(r => r.Served), nights.Count == 0 ? 0 : nights.Average(r => r.Income), nights.Count == 0 ? 0 : nights.Average(r => r.Lost), 100f * rows.Count(r => r.DiveEnd == "背包滿") / rows.Count, nights.Count == 0 ? 0 : nights.Average(r => r.Idle));
             }
             Console.WriteLine("合計 {0:0} 天、{1:0.0} 小時；沒打完的場次 {2}/{3}", med(all.Select(l => (float)l.Count)), med(all.Select(l => l.Sum(r => r.Total) / 3600f)), all.Count(l => l.Count >= 200), runs);
+            var stuck = stuckAt.GroupBy(x => x).Select(g => g.Key + " ×" + g.Count()).ToArray(); if (stuck.Length > 0) Console.WriteLine("卡在：" + string.Join("　", stuck));
             // 每個任務花幾天：中位／最多（最多很大＝可能會卡人）
             var span = new Dictionary<string, List<int>>();
             foreach (var l in all) { int prev = 0; foreach (var r in l) foreach (var id in r.Done.Split(new[] { ", " }, StringSplitOptions.RemoveEmptyEntries)) { List<int> x; if (!span.TryGetValue(id, out x)) span[id] = x = new List<int>(); x.Add(r.Day - prev); prev = r.Day; } }

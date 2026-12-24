@@ -256,7 +256,7 @@ namespace MarsDiner
         struct InvItem { public string Id, Name, Icon, Cat; public int Count; public Color Color; }
 
         static readonly string[] FoodIds = { "ice", "fungus", "microbe", "meat", "pepper", "pearl", "sundried", "jam", "pickle", "loin", "claw", "jellyfin", "frogleg", "lizardtail", "eel", "redcarp", "trout", "koi", "icefin", "shrimp", "cod", "marsegg", "marsmilk", "glowsilk", "scraps", "lakeprawn", "crystalherb", "volcsalt", "canyonfig", "corehoney" };
-        static readonly string[] CropIds = { "potato", "wheat", "tomato", "strawberry" };
+        static readonly string[] CropIds = { "potato", "wheat", "tomato", "strawberry", "iceberry" };
         static readonly string[] OreIds = { "iron", "copper", "titanium", "gold", "rare" };
 
         /// <summary>靠太近的地點，名字往旁邊或下面挪（預設在點的正上方）。</summary>
@@ -283,6 +283,7 @@ namespace MarsDiner
             { "wheat", "星麥：溫室農場種的，2 天成熟。麵包、拉麵。" },
             { "tomato", "紅土番茄：溫室農場種的，4 天成熟，之後每 2 天能再收。" },
             { "strawberry", "霜晶草莓：溫室農場種的，可以一直收成。做甜點。" },
+            { "iceberry", "冰莓：一萬年前的種子種出來的，3 天成熟，之後每 2 天能再收。做冰莓雪酪。" },
             { "iron", "鐵礦：紅土層最常見。蓋建築、升級裝備，也能在補給站賣錢。" },
             { "copper", "銅礦：紅土層到冰窟層。蓋建築、升級裝備。" },
             { "titanium", "鈦礦：冰窟層以下，鑽頭 Lv2 才挖得動。" },

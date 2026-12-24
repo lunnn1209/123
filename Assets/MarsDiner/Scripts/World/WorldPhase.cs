@@ -24,7 +24,7 @@ namespace MarsDiner
         public Action Finished;
 
         const float SPEED = 5f, REACH = 1.7f;
-        static readonly string[] SLOTS = { "hoe", "can", "seed:wheat", "seed:potato", "seed:tomato", "seed:strawberry", "sprinkler" };
+        static readonly string[] SLOTS = { "hoe", "can", "seed:wheat", "seed:potato", "seed:tomato", "seed:strawberry", "sprinkler", "seed:iceberry" };
 
         WorldMap map;
         Camera cam;
@@ -445,7 +445,7 @@ namespace MarsDiner
                 if (!shopPanel.activeSelf && Keys.InvPressed) { overlays.Toggle("inv"); return; }
             }
             // v0.44 行事曆（C）；v0.59 請吃飯（靠近居民按 Q）
-            if (!shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !CalendarPanel.IsOpen && !GiftPanel.IsOpen && !RanchPanel.IsOpen && !FurniturePanel.IsOpen && !BarterPanel.IsOpen && !RunePuzzle.IsOpen && !TimingPanel.IsOpen && !racing && placingDef < 0)
+            if (!shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !CalendarPanel.IsOpen && !GiftPanel.IsOpen && !RanchPanel.IsOpen && !FurniturePanel.IsOpen && !BarterPanel.IsOpen && !RunePuzzle.IsOpen && !TimingPanel.IsOpen && !LightPuzzle.IsOpen && !racing && placingDef < 0)
             {
                 if (Keys.CalendarPressed) { CalendarPanel.Open(transform, true); moveInput = Vector2.zero; return; }
                 if (Keys.SkillsPressed && !SkillsPanel.IsOpen) { SkillsPanel.Open(transform, true); moveInput = Vector2.zero; return; }
@@ -815,6 +815,29 @@ namespace MarsDiner
             return "播在翻好的土上，" + c.Days + " 天成熟（剩 " + GameState.Seeds[c.Id] + " 包）" + (SideContent.InSeason(c.Id) ? "" : "<color=#ff8a7a>　非當季</color>");
         }
 
+        Vector2Int digCell;
+        float digUntil;
+
+        /// <summary>v0.70：用鋤頭挖掉還沒成熟的作物（番茄、草莓、冰莓會一直占著位子）。要按兩次，免得不小心挖掉。</summary>
+        void DigUp(FarmTile t)
+        {
+            var c = GameState.Crop(t.Crop);
+            if (digCell != target || Time.time > digUntil)
+            {
+                digCell = target;
+                digUntil = Time.time + 2.5f;
+                ShowMsg("要把" + Ui.Y(c.Name) + "挖掉，改種別的嗎？再按一次就挖。", 2.4f);
+                Sfx.Play("click", 0.6f, 0.8f);
+                return;
+            }
+            digUntil = 0;
+            t.Crop = null;
+            t.Growth = 0;
+            Sfx.Play("dig", 0.8f);
+            Juice.Debris(transform, map.CellCenter(target) + Vector3.up * 0.2f, GameState.Hex("#8a5a3a"), 7, 0.12f, 2.4f);
+            RefreshTile(target);
+        }
+
         void UseTool()
         {
             if (!targetValid) return;
@@ -844,6 +867,7 @@ namespace MarsDiner
 
             if (tool == "hoe")
             {
+                if (t.Crop != null) { DigUp(t); return; } // v0.70
                 if (t.Tilled || t.Sprinkler) return;
                 if (!Spend(GameState.TillCost)) return;
                 t = GameState.FarmAtOrNew(target);
@@ -1255,6 +1279,7 @@ namespace MarsDiner
             {
                 var c = GameState.Crop(t.Crop);
                 string grow = c.Name + "（" + Mathf.Min(t.Growth, c.Days) + "/" + c.Days + " 天）";
+                if (tool == "hoe") return grow + "　按兩次挖掉";
                 if (!t.Watered) return grow + (tool == "can" ? "　澆水" : "　今天還沒澆水");
                 return grow + "　今天已澆水";
             }
@@ -1280,6 +1305,7 @@ namespace MarsDiner
                 var id = c.Id;
                 var row = Ui.Row(v.transform, 10);
                 Ui.Size(Ui.Image(row.transform, "seed_" + id, null, false), 36, 36);
+                if (id == "iceberry" && !GameState.IceberryKnown) continue; // v0.70：第 6 章從冰下湖帶回種子之後才有賣
                 if (!SideContent.InSeason(id))
                 {
                     var off = Ui.Label(row.transform, c.SeedName + "　<color=#ff7a6a>不是季節</color>\n<size=12>當季：" + SideContent.CropSeasonText(id) + "</size>", 18, new Color(1, 1, 1, 0.55f));

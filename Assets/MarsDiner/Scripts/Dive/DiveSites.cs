@@ -35,7 +35,7 @@ namespace MarsDiner
                 Desc = "殖民地正下方。紅土、冰窟、菌洞、熔岩、深淵五層，最深處有守護巨獸。" },
             new SiteDef { Id = "icelake", Name = "北極冰下湖", Chapter = 6, Map = new[] { 1, 1, 1, 1, 1 }, Boss = "frosteel",
                 Special = "lakeprawn", SpecialRate = 0.07f, Color = "#9fe6ff",
-                Desc = "北極冰冠底下的古老湖泊。整片都是冰窟，寒氣很重。湖底有冰原霜鰻，特產：冰湖晶蝦。" },
+                Desc = "北極冰冠底下的古老湖泊。上半是冰窟，84 公尺以下是湖水，可以游泳。湖底有冰原霜鰻，特產：冰湖晶蝦。" },
             new SiteDef { Id = "temple", Name = "晶語族古代神殿", Chapter = 7, Map = new[] { 2, 2, 2, 4, 4 }, Boss = "templemech",
                 Special = "crystalherb", SpecialRate = 0.06f, Quest = "q_relic", QuestCount = 3, Color = "#b8ffd0",
                 Desc = "晶語族村落下方的神殿。上半是菌洞，下半是結晶深淵。散落著祖先的遺物，深處有遺跡守衛機兵。特產：晶語香草。" },
@@ -178,13 +178,13 @@ namespace MarsDiner
         /// </summary>
         void PlaceQuestItems()
         {
+            if (PlaceTaskItems()) return; // v0.69 坑道救援、v0.70 水樣／種子／古燈／感測器
             var site = DiveSite.Current;
             string id = null; int n = 0, minRow = SURF + 25;
             if (site.Id == "main")
             {
                 id = "q_ancient";
                 minRow = SURF + LAYERS[3].Top / METERS_PER_TILE;
-                if (Story.WantsItem("q_scout")) { PlaceScouts(); return; } // v0.69 坑道救援
                 if (Story.WantsItem(id)) n = 2;
                 else if (RelicBook.Open && RelicBook.Missing("main") > 0) n = 1;
             }
@@ -218,7 +218,7 @@ namespace MarsDiner
             Story.AddStat("got_" + id);
             Story.Tick();
             Sfx.Play("chest");
-            if (id == "q_scout") { RescueScout(at); return; } // v0.69
+            if (TakeTaskItem(id, at)) return; // v0.69、v0.70
             if (id == "q_drone")
             {
                 Float(at, "找到燒焦的無人機！", Ui.Yellow);

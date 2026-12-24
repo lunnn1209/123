@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace MarsDiner
 {
     /// <summary>
@@ -53,6 +55,12 @@ namespace MarsDiner
                 case "diner": return "House_diner";
                 case "build": return "Site_" + q.Key; // 鷹架建地
                 case "village": return "VillagePassage";
+                case "hearing": return "到指揮中心裡面，走到大螢幕前按 " + Ui.Key("E") + "；答錯了可以重選";
+                case "murals": return (Village.Inside ? "" : "從荒地的「咕嚕的密道」到村子，") + "走到上面牆邊的三幅畫前按 " + Ui.Key("E") + "，轉鏡子讓光照到每一顆結晶";
+                case "barter": return (Village.Inside ? "" : "從荒地的「咕嚕的密道」到村子，") + "到左下角露露的攤子按 " + Ui.Key("E") + "；一天有 " + Village.Slots + " 格可以換，換不完明天再來";
+                case "fish": return "溫室池塘旁按 " + Ui.Key("Q") + "，或荒地冰池旁按 " + Ui.Key("E") + " 放下聲納釣";
+                case "invite": return "找頭上有「!」的居民按 " + Ui.Key("E") + "，把請帖交給他（" + Ui.Key("M") + " 地圖上藍點是居民）";
+                case "iceberry": return "冰莓種子種在溫室農場，3 天成熟、之後每 2 天能再收（現有 " + GameState.Storage["iceberry"] + " 個、種子 " + GameState.Seeds["iceberry"] + " 包）";
                 case "council": return "House_command"; // v0.69
                 case "home": return "House_home";
                 default: return null; // 地表任務的東西由地圖自己標（FieldSpot.MapLabel）
@@ -63,6 +71,7 @@ namespace MarsDiner
         {
             if (q.Goal == Goal.Build) return "build";
             if (FieldTasks.ForQuest(q) != null) return "field"; // v0.69
+            if (q.Key.StartsWith("dish_")) return q.Site != null && !DishReady(q) ? "dive" : "diner"; // v0.70 端菜任務：食材不夠先去找食材
             if (q.Site != null || q.Key.StartsWith("boss_")) return "dive"; // v0.63 潛點任務、v0.64 地層 Boss
             switch (q.Key)
             {
@@ -72,9 +81,34 @@ namespace MarsDiner
                 case "got_rare": case "got_microbe": case "got_fungus": case "got_meat": case "boss": case "got_q_ancient": case "village_visit": case "got_q_scout": case "photos": return "dive";
                 case "council": return "council"; // v0.69
                 case "decor_placed": return "home";
-                case "wells": case "runes": return "village"; // v0.67
+                case "wells": case "runes": case "murals": case "barter": return "village"; // v0.67、v0.70
+                case "hearing": return "council"; // v0.70
+                case "fish": case "iceberry": return "farm";
+                case "invite": return "people";
                 default: return "diner";
             }
+        }
+
+        /// <summary>端菜任務：還沒端出去的份數，食材都夠了嗎？</summary>
+        static bool DishReady(QuestDef q)
+        {
+            int left = Story.TargetOf(q) - Story.Progress(q);
+            foreach (var kv in GameState.Recipe(q.Key.Substring(5)).Needs) if (GameState.Storage[kv.Key] < kv.Value * left) return false;
+            return true;
+        }
+
+        static string DishHint(QuestDef q)
+        {
+            var r = GameState.Recipe(q.Key.Substring(5));
+            int left = Mathf.Max(0, Story.TargetOf(q) - Story.Progress(q));
+            var lack = new System.Collections.Generic.List<string>();
+            foreach (var kv in r.Needs)
+            {
+                int n = kv.Value * left - GameState.Storage[kv.Key];
+                if (n > 0) lack.Add(GameState.ItemName(kv.Key) + "×" + n);
+            }
+            if (lack.Count == 0) return "食材夠了！備菜時把「" + r.Name + "」排進今晚菜單";
+            return "備菜時排「" + r.Name + "」。還缺 " + string.Join("、", lack.ToArray()) + (q.Site != null ? "（" + DiveSite.Get(q.Site).Name + "找得到" + GameState.ItemName(DiveSite.Get(q.Site).Special) + "）" : "");
         }
 
         /// <summary>任務框裡「下一步」那一行。</summary>
@@ -118,13 +152,20 @@ namespace MarsDiner
                 case "served": return "探勘完就會開店，點一下客人就會自動煮好送上";
                 case "best_night": return "上貴的菜、蓋擴建多放菜、雇服務生，一晚多賺一點";
             }
-            if (q.Key.StartsWith("dish_")) return "備菜時把這道菜排進今晚菜單";
+            if (q.Key.StartsWith("dish_")) return DishHint(q);
             // v0.63 第 6～10 章
             if (q.Site != null)
             {
                 var site = DiveSite.Get(q.Site);
                 string go = "到氣閘出發時選「" + site.Name + "」";
                 if (q.Key.StartsWith("boss_")) return go + "，Boss 在最深處（140 公尺以下）";
+                switch (q.Key) // v0.70
+                {
+                    case "got_q_sample": return go + "，游到湖面（84 公尺）以下，照畫面上方的水樣反應找發光的瓶子；水裡按 " + Ui.Key("W/S") + " 上下游";
+                    case "got_q_seedpod": return go + "，50 公尺以下，照畫面上方的種子訊號找";
+                    case "got_q_lamp": return go + "，照畫面上方的指示走，碰到古燈就會點亮（會一直亮著）";
+                    case "got_q_vent": return go + "，46 公尺以下找噴氣口；沒在噴的時候按住 " + Ui.Key("E") + " 安裝，發抖就退開";
+                }
                 if (q.Key == "got_q_relic") return go + "，找發金光的遺物（每次下潛會出現幾件）";
                 if (q.Key == "got_q_drone") return go + "，無人機在 110 公尺以下，會發光";
                 if (q.Key.StartsWith("got_")) return go + "，地上撿" + GameState.ItemName(q.Key.Substring(4));

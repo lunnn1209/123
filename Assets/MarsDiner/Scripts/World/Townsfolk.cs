@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace MarsDiner
@@ -35,6 +36,7 @@ namespace MarsDiner
             get
             {
                 if (def == null) return "";
+                if (Invite.Wanted(townId)) return "<color=#ffd24a>■</color> 把請帖交給" + def.Name; // v0.70
                 int h = TownsfolkData.Hearts(townId);
                 bool hasNews = HasSpecialTalk() || TownsfolkData.HeartDue(townId);
                 return (hasNews ? "<color=#ffd24a>■</color> " : "") + "和" + def.Name + "聊天　<size=16><color=#ff8ab0>信任 " + h + "/" + TownsfolkData.MaxHearts + "</color>" +
@@ -188,7 +190,7 @@ namespace MarsDiner
         {
             if (heartCheckT <= Time.deltaTime)
             {
-                bool talk = !hidden && Story.HasTalk("town_" + townId);
+                bool talk = !hidden && (Story.HasTalk("town_" + townId) || Invite.Wanted(townId)); // v0.70 送請帖
                 if (talk && talkMark == null)
                 {
                     var go = new GameObject("TalkMark");
@@ -260,7 +262,7 @@ namespace MarsDiner
 
         bool HasSpecialTalk()
         {
-            if (Story.HasTalk("town_" + townId)) return true; // v0.69 主線任務
+            if (Story.HasTalk("town_" + townId) || Invite.Wanted(townId)) return true; // v0.69 主線任務、v0.70 請帖
             if (GameState.Flag("town_met_" + townId) == 0) return true;
             if (townId == "kid" && GameState.Flag("evt_drone_has") == GameState.Day && GameState.Flag("evt_drone_back") != GameState.Day) return true;
             if (townId == "traveler" && DailyEvents.Is("traveler_gift") && GameState.Flag("evt_gift_day") != GameState.Day) return true;
@@ -290,6 +292,13 @@ namespace MarsDiner
             // v0.69：居民也會交代主線任務
             if (Story.HasTalk("town_" + townId)) { GameState.Flags["town_met_" + townId] = 1; Story.TalkTo("town_" + townId, null); return; }
             string sp = "town_" + townId;
+            if (Invite.Wanted(townId))
+            {
+                Invite.Give(townId);
+                world.Float(transform.position + Vector3.up * 2.2f, "請帖送到了！", Ui.Cyan);
+                DialogueBox.Play(new[] { new Line { Speaker = sp, Text = Invite.Says[townId] } }, null);
+                return;
+            }
             var lines = new List<Line>();
             var rewards = new List<KeyValuePair<string, int>>();
             int heartsGain = 0;
@@ -314,7 +323,7 @@ namespace MarsDiner
             else if (townId == "traveler" && DailyEvents.Is("traveler_gift") && GameState.Flag("evt_gift_day") != GameState.Day)
             {
                 GameState.Flags["evt_gift_day"] = GameState.Day;
-                var crops = GameState.Crops;
+                var crops = GameState.Crops.Where(c => c.Id != "iceberry" || GameState.IceberryKnown).ToArray();
                 var rng = new System.Random(GameState.Day);
                 var c1 = crops[rng.Next(crops.Length)].Id;
                 var c2 = crops[rng.Next(crops.Length)].Id;
