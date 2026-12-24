@@ -964,14 +964,15 @@ namespace MarsDiner
             }
             if (!inWater) drain += HazardDrain(L); // 湖水是溫的：在水裡不會冷
             if (depthCells > 0) drain += Weather.DiveDrain; // v0.51 沙塵暴天：風沙灌進坑道
-            if (jetting) drain += Pacing.JetDrain * DailyEvents.JetMult;
+            if (jetting) drain += Pacing.JetDrain * DailyEvents.JetMult * (Heavy ? 1.7f : 1f);
             if (InAirlock()) drain = 0f;
             oxygen -= drain * dt;
             if (oxygen <= 0f) { oxygen = 0f; End(true); return; }
             if (InAirlock() && leftBase && Keys.Use) { End(false); return; }
             if (Keys.BeaconPressed && leftBase && !InAirlock())
             {
-                if (GameState.Beacons > 0)
+                if (Heavy) { ShowMsg("火山岩太重了，返回信標傳不動。先按 " + Ui.Key("X") + " 放下。", 2.5f); }
+                else if (GameState.Beacons > 0)
                 {
                     GameState.Beacons -= 1;
                     Sfx.Play("beacon");
@@ -979,7 +980,7 @@ namespace MarsDiner
                     End(false);
                     return;
                 }
-                ShowMsg("沒有返回信標了。到補給站買（$" + GameState.BeaconPrice + "／個）。", 2f);
+                else ShowMsg("沒有返回信標了。到補給站買（$" + GameState.BeaconPrice + "／個）。", 2f);
             }
 
             UpdateTorchInput();
@@ -987,6 +988,9 @@ namespace MarsDiner
             UpdatePhotoInput();
             UpdateVents(dt);
             UpdateEcho(dt); // v0.71
+            UpdateReso(dt); // v0.73
+            UpdateBabies(dt);
+            UpdateRock();
             UpdateDrafts(dt);
             UpdateTaskHud();
             if (DiveSite.Main) { UpdateStations(); UpdateGate(); }
@@ -1039,6 +1043,7 @@ namespace MarsDiner
             float speed = MOVE_SPEED * Skills.DiveSpeedMult, accel = 40f;
             if (layer == 1 && pFloor) accel = 9f;                                // 冰窟層：地面很滑
             if (layer == 2 && GameState.SuitRating < 30) speed *= 0.75f;         // 菌洞層：孢子讓動作變慢
+            if (Heavy) speed *= 0.72f;                                           // v0.73 抱著火山岩
             pVel.x = Mathf.MoveTowards(pVel.x, dir * speed, accel * dt);
 
             bool jump = Keys.Jump;
@@ -1049,7 +1054,7 @@ namespace MarsDiner
             {
                 jetting = true;
                 Sfx.Play("jet", 0.35f, 1f, 0.09f);
-                pVel.y = Mathf.Max(pVel.y - JET_ACCEL * dt, JET_MAX_UP);
+                pVel.y = Mathf.Max(pVel.y - JET_ACCEL * dt, JET_MAX_UP * (Heavy ? 0.68f : 1f));
             }
             jumpPrev = jump;
             pVel.y = Mathf.Min(pVel.y + GRAVITY * dt, MAX_FALL);
@@ -1336,6 +1341,15 @@ namespace MarsDiner
                     continue;
                 }
                 if (pk.Type == "q_vent" || pk.Type == "q_echo") continue; // 要按住 E 安裝（UpdateVents）
+                bool took;
+                if (CollectV73(pk, pr.Overlaps(r), out took)) // v0.73 孢子寶寶、火山岩、共鳴器
+                {
+                    if (!took) continue;
+                    Destroy(pk.Sq.gameObject);
+                    if (pk.Light != null) Destroy(pk.Light.gameObject);
+                    pickups.RemoveAt(i);
+                    continue;
+                }
                 if (pk.Type.StartsWith("q_"))
                 {
                     if (!pr.Overlaps(r)) continue;
@@ -1395,6 +1409,7 @@ namespace MarsDiner
             ended = true;
             if (tutPanel != null && GameState.Flag("tut_dive") >= 4) GameState.Flags["tut_dive"] = TUT_DONE; // 回到基地就算學會了
             laser.enabled = laserLight.enabled = false;
+            SettleV73(blackout); // v0.73 孢子寶寶
             var b = new Dictionary<string, int>(bag);
             // v0.61：氧氣用完不再掉東西，改成付救援費＋隔天體力變少（在 GameManager 結算）
             int meatBack;

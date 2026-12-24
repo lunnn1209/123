@@ -447,7 +447,7 @@ namespace MarsDiner
                 if (!shopPanel.activeSelf && Keys.InvPressed) { overlays.Toggle("inv"); return; }
             }
             // v0.44 行事曆（C）；v0.59 請吃飯（靠近居民按 Q）
-            if (!shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !CalendarPanel.IsOpen && !GiftPanel.IsOpen && !RanchPanel.IsOpen && !FurniturePanel.IsOpen && !BarterPanel.IsOpen && !RunePuzzle.IsOpen && !TimingPanel.IsOpen && !LightPuzzle.IsOpen && !RadioPanel.IsOpen && !racing && !driving && placingDef < 0)
+            if (!shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !CalendarPanel.IsOpen && !GiftPanel.IsOpen && !RanchPanel.IsOpen && !FurniturePanel.IsOpen && !BarterPanel.IsOpen && !RunePuzzle.IsOpen && !TimingPanel.IsOpen && !LightPuzzle.IsOpen && !MiniPanel.AnyOpen && !RadioPanel.IsOpen && !racing && !driving && placingDef < 0)
             {
                 if (Keys.CalendarPressed) { CalendarPanel.Open(transform, true); moveInput = Vector2.zero; return; }
                 if (Keys.SkillsPressed && !SkillsPanel.IsOpen) { SkillsPanel.Open(transform, true); moveInput = Vector2.zero; return; }
@@ -466,7 +466,7 @@ namespace MarsDiner
                     return;
                 }
             }
-            if (GiftPanel.IsOpen || CalendarPanel.IsOpen || SkillsPanel.IsOpen || FishingGame.IsOpen || RanchPanel.IsOpen || FurniturePanel.IsOpen || BarterPanel.IsOpen || RunePuzzle.IsOpen || TimingPanel.IsOpen || LightPuzzle.IsOpen || RadioPanel.IsOpen) { moveInput = Vector2.zero; UpdateUi(); return; }
+            if (GiftPanel.IsOpen || CalendarPanel.IsOpen || SkillsPanel.IsOpen || FishingGame.IsOpen || RanchPanel.IsOpen || FurniturePanel.IsOpen || BarterPanel.IsOpen || RunePuzzle.IsOpen || TimingPanel.IsOpen || LightPuzzle.IsOpen || MiniPanel.AnyOpen || RadioPanel.IsOpen) { moveInput = Vector2.zero; UpdateUi(); return; }
             // v0.41 火星生物圖鑑（G）
             if (Keys.BookPressed && !shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !BestiaryPanel.IsOpen)
             {

@@ -663,7 +663,9 @@ namespace MarsDiner
         SpriteRenderer sr;
         float t;
 
-        public override string Prompt { get { return "和" + Story.NameOf(folkId) + "說話"; } }
+        bool Sing { get { return folkId == "vil_ayin" && Songs.Now; } } // v0.73
+        SpriteRenderer mark;
+        public override string Prompt { get { return Sing ? "<color=#ffd24a>■</color> 和阿音一起敲音石" : "和" + Story.NameOf(folkId) + "說話"; } }
         void Start() { t = UnityEngine.Random.value * 2f; sr = GetComponent<SpriteRenderer>(); }
         void Update()
         {
@@ -671,10 +673,22 @@ namespace MarsDiner
             t += Time.deltaTime;
             var s = WorldArt.Get(sprite + "_" + ((int)(t * 1.5f) % 2));
             if (s != null) sr.sprite = s;
+            if (folkId != "vil_ayin" || (mark == null && !Sing)) return;
+            if (mark == null)
+            {
+                var go = new GameObject("TalkMark");
+                go.transform.SetParent(transform, false);
+                mark = go.AddComponent<SpriteRenderer>();
+                mark.sprite = WorldArt.Get("Objects/talk_mark");
+                mark.sortingOrder = 32000;
+            }
+            mark.enabled = Sing;
+            mark.transform.localPosition = new Vector3(0, 1.85f + Mathf.Sin(t * 4f) * 0.08f, 0);
         }
         public override void Interact(WorldPhase world)
         {
             world.FacePlayerToward(transform.position);
+            if (Sing) { Songs.Next(world); return; }
             DialogueBox.Play(Village.TalkLines(folkId), null);
         }
     }

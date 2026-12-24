@@ -139,6 +139,7 @@ namespace MarsDiner
             Elevator.Items -= 1;
             Elevator.Add(r, x0);
             CarveStation(Elevator.Count - 1, true);
+            Story.Tick(); // v0.73「回得來的路」
             pPos = new Vector2(pPos.x, r - P_SIZE.y - 0.01f);
             pVel = Vector2.zero;
             lastStation = StationAt();
@@ -156,6 +157,7 @@ namespace MarsDiner
             pVel = Vector2.zero;
             leftBase = true;
             invuln = 1.5f;
+            babyInvuln = invuln; // v0.73 傳送不會嚇到孢子寶寶
             lastStation = StationAt();
             SnapCamera();
             ShowMsg(i < 0 ? "傳送回地表氣閘。" : "抵達" + Elevator.Name(i) + "。" + LAYERS[LayerAt(Elevator.Depth(i))].Warn, 3f);

@@ -192,6 +192,21 @@ namespace MarsDiner
 
         // ================================================================ 3. 加工機
 
+        static readonly string[] Sweets = { "strawberry", "jam", "marsmilk", "glowsilk", "iceberry" };
+        /// <summary>v0.73：現在的食材總共做得出幾份甜的菜（一種一種排，不會重複算食材）。</summary>
+        public static int SweetReady()
+        {
+            var rem = new Dictionary<string, int>(GameState.Storage);
+            int sum = 0;
+            foreach (var r in GameState.Recipes.Where(x => x.Unlocked && x.Needs.Count > 0 && Calendar.Flavors(x).Contains("甜")).OrderBy(x => x.Needs.Count))
+            {
+                int n = r.Needs.Min(kv => rem[kv.Key] / kv.Value);
+                foreach (var kv in r.Needs) rem[kv.Key] -= kv.Value * n;
+                sum += n;
+            }
+            return sum;
+        }
+
         /// <summary>v0.69：今晚要看「幾種菜」（第一份菜單、衛生稽查）。</summary>
         static bool Variety { get { return DailyEvents.Is("inspection") || (!Story.AllDone && Story.State == 1 && Story.Current.Key == "menu_kinds"); } }
 
@@ -220,6 +235,23 @@ namespace MarsDiner
                 int left = Mathf.Max(0, Story.TargetOf(q) - Story.Progress(q)), n = wr.Unlocked ? Mathf.Min(makeable(wr), Mathf.Min(left, budget)) : 0;
                 if (n > 0) { take(wr, n); budget -= n; picks.Add(wr); pool.Remove(wr); }
                 foreach (var kv in wr.Needs) rem[kv.Key] = Mathf.Max(0, rem[kv.Key] - kv.Value * (left - n));
+            }
+            // v0.73 小小客人之夜：甜的菜先排到夠（多備 3 份）
+            if (q != null && q.Key == "sweetnight")
+            {
+                int need = q.Target + 3;
+                if (SweetReady() < q.Target) // 還湊不到：甜的食材先存著，今晚賣別的
+                {
+                    foreach (var k in Sweets) if (rem.ContainsKey(k)) rem[k] = 0;
+                    need = 0;
+                }
+                foreach (var r in pool.Where(x => Calendar.Flavors(x).Contains("甜")).OrderByDescending(x => makeable(x)).ToArray())
+                {
+                    if (need <= 0 || picks.Count >= slots) break;
+                    int n = Mathf.Min(makeable(r), need);
+                    if (n <= 0) continue;
+                    take(r, n); need -= n; budget -= n; picks.Add(r); pool.Remove(r);
+                }
             }
             // v0.69：任務或稽查要看「幾種菜」的晚上，先每種各排 2 份湊菜色（用料少的先），剩下的再衝營收
             if (Variety)

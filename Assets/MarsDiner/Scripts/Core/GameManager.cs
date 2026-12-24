@@ -308,7 +308,7 @@ namespace MarsDiner
         {
             QuestTracker.Show = false;
             Story.MaxStat("best_night", income);
-            Story.RecordNight(income, served); // v0.63 特別夜
+            Story.RecordNight(income, served, lost, NightPhase.LastSweet); // v0.63 特別夜
             if (!Story.AllDone && Story.State == 1 && Story.Current.Key == "menu_kinds") Story.MaxStat("menu_kinds", NightPhase.LastKinds); // v0.69
             Story.AddStat("income", income);
             Goals.AddXp(served / 3);

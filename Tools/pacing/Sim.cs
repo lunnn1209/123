@@ -81,7 +81,7 @@ namespace MarsDiner
             Action<string> forOre = id => { if (id == "titanium") min("drill", 1); if (id == "gold" || id == "rare") { min("drill", 2); min("tank", 1); } };
             foreach (var b in QuestBuilds()) foreach (var kv in GameState.Building(b).Needs) if (GameState.Minerals[kv.Key] < kv.Value) forOre(kv.Key);
             if (key.StartsWith("got_")) forOre(key.Substring(4));
-            int depth = key == "maxdepth" ? q.Target : key == "got_microbe" || key == "wells" ? 85 : key == "village_visit" || key == "boss_sporequeen" ? 104 : key == "boss_icecrab" || key == "got_q_scout" ? 60 : key == "boss_lavawyrm" || key == "got_q_ancient" ? 130 : key == "boss" ? 160 : key == "got_rare" ? 120 : 0;
+            int depth = key == "maxdepth" ? q.Target : key == "got_microbe" || key == "wells" ? 85 : key == "village_visit" || key == "boss_sporequeen" ? 104 : key == "boss_icecrab" || key == "got_q_scout" ? 60 : key == "boss_lavawyrm" || key == "got_q_ancient" ? 130 : key == "boss" ? 160 : key == "got_rare" ? 120 : key == "got_q_spore" ? 104 : key == "got_q_lavarock" ? 130 : key == "got_q_reso" ? 160 : key == "beacondeep" ? 60 : 0;
             if (depth >= 60) min("tank", 1);
             if (depth >= 80) min("suit", 1);
             if (depth >= 120) { min("tank", 2); min("suit", 2); }
@@ -98,6 +98,7 @@ namespace MarsDiner
             Action<Dictionary<string, int>> add = n => { foreach (var kv in n) { int o; d.TryGetValue(kv.Key, out o); d[kv.Key] = o + kv.Value; } };
             var b = QuestBuilds().FirstOrDefault();
             if (b != null) { money += GameState.BuildPrice(GameState.Building(b)); add(GameState.Building(b).Needs); }
+            if (!Story.AllDone && Story.State == 1 && Story.Current.Key == "beacondeep" && Elevator.Items == 0) { money += Elevator.Price; add(Elevator.Needs); }
             foreach (var g in Gear()) { money += GameState.UpgradeCost(g.Key); add(GameState.UpgradeNeeds(g.Key)); }
             return d;
         }
@@ -115,6 +116,7 @@ namespace MarsDiner
             bool visited = false;
             Action<string> buy = up => { if (!visited) { row.World += 18f; visited = true; } GameState.DoUpgrade(up); row.World += 6f; };
             foreach (var g in Gear().Keys.ToList()) if (GameState.CanUpgrade(g)) buy(g);
+            if (!Story.AllDone && Story.State == 1 && Story.Current.Key == "beacondeep" && Elevator.Items == 0 && Elevator.CanBuy) { row.World += 20f; Elevator.Buy(); }
             int reserve; var hold = Focus(out reserve);
             Func<Dictionary<string, int>, bool> spare = n => n.All(kv => { int h; hold.TryGetValue(kv.Key, out h); return GameState.Minerals[kv.Key] - kv.Value >= h; });
             foreach (var up in new[] { "tank", "bag", "drill", "suit" }.OrderBy(u => GameState.Lv(u)))
@@ -196,6 +198,20 @@ namespace MarsDiner
                 case "probe": for (int i = 0; i < 4; i++) { row.World += R(16f, 36f) + 5f; Stat("probe", 1); DialogueBox.ReadSeconds += 3f; } break;
                 case "panel": for (int i = 0; i < 4; i++) { row.World += R(9f, 17f) + 6f; Stat("panel", 1); } break;
                 case "escort": for (int i = 0; i < 3; i++) { row.World += R(14f, 28f); DialogueBox.ReadSeconds += 7f; Stat("escort", 1); } row.World += 18f; GameState.Reputation += 6; break;
+                // v0.73 第 3～5 章
+                case "pipe": for (int i = 0; i < 3; i++) { row.World += R(11f, 20f) + R(28f, 60f); Stat("pipe", 1); } break;
+                case "scope": row.World += 12f; for (int i = 0; i < 3; i++) { row.World += R(12f, 30f); DialogueBox.ReadSeconds += 5f; Stat("scope", 1); } break;
+                case "quake": for (int i = 0; i < 4; i++) { do row.World += 9f; while (rng.NextDouble() < 0.25); row.World += R(14f, 30f); Stat("quake", 1); } break;
+                case "print": for (int i = 0; i < 8; i++) { row.World += R(4f, 10f); Stat("print", 1); } DialogueBox.ReadSeconds += 10f; break;
+                case "song": if (!Village.PassageOpen) return false; row.World += 40f; row.Village += 15f; for (int i = 0; i < 3; i++) { do row.Village += R(18f, 24f); while (rng.NextDouble() < 0.25); DialogueBox.ReadSeconds += 6f; Stat("song", 1); } break;
+                case "pot": row.World += 12f; for (int i = 0; i < 3; i++) { row.World += R(16f, 30f); DialogueBox.ReadSeconds += 3f; Stat("pot", 1); } break;
+                case "taste": row.World += 12f; for (int i = 0; i < 3; i++) { row.World += R(45f, 95f) * (i == 2 ? 1.5f : 1f); DialogueBox.ReadSeconds += 6f; Stat("taste", 1); } GameState.Reputation += 40; break;
+                case "deliver": row.World += R(75f, 130f); GameState.Reputation += 18; Stat("deliver", 5); break;
+                case "shot": for (int i = 0; i < 4; i++) { row.World += R(12f, 26f) + R(9f, 18f); DialogueBox.ReadSeconds += 5f; Stat("shot", 1); } break;
+                case "cable": for (int i = 0; i < 4; i++) { row.World += R(11f, 20f) + R(45f, 90f); Stat("cable", 1); } break;
+                case "hide": for (int i = 0; i < 5; i++) { row.World += R(14f, 30f); Stat("hide", 1); } break;
+                case "sneak": for (int i = 0; i < 4; i++) { do row.World += R(16f, 32f); while (rng.NextDouble() < 0.3); Stat("sneak", 1); } break;
+                case "jigsaw": row.World += 14f; for (int i = 0; i < 3; i++) { row.World += new[] { R(25f, 50f), R(35f, 70f), R(60f, 120f) }[i]; DialogueBox.ReadSeconds += 6f; Stat("jigsaw", 1); } break;
                 case "race": row.World += 12f; do row.World += R(32f, 46f); while (rng.NextDouble() < 0.35); Stat("race", 1); break;
                 case "council": row.World += 14f; EventActions.Council(); break;
                 // v0.70
@@ -287,6 +303,10 @@ namespace MarsDiner
                 if (qk.StartsWith("dish_") && q.Site != null && ready) goal = dishOther ? (GameState.Storage["pepper"] < 5 && qk == "dish_saltgrill" ? 122 : 60) : 100;
                 if (qk == "got_q_scout" && ready) goal = 60;
                 if (qk == "got_microbe" && ready) goal = 85;
+                if (qk == "got_q_spore" && ready) goal = 94;
+                if (qk == "got_q_lavarock" && ready) goal = 122;
+                if (qk == "got_q_reso" && ready) goal = 154;
+                if (qk == "beacondeep" && Elevator.Items > 0) goal = 56;
                 if (qk == "wells" && Village.Have("microbe") < (3 - Village.FixedCount) * 3) goal = 85;
                 if (qk == "village_visit" && ready) goal = 104;
                 if (qk == "got_q_ancient" && ready) goal = 125;
@@ -331,6 +351,11 @@ namespace MarsDiner
                 if (ox > fight * 1.2f + hurt + reserve(m)) { pass(fight); ox -= hurt; Stat(boss == "guardian" ? "boss" : "boss_" + boss, 1); }
             }
             if (q != null && qk == "got_q_scout" && m >= 44) while (Story.Progress(q) < q.Target && ox > reserve(m) + 25f) { pass(R(9f, 20f)); ox -= 10f; Stat("got_q_scout", 1); }
+            // v0.73 孢子寶寶（帶回來才算，偶爾嚇到走散）、火山岩（抱著飛回去很慢）、共鳴器、架中繼信標
+            if (q != null && qk == "got_q_spore" && m >= 76) for (int i = 0; i < 2 && Story.Progress(q) < q.Target && ox > reserve(m) + 22f; i++) { pass(R(10f, 22f) + (rng.NextDouble() < 0.3 ? 10f : 0f)); if (rng.NextDouble() < 0.92) Stat("got_q_spore", 1); }
+            if (q != null && qk == "got_q_lavarock" && m >= 112 && ox > reserve(m) * 1.5f + 18f) { pass(R(8f, 20f)); if (ox > reserve(m) * 1.4f) { pass(up(m) * 0.6f); Stat("got_q_lavarock", 1); } }
+            if (q != null && qk == "got_q_reso" && m >= 142) for (int i = 0; i < 2 && Story.Progress(q) < q.Target && ox > reserve(m) + 26f; i++) { pass(R(14f, 28f)); if (rng.NextDouble() < 0.35) ox -= 7f; Stat("got_q_reso", 1); }
+            if (q != null && qk == "beacondeep" && m >= Story.BeaconDeep && Elevator.Items > 0) { pass(4f); Elevator.Items -= 1; Elevator.Add(DivePhase.SURF + m / DivePhase.METERS_PER_TILE, 20); }
             if (q != null && qk == "photos") for (int i = 0; i < 3 && Story.Progress(q) < q.Target && ox > reserve(m) + 8f; i++) { pass(R(4f, 9f)); if (rng.NextDouble() < 0.85) Stat("photos", 1); }
             bool village = Village.Seeking && m >= 104;
             if (q != null && qk == "got_q_ancient" && m >= 110) { int n = 1 + rng.Next(2); pass(n * 14f); Stat("got_q_ancient", n); }
@@ -411,7 +436,7 @@ namespace MarsDiner
             var stock = new Dictionary<string, int>(plan);
 
             float nightLen = Pacing.NightLength, left = nightLen, spawnT = 1.2f, cook = 0, dt = 0.1f, clickCd = 0;
-            string cooking = "", counter = ""; int income = 0, served = 0, lost = 0, vip = 0, spawned = 0;
+            string cooking = "", counter = ""; int income = 0, served = 0, lost = 0, vip = 0, spawned = 0, sweet = 0;
             var cs = new List<C>(); C target = null;
             float cookTime = Pacing.CookTime * DailyEvents.CookMult * (GameState.Hired("cook") ? (GameState.Trained("cook") ? 0.5f : 0.65f) : 1f);
             bool special = Story.NightQuest() != null && Story.NightQuest().Goal == Goal.MaxStat;
@@ -439,7 +464,8 @@ namespace MarsDiner
                         {
                             spawned++;
                             float p = new[] { 22f, 16f, 19f, 30f }[rng.Next(4)] * GameState.PatienceMult;
-                            var c = new C { Dish = opt[rng.Next(opt.Count)], Pat = p, Max = p, T = R(2f, 4.2f), Tip = R(0.5f, 1.6f) };
+                            var sw = q != null && q.Key == "sweetnight" && rng.NextDouble() < 0.72 ? opt.Where(o => Calendar.Flavors(GameState.Recipe(o)).Contains("甜")).ToList() : null; // v0.73 小朋友點甜的
+                            var c = new C { Dish = sw != null && sw.Count > 0 ? sw[rng.Next(sw.Count)] : opt[rng.Next(opt.Count)], Pat = p, Max = p, T = R(2f, 4.2f), Tip = R(0.5f, 1.6f) };
                             cs.Add(c);
                         }
                     }
@@ -463,6 +489,7 @@ namespace MarsDiner
                             float mult = (hot ? Kitchen.TrendPriceMult : 1f) * (prime ? 1.5f : 1f);
                             int price = Mathf.RoundToInt(GameState.DishPrice(r) * GameState.PriceMult * mult), tip = Mathf.RoundToInt(GameState.DishPrice(r) * 0.4f * target.Tip * (target.Pat / target.Max) * GameState.TipMult * mult);
                             if (free) price = tip = 0;
+                            if (Calendar.Flavors(r).Contains("甜")) sweet++;
                             kinds.Add(r.Id); if (target.Tour && ++tourOk == tour) { int g = Math.Max(EventActions.Scale(60), GameState.DishPrice(r) * tour); GameState.Money += g; income += g; GameState.Reputation += 6; }
                             income += price + tip; served++; GameState.Money += price + tip;
                             if (prime) Stat("prime_served", 1);
@@ -483,9 +510,9 @@ namespace MarsDiner
             if (sq != null && sq.Goal == Goal.MaxStat && sq.Key != "vip")
             {
                 List<int[]> l; if (!nights.TryGetValue(sq.Id, out l)) nights[sq.Id] = l = new List<int[]>();
-                l.Add(new[] { GameState.Slot, sq.NightServed ? served : income });
+                l.Add(new[] { GameState.Slot, Story.NightScore(sq, income, served, lost, sweet) });
             }
-            Story.MaxStat("best_night", income); Story.RecordNight(income, served); Stat("income", income);
+            Story.MaxStat("best_night", income); Story.RecordNight(income, served, lost, sweet); Stat("income", income);
             Goals.AddXp(served / 3); Skills.AddXp("manage", income / 25);
             GameState.Money = Math.Max(0, GameState.Money - GameState.Wages);
             Story.Tick(); Goals.Check(); row.Result += 9f;
@@ -532,7 +559,7 @@ namespace MarsDiner
             int until = a.Length > 0 ? int.Parse(a[0]) : 4, runs = a.Length > 1 ? int.Parse(a[1]) : 30;
             verbose = a.Length > 2;
             var all = new List<List<DayRow>>();
-            for (int s = 1; s <= runs; s++) all.Add(Play(s, until, 200));
+            for (int s = 1; s <= runs; s++) all.Add(Play(s, until, 230));
             Func<IEnumerable<float>, float> med = xs => { var l = xs.OrderBy(x => x).ToList(); return l.Count == 0 ? 0 : l[l.Count / 2]; };
             Console.WriteLine("章 | 天數(中位) 最少~最多 | 小時 | 一天平均分鐘 | 早上 探勘 村子 備菜 晚上 結算 對話 (秒/天) | 章末資金 聲望 | 客人/晚 營收/晚 生氣/晚 賣完空等秒 | 背包先滿%");
             for (int ch = 1; ch <= until; ch++)
@@ -544,7 +571,7 @@ namespace MarsDiner
                     rows.Average(r => r.World), rows.Average(r => r.Dive), rows.Average(r => r.Village), rows.Average(r => r.Prep), rows.Average(r => r.Night), rows.Average(r => r.Result), rows.Average(r => r.Talk), med(per.Select(l => (float)l.Last().Money)), med(per.Select(l => (float)l.Last().Rep)),
                     nights.Count == 0 ? 0 : nights.Average(r => r.Served), nights.Count == 0 ? 0 : nights.Average(r => r.Income), nights.Count == 0 ? 0 : nights.Average(r => r.Lost), 100f * rows.Count(r => r.DiveEnd == "背包滿") / rows.Count, nights.Count == 0 ? 0 : nights.Average(r => r.Idle));
             }
-            Console.WriteLine("合計 {0:0} 天、{1:0.0} 小時；沒打完的場次 {2}/{3}", med(all.Select(l => (float)l.Count)), med(all.Select(l => l.Sum(r => r.Total) / 3600f)), all.Count(l => l.Count >= 200), runs);
+            Console.WriteLine("合計 {0:0} 天、{1:0.0} 小時；沒打完的場次 {2}/{3}", med(all.Select(l => (float)l.Count)), med(all.Select(l => l.Sum(r => r.Total) / 3600f)), all.Count(l => l.Count >= 230), runs);
             var stuck = stuckAt.GroupBy(x => x).Select(g => g.Key + " ×" + g.Count()).ToArray(); if (stuck.Length > 0) Console.WriteLine("卡在：" + string.Join("　", stuck));
             // 每個任務花幾天：中位／最多（最多很大＝可能會卡人）
             var span = new Dictionary<string, List<int>>();

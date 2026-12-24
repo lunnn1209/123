@@ -54,6 +54,10 @@ namespace MarsDiner
         /// <summary>葛雷的 VIP 評鑑夜：一晚點 3 道菜，每道指定口味。</summary>
         static readonly CustType VIP = new CustType { Name = "美食評論家葛雷", Sprite = "cust_gray", Special = "vip", Patience = 30f, Tip = 2.0f };
 
+        // v0.73 小小客人之夜的小朋友（一定點甜的）、戴著假鬍子的葛雷
+        static readonly CustType KID = new CustType { Name = "小小客人", Sprite = "cust_kid", Patience = 27f, Tip = 1.2f };
+        static readonly CustType MUSTACHE = new CustType { Name = "留鬍子的客人", Sprite = "cust_mustache", Patience = 26f, Tip = 2.2f };
+
         /// <summary>今晚的特別客人（依進行中的主線任務）與出現機率。</summary>
         static CustType NightGuest(out float rate)
         {
@@ -67,6 +71,7 @@ namespace MarsDiner
                 case "c1_serve": rate = 0.7f; return SURVEY;
                 case "c2_party": return SETTLER;
                 case "c3_dinner": return GUROO_FAMILY;
+                case "c5_sweet": rate = 0.75f; return KID;
                 case "c5_feast": case "c7_fest": return CRYSTAL;
             }
             return null;
@@ -606,9 +611,16 @@ namespace MarsDiner
                 vipCount++;
                 vipOrder = PickVipOrder(options);
             }
+            if (tp == KID) // 小朋友一定點甜的
+            {
+                var sweets = options.Where(o => Calendar.Flavors(GameState.Recipe(o)).Contains("甜")).ToList();
+                if (sweets.Count > 0) vipOrder = sweets[UnityEngine.Random.Range(0, sweets.Count)];
+            }
+            if (nq != null && nq.Id == "c4_secret" && spawnCount == 7) tp = MUSTACHE;
             // 礦工隊長一定點菜單上最貴的
             var c = AddCustomer(seat, tp, vipOrder ?? (tp.Special == "captain" ? options.OrderByDescending(o => GameState.DishPrice(GameState.Recipe(o))).First() : options[UnityEngine.Random.Range(0, options.Count)]), wanted);
             if (tp == VIP) Float(c.Pos + Vector3.up * 2.6f, "葛雷（第 " + vipCount + "／3 道）：「今晚想吃點" + (vipFlavor != null ? "「" + vipFlavor + "」" : "特別") + "的。」", Ui.Cyan);
+            else if (tp == MUSTACHE) Float(c.Pos + Vector3.up * 2.6f, "「……靠門口的位子，謝謝。」", Ui.Cyan);
             else if (special) Float(c.Pos + Vector3.up * 2.6f, "特別客人：" + tp.Name + "！", Ui.Yellow);
             else if (wanted) Float(c.Pos + Vector3.up * 2.6f, "好想吃" + trend.Name + "……只好點別的", GameState.Hex("#ff9a7a"));
         }
@@ -713,6 +725,7 @@ namespace MarsDiner
             served++;
             combo++; // v0.70 對決的拿手菜
             kinds.Add(r.Id); // v0.69
+            if (Calendar.Flavors(r).Contains("甜")) sweet++; // v0.73
             if (c.Tour) TourServed(c);
             Story.AddStat("served");
             Sfx.Play("coin", 0.8f, prime ? 1.15f : 1f);
@@ -833,6 +846,7 @@ namespace MarsDiner
             }
             Kitchen.ReturnPrime();
             EndDuel(); // v0.70
+            LastSweet = sweet;
             LastKinds = kinds.Count; // v0.69
             LastTourOk = tourTotal > 0 && tourServed >= tourTotal;
             // v0.60：每出 3 份菜留下 1 份廚餘，給地底生態艙的生物吃

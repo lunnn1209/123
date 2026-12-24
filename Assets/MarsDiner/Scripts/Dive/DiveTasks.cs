@@ -27,6 +27,10 @@ namespace MarsDiner
             new TaskItem { Type = "q_vent", Site = "lavatube", Track = "噴氣口", Color = "#ffb070", PerDive = 2, Lo = 46, Hi = 118 },
             // v0.71
             new TaskItem { Type = "q_slab", Site = "canyon", Track = "石板", Color = "#ffd8a0", PerDive = 2, Lo = 34, Hi = 132 },
+            // v0.73
+            new TaskItem { Type = "q_spore", Site = "main", Track = "孢子寶寶", Color = "#9dffb0", PerDive = 2, Lo = 74, Hi = 108 },
+            new TaskItem { Type = "q_lavarock", Site = "main", Track = "火山岩", Color = "#ffa060", PerDive = 1, Lo = 112, Hi = 134 },
+            new TaskItem { Type = "q_reso", Site = "main", Track = "震得最大的地方", Color = "#d8a0ff", PerDive = 2, Lo = 142, Hi = 164 },
             new TaskItem { Type = "q_echo", Site = "core", Track = "心跳最清楚的地方", Color = "#e0a0ff", PerDive = 2, Lo = 40, Hi = 140 },
         };
         static TaskItem TaskOf(string type) { foreach (var t in TASK_ITEMS) if (t.Type == type) return t; return null; }
@@ -85,6 +89,12 @@ namespace MarsDiner
             "心跳停了一下。像是在聽你。", "四個都裝好了。心跳裡面，好像還有別的聲音……像是肚子在叫。",
         };
 
+        static readonly string[] ResoSays =
+        {
+            "共鳴器輕輕響了一聲，像是在回答。", "刻度往上跳，又慢慢掉下來。掉下來的速度，像是有人把手放輕了。",
+            "這一次的震波，好像比剛才小一點。", "四個都裝好了。下一次震波來的時候，連頭燈都沒有晃。",
+        };
+
         /// <summary>撿到／裝好任務物件。不是這裡管的就回傳 false。</summary>
         bool TakeTaskItem(string id, Vector2 at)
         {
@@ -105,6 +115,7 @@ namespace MarsDiner
                     Art.PointLight(world, new Vector3(x + 0.5f, -(y + 0.3f), ZC - 0.4f), GameState.Hex("#ffc060"), 7f, 2.6f);
                     break;
                 case "q_slab": Float(at, "石板" + n, GameState.Hex("#ffd8a0")); ShowMsg(SlabSays[(got - 1) % SlabSays.Length], 5.5f); break;
+                case "q_reso": Float(at, "共鳴器" + n, GameState.Hex("#d8a0ff")); ShowMsg(ResoSays[(got - 1) % ResoSays.Length], 5f); break;
                 case "q_echo": Float(at, "聽診器" + n, GameState.Hex("#e0a0ff")); ShowMsg(EchoSays[(got - 1) % EchoSays.Length], 5f); break;
                 default: Float(at, "感測器" + n, Ui.Yellow); ShowMsg(VentSays[(got - 1) % VentSays.Length], 4f); break;
             }
@@ -186,7 +197,8 @@ namespace MarsDiner
                 float d = Vector2.Distance(new Vector2(p.Cell.x + 0.5f, p.Cell.y + 0.5f), c);
                 if (d < bd) { bd = d; best = p; }
             }
-            if (best == null) { if (taskPanel != null) taskPanel.SetActive(false); return; }
+            string carry = babies.Count > 0 ? "孢子寶寶 " + babies.Count + " 隻跟著你　帶回氣閘" : Heavy ? "抱著火山岩　搬到中繼信標或氣閘　" + Ui.Key("X") + " 放下" : "";
+            if (best == null && carry == "") { if (taskPanel != null) taskPanel.SetActive(false); return; }
             if (taskPanel == null)
             {
                 var p = Ui.Panel(canvas.transform, 0, "ui_header", 12, 0);
@@ -195,12 +207,13 @@ namespace MarsDiner
                 taskPanel = p.gameObject;
             }
             taskPanel.SetActive(!InAirlock());
+            if (best == null || Heavy) { taskLabel.color = Color.white; taskLabel.text = carry; return; } // v0.73
             var t = TaskOf(best.Type);
             taskLabel.color = GameState.Hex(t.Color);
-            if ((best.Type == "q_vent" || best.Type == "q_echo") && ventHint != "") { taskLabel.text = ventHint; return; }
+            if ((best.Type == "q_vent" || best.Type == "q_echo" || best.Type == "q_reso") && ventHint != "") { taskLabel.text = ventHint; return; }
             int dx = best.Cell.x - Mathf.FloorToInt(c.x), dy = (best.Cell.y - Mathf.FloorToInt(pPos.y + P_SIZE.y - 0.1f)) * METERS_PER_TILE;
             taskLabel.text = t.Track + "　" + (Mathf.Abs(dx) <= 1 ? (Mathf.Abs(dy) <= 2 ? "就在旁邊" : "正" + (dy > 0 ? "下方" : "上方")) : (dx > 0 ? "→ 右邊 " : "← 左邊 ") + Mathf.Abs(dx) + " 格") +
-                             (dy > 2 ? "　↓ 再往下 " + dy + " 公尺" : dy < -2 ? "　↑ 往上 " + -dy + " 公尺" : "");
+                             (dy > 2 ? "　↓ 再往下 " + dy + " 公尺" : dy < -2 ? "　↑ 往上 " + -dy + " 公尺" : "") + (babies.Count > 0 ? "　　" + babies.Count + " 隻跟著你" : "");
         }
 
         /// <summary>除錯：瞬移到下一個任務物件左邊兩格。</summary>

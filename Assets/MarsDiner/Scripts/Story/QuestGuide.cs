@@ -72,10 +72,10 @@ namespace MarsDiner
                 case "harvested": return "farm";
                 case "maxdepth":
                 case "got_iron": case "got_copper": case "got_titanium": case "got_gold":
-                case "got_rare": case "got_microbe": case "got_fungus": case "got_meat": case "boss": case "got_q_ancient": case "village_visit": case "got_q_scout": case "photos": return "dive";
+                case "got_rare": case "got_microbe": case "got_fungus": case "got_meat": case "boss": case "got_q_spore": case "got_q_lavarock": case "got_q_reso": case "beacondeep": case "got_q_ancient": case "village_visit": case "got_q_scout": case "photos": return "dive";
                 case "council": return "council"; // v0.69
                 case "decor_placed": return "home";
-                case "wells": case "runes": case "murals": case "barter": case "prisms": return "village"; // v0.67、v0.70
+                case "wells": case "runes": case "murals": case "barter": case "prisms": case "song": return "village"; // v0.67、v0.70
                 case "hearing": case "radio": return "council"; // v0.70、v0.71
                 case "fish": case "iceberry": return "farm";
                 case "invite": case "voice": return "people";
@@ -136,6 +136,18 @@ namespace MarsDiner
                 case "radio": return "到指揮中心裡面，走到大螢幕前按 " + Ui.Key("E") + "；調到黃色和藍色的波疊在一起";
                 case "voice": return "找頭上有「!」的居民按 " + Ui.Key("E") + "（" + Ui.Key("M") + " 地圖上藍點是居民）";
                 case "prisms": return (Village.Inside ? "" : "從荒地的「咕嚕的密道」到村子，") + "走到三口光井旁邊按 " + Ui.Key("E") + "，轉鏡子讓光照到每一顆結晶";
+                // v0.73
+                case "song": return (Village.Inside ? "" : "從荒地的「咕嚕的密道」到村子，") + "找右上角的阿音說話，照節奏敲音石";
+                case "beacondeep":
+                    return Elevator.Items <= 0 ? "到補給站買「中繼信標」（$" + Elevator.Price + "＋鐵礦 3、銅礦 2），帶到 " + Story.BeaconDeep + " 公尺以下架設"
+                                               : "身上有中繼信標了！下潛到 " + Story.BeaconDeep + " 公尺以下，按 " + Ui.Key("T") + " 架起來";
+                case "got_q_spore": return "出南門搭接駁探測車到赤岩地底，菌洞層（74～108 公尺）照畫面上方的方向找孢子寶寶，碰到牠就會跟著你，帶回氣閘";
+                case "got_q_lavarock": return "到赤岩地底的熔岩層（112～134 公尺）找火山岩，抱起來搬到" + (Elevator.Count > 0 ? "最近的中繼信標" : "氣閘") + "；噴射背包會很吃力，氧氣留多一點";
+                case "got_q_reso": return "到赤岩地底的深淵層（142～164 公尺），照畫面上方的方向找發光的位置，站在地上按住 " + Ui.Key("E") + " 安裝；震波來的時候不要飛";
+                case "calmnight": return "晚上開店，排煮得快的菜、食材多備一點；先點快要生氣的客人，最多只能讓 " + Story.CalmMiss + " 位生氣離開";
+                case "sweetnight": int sw = Kitchen.SweetReady();
+                    return sw >= q.Target ? "甜的食材夠了（做得出 " + sw + " 份）！備菜時把甜的菜排滿 " + q.Target + " 份以上"
+                                          : "一晚要端出 " + q.Target + " 份甜的菜（草莓聖代、果醬鬆餅、奶布丁）。現在的食材做得出 " + sw + " 份，草莓和冰晶先存著，湊夠再一次上菜";
                 case "helpnight": return "晚上開店，多備一點料；菜煮好維克多會自己端給客人";
                 case "got_q_scout": return "下潛到冰窟層（40～66 公尺），畫面上方的求救訊號會指方向；救一個人會分給他 10 秒氧氣";
                 case "harvested": return "出東門到溫室農場：鋤頭翻土 → 種子 → 澆水，等幾天就能收成";

@@ -15,7 +15,8 @@ namespace MarsDiner
     public partial class NightPhase
     {
         /// <summary>上一晚端出幾種不同的菜、觀光團有沒有全部服務到（打烊結算用）。</summary>
-        public static int LastKinds;
+        public static int LastKinds, LastSweet;
+        int sweet; // v0.73 今晚端出幾份甜的菜
         public static bool LastTourOk;
         readonly HashSet<string> kinds = new HashSet<string>();
 
@@ -152,7 +153,7 @@ namespace MarsDiner
             if (q.Key == "menu_kinds") return kinds.Count;
             if (q.Key == "best_night") return income;
             q = Story.NightQuest();
-            return q == null || q.Goal != Goal.MaxStat || q.Key == "vip" ? 0 : q.NightServed ? served : income;
+            return q == null || q.Goal != Goal.MaxStat || q.Key == "vip" ? 0 : Story.NightScore(q, income, served, lost, sweet);
         }
 
         /// <summary>上方資訊列多顯示的今晚目標。</summary>
@@ -160,6 +161,8 @@ namespace MarsDiner
         {
             var q = Story.NightQuest();
             if (duel) return ""; // 計分板已經有了
+            if (q != null && q.Key == "calmnight") return "｜出餐 " + Ui.C(served + "／" + q.Target) + (lost > Story.CalmMiss ? "　<color=#ff8a7a>有人生氣走掉了</color>" : lost > 0 ? "　<color=#ffd24a>不能再讓人生氣了</color>" : "　沒有人生氣"); // v0.73
+            if (q != null && q.Key == "sweetnight") return "｜甜的菜 " + Ui.C(sweet + "／" + q.Target);
             if (q != null && q.NightServed) return "｜出餐 " + Ui.C(served + "／" + q.Target);
             if (!Story.AllDone && Story.State == 1 && Story.Current.Key == "menu_kinds") return "｜菜色 " + Ui.C(kinds.Count + "／" + Story.Current.Target + " 種");
             if (DailyEvents.Is("inspection")) return "｜稽查：菜色 " + Ui.C(kinds.Count + "／5 種");

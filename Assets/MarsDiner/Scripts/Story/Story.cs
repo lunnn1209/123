@@ -101,13 +101,18 @@ namespace MarsDiner
             Set("quest", Mathf.Max(0, i));
         }
 
+        /// <summary>v0.73「回得來的路」：中繼信標要架多深。</summary>
+        public const int BeaconDeep = 50;
+
         /// <summary>任務目前的進度數值（已經扣掉接任務時的基準）。</summary>
         public static int Progress(QuestDef q)
         {
             switch (q.Goal)
             {
                 case Goal.Stat: return Stat(q.Key) - GameState.Flag("qb");
-                case Goal.MaxStat: return Stat(q.Key);
+                case Goal.MaxStat:
+                    if (q.Key == "beacondeep") return Elevator.Deepest >= BeaconDeep || Elevator.Count >= Elevator.Max ? 1 : 0; // v0.73（四座都架滿了也算）
+                    return Stat(q.Key);
                 case Goal.Rep: return GameState.Reputation;
                 case Goal.Money: return GameState.Money;
                 case Goal.Build: return GameState.Has(q.Key) ? 1 : 0;
@@ -136,22 +141,32 @@ namespace MarsDiner
             if ((q.Key == "duel1" || q.Key == "duel2") && !DuelTonight) return null; // v0.72：今晚沒有應戰
             return q.Night != null || q.NightServed || (q.Goal == Goal.MaxStat && NightKeys.Contains(q.Key)) ? q : null;
         }
-        static readonly string[] NightKeys = { "duel1", "duel2", "fest", "banquet", "heartfest", "party", "crystaldinner", "vip", "candle", "helpnight" };
+        static readonly string[] NightKeys = { "duel1", "duel2", "fest", "banquet", "heartfest", "party", "crystaldinner", "vip", "candle", "helpnight", "calmnight", "sweetnight" };
 
 
 
         /// <summary>打烊後呼叫：特別夜把今晚的成績記進任務。</summary>
-        public static void RecordNight(int income, int served)
+        public static void RecordNight(int income, int served, int lost = 0, int sweet = 0)
         {
             var q = NightQuest();
             if (q == null) return;
-            if (q.Goal == Goal.MaxStat && q.Key != "vip") MaxStat(q.Key, q.NightServed ? served : income); // vip 在出餐時就記了
+            if (q.Goal == Goal.MaxStat && q.Key != "vip") MaxStat(q.Key, NightScore(q, income, served, lost, sweet)); // vip 在出餐時就記了
             if (q == DuelQuest && income < q.Target) // v0.72：輸了
             {
                 Set("duel_wait", GameState.Day + DuelRest);
                 GameState.Reputation = Mathf.Max(0, GameState.Reputation - DuelPenalty);
             }
             Tick();
+        }
+
+        /// <summary>v0.73：葛雷混在客人裡的那一晚，最多可以讓幾位客人等到生氣。</summary>
+        public const int CalmMiss = 1;
+        /// <summary>這個特別夜看什麼成績：營收、出餐數、沒讓人生氣的出餐數、甜的菜。</summary>
+        public static int NightScore(QuestDef q, int income, int served, int lost, int sweet)
+        {
+            if (q.Key == "calmnight") return lost > CalmMiss ? 0 : served;
+            if (q.Key == "sweetnight") return sweet;
+            return q.NightServed ? served : income;
         }
 
         public static int TargetOf(QuestDef q) { return q.Goal == Goal.Build ? 1 : q.Target; }
@@ -401,7 +416,7 @@ namespace MarsDiner
         /// <summary>除錯用：直接接下一個特別夜的任務（依序輪流），晚上開店就能測。</summary>
         public static string DebugNextSpecialNight()
         {
-            string[] ids = { "c1_serve", "c1_blackout", "c2_party", "c3_dinner", "c4_vip", "c5_feast", "c6_duel", "c7_fest", "c8_duel", "c9_victor", "c9_relief", "c10_banquet" };
+            string[] ids = { "c1_serve", "c1_blackout", "c2_party", "c3_dinner", "c4_secret", "c4_vip", "c5_sweet", "c5_feast", "c6_duel", "c7_fest", "c8_duel", "c9_victor", "c9_relief", "c10_banquet" };
             string id = ids[debugNight++ % ids.Length];
             int i = Array.FindIndex(Quests, x => x.Id == id);
             Set("opening", 1);
