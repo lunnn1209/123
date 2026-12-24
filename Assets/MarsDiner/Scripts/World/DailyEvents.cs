@@ -30,7 +30,7 @@ namespace MarsDiner
         {
             new EventDef { Id = "dust_storm", Name = "沙塵暴", Weight = 12, Tint = new Color(0.85f, 0.45f, 0.15f, 0.22f),
                 Desc = "一陣沙塵暴正掃過赤岩殖民地。視線變差、大家走路都慢吞吞的，小豆和叮咚躲在室內。\n不過風把地底的東西吹了出來：今天的採集點每次多採 1 個。" },
-            new EventDef { Id = "supply_ship", Name = "補給船抵達", Weight = 10,
+            new EventDef { Id = "supply_ship", Ok = () => Endings.World != Endings.Menu, Name = "補給船抵達", Weight = 10,
                 Desc = "地球的補給船昨晚降落了！\n種子攤今天所有種子打七折。" },
             new EventDef { Id = "meteor_shower", Name = "流星雨", Weight = 10,
                 Desc = "昨晚下了一場流星雨，荒地和沙地上多了幾塊還在冒煙的隕石。\n找到它們按 E 撿起來，裡面有礦物。" },

@@ -228,6 +228,11 @@ namespace MarsDiner
                 Unlock = () => Got("crystalherb"), Hint = "在晶語族古代神殿撿到晶語香草" },
             new RecipeDef { Id = "saltgrill", Name = "火山鹽烤甲殼", Icon = "dish_saltgrill", Needs = Need("volcsalt", 1, "meat", 1, "pepper", 1), Price = 175, Color = Hex("#ff9a6a"),
                 Unlock = () => Got("volcsalt"), Hint = "在奧林帕斯熔岩管撿到火山鹽" },
+            // v0.71 第 9、10 章
+            new RecipeDef { Id = "stormstew", Name = "沙暴大鍋湯", Icon = "dish_stormstew", Needs = Need("potato", 1, "wheat", 1, "ice", 1), Price = 145, Color = Hex("#e8a860"),
+                Unlock = () => Story.Reached("c9_stew"), Hint = "第 9 章，沙暴裡大家湊食材的那一天" },
+            new RecipeDef { Id = "ancestorsoup", Name = "祖先的湯", Icon = "dish_ancestorsoup", Needs = Need("crystalherb", 1, "microbe", 1, "ice", 1), Price = 240, Color = Hex("#a8f0d8"),
+                Unlock = () => Story.Reached("c10_soup"), Hint = "第 10 章，長老帶著那支湯匙來的那一天" },
             new RecipeDef { Id = "figcake", Name = "沙棗蜜糕", Icon = "dish_figcake", Needs = Need("canyonfig", 1, "wheat", 1, "strawberry", 1), Price = 165, Color = Hex("#e0904a"),
                 Unlock = () => Got("canyonfig"), Hint = "在水手谷峽谷撿到峽谷沙棗" },
             new RecipeDef { Id = "planetfeast", Name = "兩顆星球的餐桌", Icon = "dish_planetfeast", Needs = Need("lakeprawn", 1, "crystalherb", 1, "volcsalt", 1, "canyonfig", 1, "corehoney", 1), Price = 520, Color = Hex("#ffd24a"),
@@ -648,7 +653,7 @@ namespace MarsDiner
         public static int Tables { get { return 3 + (Has("expand") ? 1 : 0) + (OwnsDecor("tables") ? 1 : 0); } }
         public static int Seats { get { return Tables * 2; } }
         public static float TipMult { get { return (Has("expand") ? 1.25f : 1f) * (1f + 0.1f * (Stars - 1)) * (1f + 0.06f * DecorCount) * DailyEvents.TipMult * Skills.TipMult; } }
-        public static float PriceMult { get { return (1f + 0.05f * (Stars - 1)) * DailyEvents.NightPriceMult; } }
+        public static float PriceMult { get { return (1f + 0.05f * (Stars - 1)) * DailyEvents.NightPriceMult * Aftermath.PriceMult; } }
         public static float PatienceMult { get { return 1f + 0.08f * DecorCount; } }
         public static float SpawnMult { get { return (Has("tower") ? 0.85f : 1f) * (1f - 0.04f * (Stars - 1)) * (1f - 0.08f * Flag("guest_bonus")) * DailyEvents.SpawnMult * Skills.SpawnMult; } }
 

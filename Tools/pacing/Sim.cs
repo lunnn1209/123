@@ -202,6 +202,13 @@ namespace MarsDiner
                 case "spy": for (int i = 0; i < 3; i++) { row.World += R(16f, 38f); Stat("spy", 1); } break;
                 case "tour": for (int i = 0; i < 4; i++) { row.World += R(14f, 26f); DialogueBox.ReadSeconds += 18f; Stat("tour", 1); } break;
                 case "invite": for (int i = 0; i < 6; i++) { row.World += R(8f, 16f); DialogueBox.ReadSeconds += 4f; Stat("invite", 1); } break;
+                // v0.71 第 9、10 章
+                case "stormlamp": for (int i = 0; i < 6; i++) { row.World += R(9f, 17f) + R(2f, 6f); Stat("stormlamp", 1); } break;
+                case "convoy": row.World += 18f; for (int i = 0; i < 3; i++) { row.World += R(22f, 40f); Stat("convoy", 2); } break;
+                case "guide": for (int i = 0; i < 4; i++) { row.World += R(14f, 26f); DialogueBox.ReadSeconds += 20f; Stat("guide", 1); } break;
+                case "voice": for (int i = 0; i < 8; i++) { row.World += R(8f, 16f); DialogueBox.ReadSeconds += 6f; Stat("voice", 1); } break;
+                case "radio": row.World += 14f; for (int i = 0; i < 3; i++) { row.World += R(9f, 22f); DialogueBox.ReadSeconds += 9f; Stat("radio", 1); } break;
+                case "prisms": row.World += 40f; row.Village += 20f; for (int i = 0; i < 3; i++) { row.Village += R(35f, 75f) * (1f + i * 0.2f); DialogueBox.ReadSeconds += 5f; } Story.MaxStat("prisms", 3); break;
                 case "hearing": row.World += 14f; CaseFile.Hearing(); break;
                 case "murals": row.World += 40f; row.Village += 20f; for (int i = 0; i < 3; i++) { row.Village += R(22f, 40f) * (1f + i * 0.5f); DialogueBox.ReadSeconds += 9f; } Story.MaxStat("murals", 3); break;
                 case "barter": if (barterDay == GameState.Day) return false; barterDay = GameState.Day; row.World += 40f; row.Village += 25f; { int n = 0; var of = Village.Today(); for (int i = 0; i < of.Count; i++) if (Village.CanTrade(i, of[i])) { Village.Trade(i, of[i]); row.Village += 5f; n++; } if (n == 0) return false; } break;
@@ -330,8 +337,8 @@ namespace MarsDiner
                 if (site.Key.StartsWith("depth_")) Story.MaxStat(site.Key, m);
                 else if (site.Key.StartsWith("got_q_") && site.Id != "c7_relic" && site.Id != "c8_drone") // v0.70 水樣、種子、古燈、感測器
                 {
-                    int per = site.Key == "got_q_seedpod" || site.Key == "got_q_vent" ? 2 : 4;
-                    for (int i = 0; i < per && Story.Progress(site) < site.Target && ox > reserve(m) + 20f; i++) { pass(R(11f, 24f) + (site.Key == "got_q_vent" ? 6f : 0f)); Stat(site.Key, 1); }
+                    int per = site.Key == "got_q_seedpod" || site.Key == "got_q_vent" || site.Key == "got_q_slab" || site.Key == "got_q_echo" ? 2 : 4;
+                    for (int i = 0; i < per && Story.Progress(site) < site.Target && ox > reserve(m) + 20f; i++) { pass(R(11f, 24f) + (site.Key == "got_q_vent" || site.Key == "got_q_echo" ? 6f : 0f)); Stat(site.Key, 1); }
                 }
                 else if (site.Key.StartsWith("got_")) { int n = site.Target <= 1 ? 1 : 2 + rng.Next(3); pass(n * 12f); Stat(site.Key, n); }
                 else if (site.Key == "dish_planetfeast") { foreach (var id in new[] { "lakeprawn", "crystalherb", "volcsalt", "canyonfig", "corehoney" }) if (GameState.Storage[id] == 0) { GameState.Storage[id] += 1 + rng.Next(3); break; } }

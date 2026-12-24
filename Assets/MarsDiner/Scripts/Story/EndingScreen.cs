@@ -21,6 +21,7 @@ namespace MarsDiner
             var es = go.AddComponent<EndingScreen>();
             es.onContinue = onContinue;
             es.Build();
+            EndingStage.Close();
             SaveSystem.Save(GameState.Slot);
         }
 
@@ -34,14 +35,11 @@ namespace MarsDiner
             Ui.Stretch(bg.rectTransform);
 
             int e = Story.Ending;
-            var v = Ui.Panel(canvas.transform, 760, "ui_panel", 28, 12);
-            Ui.Place((RectTransform)v.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 100));
+            var v = Ui.Panel(canvas.transform, 820, "ui_panel", 28, 12);
+            Ui.Place((RectTransform)v.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820, 100));
             Ui.Label(v.transform, "～ 火星餐館 ～", 20, new Color(1, 1, 1, 0.6f), false, TextAnchor.MiddleCenter);
             Ui.Label(v.transform, StoryData.EndingName(e), 40, Ui.Yellow, false, TextAnchor.MiddleCenter);
-            Ui.Label(v.transform, e == 2 ? "你和殖民地的家人一起守住了晶語族和火星之心。每晚的濃湯，都閃著它的心跳。"
-                                : e == 3 ? "晶語族回到了地表。赤岩旁邊多了一座發著微光的村子，古老的灌溉溝重新流進了水。"
-                                         : "你向地球公開了晶語族和火星之心。地球和火星之間，開通了第一條定期航線。",
-                     18, null, true, TextAnchor.MiddleCenter);
+            Ui.Label(v.transform, Endings.Epitaph(e), 18, null, true, TextAnchor.MiddleCenter);
 
             int friends = TownsfolkData.All.Count(d => TownsfolkData.Hearts(d.Id) >= 6);
             int recipes = GameState.Recipes.Count(r => r.Unlocked);
@@ -58,9 +56,21 @@ namespace MarsDiner
 
             Ui.Label(v.transform, "<size=14>企劃・程式：Claude　｜　美術：Gemini　｜　製作：lunnn</size>\n感謝遊玩！", 18, new Color(1, 1, 1, 0.7f), true, TextAnchor.MiddleCenter);
 
+            Ui.Label(v.transform, Endings.Progress(), 17, null, true, TextAnchor.MiddleCenter);
             var row = Ui.Row(v.transform, 16, true);
             Ui.Size(Ui.Button(row.transform, "繼續經營火星餐館", () => { Destroy(gameObject); if (onContinue != null) onContinue(); }, 22), 280, 54);
-            Ui.Size(Ui.Button(row.transform, "回到主選單", () => { Destroy(gameObject); GameManager.I.ShowTitle(); }, 22, true), 200, 54);
+            Ui.Size(Ui.Button(row.transform, "回到晚宴，選別的結局", Again, 20), 240, 54);
+            Ui.Size(Ui.Button(row.transform, "回到主選單", () => { Destroy(gameObject); GameManager.I.ShowTitle(); }, 22, true), 180, 54);
+        }
+
+        /// <summary>v0.71：不用從頭玩，直接回到晚宴再選一次。</summary>
+        void Again()
+        {
+            var done = onContinue;
+            Destroy(gameObject);
+            GameState.Flags["ending10_shown"] = 0;
+            GameState.Flags["ending10"] = 0;
+            Endings.Play(done);
         }
 
         void Update()

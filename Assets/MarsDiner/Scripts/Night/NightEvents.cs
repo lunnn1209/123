@@ -32,6 +32,8 @@ namespace MarsDiner
         void SetupEvents()
         {
             SetupDuel(); // v0.70
+            SetupVictor(); // v0.71
+            SetupGuest();
             var q = Story.NightQuest();
             candle = DailyEvents.Is("night_blackout") || (q != null && q.Id == "c1_blackout");
             if (!candle) return;
@@ -78,6 +80,8 @@ namespace MarsDiner
         {
             UpdateTour(dt);
             UpdateDuel(dt);
+            UpdateVictor(dt); // v0.71
+            UpdateGuest(dt);
             if (!candle) return;
             for (int i = 0; i < flames.Count; i++) if (flames[i] != null) flames[i].intensity = 2.2f + Mathf.Sin(tAnim * 9f + i * 2f) * 0.2f + Mathf.Sin(tAnim * 23f + i) * 0.12f;
             dark.color = new Color(0.01f, 0.02f, 0.06f, Mathf.MoveTowards(dark.color.a, powerOut ? 0.62f : 0.25f, dt * 2.5f));

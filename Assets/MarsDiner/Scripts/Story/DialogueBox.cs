@@ -102,6 +102,7 @@ namespace MarsDiner
         {
             idx = i;
             var l = lines[i];
+            if (l.Shot != null) EndingStage.Show(l.Shot); // v0.71 結局大圖
             if (l.Card != null)
             {
                 // v0.43：過場卡片自己處理動畫和輸入，播完再接下一句
@@ -118,7 +119,7 @@ namespace MarsDiner
             full = (l.Text ?? "").Replace(' ', '\u00A0');
             visibleLen = CountVisible(full);
             shown = 0;
-            shade.SetActive(true);
+            shade.SetActive(!EndingStage.Active);
             bool narration = l.Speaker == null;
             box.SetActive(!narration);
             narr.SetActive(narration);
@@ -127,7 +128,9 @@ namespace MarsDiner
                 // 字多的時候框要跟著長高（事件說明常常有四、五行）
                 narrLabel.text = full;
                 float h = Mathf.Clamp(narrLabel.preferredHeight + 64f, 220f, 460f);
-                ((RectTransform)narr.transform).sizeDelta = new Vector2(900, h);
+                var nrt = (RectTransform)narr.transform;
+                if (EndingStage.Active) Ui.Place(nrt, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(1180, 196)); // 有大圖時旁白移到下面，不要擋住畫面
+                else Ui.Place(nrt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(900, h));
             }
             if (!narration)
             {

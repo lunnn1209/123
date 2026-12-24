@@ -213,7 +213,7 @@ namespace MarsDiner.EditorTools
         [MenuItem("Mars Diner/Debug/Next Weather (Replay Morning)", false, 119)]
         static void DebugWeather()
         {
-            int w = (MarsDiner.Weather.Today + 1) % 3;
+            int w = (MarsDiner.Weather.Today + 1) % (MarsDiner.Endings.World == MarsDiner.Endings.Rain ? 4 : 3); // 「會下雨的星球」之後多一種：下雨
             MarsDiner.GameState.Flags["wx"] = w;
             MarsDiner.GameState.Flags["wx_day"] = MarsDiner.GameState.Day;
             MarsDiner.DailyEvents.Force(w == MarsDiner.Weather.Dust ? 0 : -1);
@@ -325,13 +325,13 @@ namespace MarsDiner.EditorTools
         }
 
         // v0.69：第 1、2 章新任務、新隨機事件（每按一次換下一個）
-        static readonly string[] NewQuests = { "c6_test", "c6_swim", "c6_seed", "c7_lamp", "c7_murals", "c7_invite", "c7_tour", "c8_clues", "c8_vent", "c8_spy", "c8_hearing", "c6_duel", "c6_berry", "c7_barter", "c6_taste", "c6_fish", "c8_shield", "c1_signal", "c1_panels", "c2_lost", "c2_race", "c2_council", "c2_rescue", "c1_blackout", "c1_menu", "c1_photo", "c1_home", "c2_garden", "c2_thirst" };
+        static readonly string[] NewQuests = { "c9_lamps", "c9_slab", "c9_radio", "c9_convoy", "c9_victor", "c9_stew", "c10_voice", "c10_echo", "c10_wells", "c10_guide", "c10_soup", "c6_test", "c6_swim", "c6_seed", "c7_lamp", "c7_murals", "c7_invite", "c7_tour", "c8_clues", "c8_vent", "c8_spy", "c8_hearing", "c6_duel", "c6_berry", "c7_barter", "c6_taste", "c6_fish", "c8_shield", "c1_signal", "c1_panels", "c2_lost", "c2_race", "c2_council", "c2_rescue", "c1_blackout", "c1_menu", "c1_photo", "c1_home", "c2_garden", "c2_thirst" };
         static int newQuest = -1, newEvent = 13;
         [MenuItem("Mars Diner/Debug/Next New Quest", false, 131)]
         static void DebugNewQuest()
         {
             newQuest = (newQuest + 1) % NewQuests.Length;
-            foreach (var k in new System.Collections.Generic.List<string>(MarsDiner.GameState.Flags.Keys)) if (k.StartsWith("ft_") || k.StartsWith("mural_")) MarsDiner.GameState.Flags.Remove(k);
+            foreach (var k in new System.Collections.Generic.List<string>(MarsDiner.GameState.Flags.Keys)) if (k.StartsWith("ft_") || k.StartsWith("mural_") || k.StartsWith("prism_")) MarsDiner.GameState.Flags.Remove(k);
             MarsDiner.Story.DebugStartQuest(NewQuests[newQuest]);
             UnityEngine.Debug.Log("New quest: " + NewQuests[newQuest] + "  " + MarsDiner.QuestGuide.NextStep());
         }
@@ -356,6 +356,26 @@ namespace MarsDiner.EditorTools
             else if (MarsDiner.WorldPhase.Current != null) MarsDiner.WorldPhase.Current.DebugWarpField();
         }
 
+        // v0.71：不看劇情，直接換成下一個結局之後的世界（會下雨 → 安靜 → 火星的菜單 → 空著的位子）
+        [MenuItem("Mars Diner/Debug/Next Ending World (Replay Morning)", false, 135)]
+        static void DebugEndingWorld()
+        {
+            int next = MarsDiner.GameState.Flag("ending10") % 4 + 1;
+            MarsDiner.Story.DebugFinale();
+            MarsDiner.GameState.Flags["ending10_shown"] = 1;
+            MarsDiner.GameState.Flags["ending10"] = next;
+            Debug.Log("[MarsDiner] 結局之後的世界：" + MarsDiner.StoryData.EndingName(MarsDiner.Story.Ending));
+            MarsDiner.GameManager.I.DebugRestartMorning();
+        }
+
+        // v0.71：四個結局。直接到最終晚宴，隱藏結局的條件也補齊（會動到目前這個存檔）
+        [MenuItem("Mars Diner/Debug/Final Banquet (All 4 Endings)", false, 134)]
+        static void DebugFinale()
+        {
+            MarsDiner.Story.DebugFinale();
+            MarsDiner.Endings.Play(null);
+        }
+
         static int siteCycle;
         [MenuItem("Mars Diner/Debug/Start Dive At Next Site", false, 123)]
         static void DebugSiteDive()
@@ -369,7 +389,9 @@ namespace MarsDiner.EditorTools
 
         [MenuItem("Mars Diner/Debug/Start Reputation Quest", true)]
         [MenuItem("Mars Diner/Debug/Next New Quest", true)]
+        [MenuItem("Mars Diner/Debug/Final Banquet (All 4 Endings)", true)]
         [MenuItem("Mars Diner/Debug/Warp To Next Field Spot", true)]
+        [MenuItem("Mars Diner/Debug/Next Ending World (Replay Morning)", true)]
         [MenuItem("Mars Diner/Debug/Next New Event (Replay Morning)", true)]
         [MenuItem("Mars Diner/Debug/Start Dive Now", true)]
         [MenuItem("Mars Diner/Debug/Warp to Guardian Boss", true)]

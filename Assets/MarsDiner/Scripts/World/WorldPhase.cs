@@ -120,6 +120,7 @@ namespace MarsDiner
             farmAreas = map.GetComponentsInChildren<FarmArea>(true);
             if (Ranch.Built) AddRanch();
             AddVillage(); // v0.67
+            AddAftermath(); // v0.71 結局之後的世界
             farmAreas = map.GetComponentsInChildren<FarmArea>(true);
             interactables = map.GetComponentsInChildren<Interactable>(true);
             SetupEventSpots(); // v0.69 事件物件（空投艙、漏氣管線、商船…）
@@ -368,6 +369,7 @@ namespace MarsDiner
 
         void UpdateEventFx()
         {
+            UpdateRain(); // v0.71
             if (dust.Count == 0) return;
             bool on = room == null;
             float w = ((RectTransform)canvas.transform).rect.width, h = ((RectTransform)canvas.transform).rect.height;
@@ -445,7 +447,7 @@ namespace MarsDiner
                 if (!shopPanel.activeSelf && Keys.InvPressed) { overlays.Toggle("inv"); return; }
             }
             // v0.44 行事曆（C）；v0.59 請吃飯（靠近居民按 Q）
-            if (!shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !CalendarPanel.IsOpen && !GiftPanel.IsOpen && !RanchPanel.IsOpen && !FurniturePanel.IsOpen && !BarterPanel.IsOpen && !RunePuzzle.IsOpen && !TimingPanel.IsOpen && !LightPuzzle.IsOpen && !racing && placingDef < 0)
+            if (!shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !CalendarPanel.IsOpen && !GiftPanel.IsOpen && !RanchPanel.IsOpen && !FurniturePanel.IsOpen && !BarterPanel.IsOpen && !RunePuzzle.IsOpen && !TimingPanel.IsOpen && !LightPuzzle.IsOpen && !RadioPanel.IsOpen && !racing && !driving && placingDef < 0)
             {
                 if (Keys.CalendarPressed) { CalendarPanel.Open(transform, true); moveInput = Vector2.zero; return; }
                 if (Keys.SkillsPressed && !SkillsPanel.IsOpen) { SkillsPanel.Open(transform, true); moveInput = Vector2.zero; return; }
@@ -464,7 +466,7 @@ namespace MarsDiner
                     return;
                 }
             }
-            if (GiftPanel.IsOpen || CalendarPanel.IsOpen || SkillsPanel.IsOpen || FishingGame.IsOpen || RanchPanel.IsOpen || FurniturePanel.IsOpen || BarterPanel.IsOpen || RunePuzzle.IsOpen || TimingPanel.IsOpen) { moveInput = Vector2.zero; UpdateUi(); return; }
+            if (GiftPanel.IsOpen || CalendarPanel.IsOpen || SkillsPanel.IsOpen || FishingGame.IsOpen || RanchPanel.IsOpen || FurniturePanel.IsOpen || BarterPanel.IsOpen || RunePuzzle.IsOpen || TimingPanel.IsOpen || LightPuzzle.IsOpen || RadioPanel.IsOpen) { moveInput = Vector2.zero; UpdateUi(); return; }
             // v0.41 火星生物圖鑑（G）
             if (Keys.BookPressed && !shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !BestiaryPanel.IsOpen)
             {
@@ -511,7 +513,7 @@ namespace MarsDiner
             UpdateField(); // v0.69 地表任務、賽跑、護送
             UpdateFocus();
             UpdateTarget();
-            if (racing) focus = null;
+            if (racing || driving || convoyEnd == Time.frameCount) focus = null;
             if (fading) { UpdateUi(); return; }
             if (Keys.UsePressed && focus != null) focus.Interact(this);
             else
@@ -524,7 +526,7 @@ namespace MarsDiner
 
         void FixedUpdate()
         {
-            if (body != null) body.linearVelocity = moveInput * SPEED * raceMult;
+            if (body != null) body.linearVelocity = moveInput * SPEED * raceMult + (GameManager.Blocked ? Vector2.zero : gustVel); // v0.71 陣風
         }
 
         void LateUpdate()
@@ -590,6 +592,7 @@ namespace MarsDiner
                 float d = Vector2.Distance(Feet, it.Point);
                 // 面向的方向稍微加分，避免兩個東西一樣近時亂跳
                 float facingBonus = Vector2.Dot((it.Point - Feet).normalized, facing) * 0.15f;
+                if (it is FieldSpot) facingBonus += 0.8f; // v0.71 任務物件優先，旁邊剛好有工地或居民時不會按錯
                 if (d <= it.range && d - facingBonus < best)
                 {
                     best = d - facingBonus;
@@ -1158,6 +1161,7 @@ namespace MarsDiner
                     dust.Add(d.rectTransform);
                 }
 
+            BuildRain(); // v0.71
             fade = Ui.Image(canvas.transform, "ui_white", new Color(0, 0, 0, 0));
             Ui.Stretch(fade.rectTransform);
             fade.raycastTarget = false;
@@ -1477,6 +1481,7 @@ namespace MarsDiner
 
         public void Float(Vector3 pos, string text, Color color)
         {
+            if (canvas == null) return; // 對話還開著就換場景（只有除錯選單會這樣）
             var t = Ui.Label(canvas.transform, text, 22, color, false, TextAnchor.MiddleCenter);
             Ui.Outline(t, new Color(0.05f, 0.06f, 0.1f), 2);
             t.rectTransform.anchorMin = t.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);

@@ -20,12 +20,16 @@ namespace MarsDiner
         const float C = 70f;
 
         /// <summary>光從左邊第幾列進來、盤面（由上往下）。</summary>
-        static readonly int[] SourceRow = { 4, 1, 4 };
+        static readonly int[] SourceRow = { 4, 1, 4, 2, 2, 0 };
         static readonly string[][] Boards =
         {
             new[] { @".....#.", @"#.\../.", @"..o...#", @".......", @"..\..o." },
             new[] { @"...#...", @"..o./#.", @"....//.", @"/#....#", @"o...o\." },
             new[] { @"..#\../", @"o....o\", @"/../o/.", @"##..#..", @"..o..\." },
+            // v0.71 第 10 章「井又暗了」：鏡子比較多，每題只有一個解
+            new[] { @".\..o\o", @"..##\/o", @".\..\.\", @"#......", @"......." },
+            new[] { @"#.\.o\.", @"...\/..", @"../\oo.", @"..o#\\.", @".....#." },
+            new[] { @"...\..#", @"..../o/", @".#.oo\\", @"..#\\/.", @"..o.\.." },
         };
 
         int kind, openFrame, cur;
@@ -67,7 +71,7 @@ namespace MarsDiner
             Ui.Stretch(shade.rectTransform);
             shade.raycastTarget = true;
             var v = Ui.CenterPanel(cv.transform, 640);
-            Ui.Header(v.transform, "祖先的畫　" + (kind + 1) + "／3", 28);
+            Ui.Header(v.transform, kind < 3 ? "祖先的畫　" + (kind + 1) + "／3" : "井又暗了　" + (kind - 2) + "／3", 28);
             Ui.Label(v.transform, "轉動鏡子，把左邊的光引到每一顆結晶。", 18, null, true, TextAnchor.MiddleCenter);
             var img = Ui.Image(v.transform, "ui_white", GameState.Hex("#141a30"));
             Ui.Size(img, -1, H * C + 24);
@@ -159,7 +163,7 @@ namespace MarsDiner
                 gem[i].transform.SetAsLastSibling();
             }
             foreach (var m in mirror) if (m != null) m.SetAsLastSibling();
-            info.text = lit >= total ? "畫亮起來了！" : "點亮 " + lit + "／" + total;
+            info.text = lit >= total ? (kind < 3 ? "畫亮起來了！" : "井亮起來了！") : "點亮 " + lit + "／" + total;
             if (lit < total) return;
             Sfx.Play("goal");
             doneT = 1.1f;
@@ -232,6 +236,34 @@ namespace MarsDiner
         }
 
         void OnDestroy() { IsOpen = false; ShopScreen.WorldOpen = false; }
+    }
+
+    /// <summary>v0.71 第 10 章「井又暗了」：影子把三口光井的鏡子弄亂，要重新把光引進去。</summary>
+    public static class Prisms
+    {
+        public static bool Now { get { return !Story.AllDone && Story.State == 1 && Story.Current.Id == "c10_wells"; } }
+        /// <summary>這口井現在是暗的嗎？（任務進行中、還沒轉好）</summary>
+        public static bool Dark(int i) { return Now && GameState.Flag("prism_" + i) == 0; }
+        public static int Count { get { int n = 0; for (int i = 0; i < 3; i++) if (GameState.Flag("prism_" + i) > 0) n++; return n; } }
+
+        static readonly string[] Says =
+        {
+            "光從井底湧上來。一個孩子的影子，從牆上慢慢退走了。",
+            "井亮了。井邊有一排小小的腳印，是剛剛躲在這裡的人留下來的。",
+            "最後一口井也亮了。整個村子，同時鬆了一口氣。",
+        };
+
+        public static void Fix(WorldPhase world, int i, Vector3 at)
+        {
+            LightPuzzle.Open(world.transform, 3 + i, () =>
+            {
+                GameState.Flags["prism_" + i] = 1;
+                Sfx.Play("levelup", 0.9f);
+                Goals.AddXp(20);
+                world.Float(at + Vector3.up * 1.8f, "光回來了！", Ui.Cyan);
+                DialogueBox.Play(new[] { new Line { Text = Says[Mathf.Clamp(Count - 1, 0, 2)] } }, () => { Story.MaxStat("prisms", Count); Story.Tick(); });
+            });
+        }
     }
 
     /// <summary>村子牆上的三幅畫：守衛停下來之後（第 7 章）才讀得到。</summary>

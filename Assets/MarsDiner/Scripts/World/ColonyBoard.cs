@@ -5,7 +5,7 @@ namespace MarsDiner
     /// <summary>指揮中心的大螢幕：顯示殖民地現況（天數、資金、聲望、建築、主線章節）。</summary>
     public class ColonyBoard : Interactable
     {
-        public override string Prompt { get { return CaseFile.HearingNow ? "開始公聽會" : CouncilNow ? "和地球議會視訊" : SideContent.CanDeliverOrder ? "交付補給船訂單" : "查看殖民地現況／每週訂單"; } }
+        public override string Prompt { get { return RadioPanel.Now ? "調整通訊頻率" : CaseFile.HearingNow ? "開始公聽會" : CouncilNow ? "和地球議會視訊" : SideContent.CanDeliverOrder ? "交付補給船訂單" : "查看殖民地現況／每週訂單"; } }
 
         static bool CouncilNow { get { return !Story.AllDone && Story.State == 1 && Story.Current.Key == "council"; } } // v0.69
 
@@ -13,6 +13,7 @@ namespace MarsDiner
         {
             if (CouncilNow) { EventActions.Council(); return; }
             if (CaseFile.HearingNow) { CaseFile.Hearing(); return; } // v0.70
+            if (RadioPanel.Now) { RadioPanel.Next(world); return; } // v0.71
             int built = GameState.Buildings.Count(b => GameState.Has(b.Id));
             string chapter = Story.AllDone ? "主線已完成" : StoryData.ChapterNames[Story.Chapter];
             // 每週補給船訂單：東西夠就直接交

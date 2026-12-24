@@ -702,7 +702,7 @@ namespace MarsDiner
             bool hot = Kitchen.IsTrend(r.Id);
             float mult = (hot ? Kitchen.TrendPriceMult : 1f) * (prime ? 1.5f : 1f) * CheerMult;
             int price = Mathf.RoundToInt(GameState.DishPrice(r) * GameState.PriceMult * c.Type.PriceMult * mult);
-            int tip = Mathf.RoundToInt(GameState.DishPrice(r) * 0.4f * c.Type.Tip * ratio * GameState.TipMult * mult * (c.Wanted ? 0.5f : 1f));
+            int tip = Mathf.RoundToInt(GameState.DishPrice(r) * 0.4f * c.Type.Tip * ratio * GameState.TipMult * GuestTip * mult * (c.Wanted ? 0.5f : 1f));
             if (prime) Story.AddStat("prime_served");
             income += price + tip;
             tips += tip;

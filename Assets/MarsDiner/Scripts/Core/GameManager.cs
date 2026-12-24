@@ -173,6 +173,7 @@ namespace MarsDiner
             Skills.Migrate();   // v0.58：舊存檔的專精換成徽章
             Elevator.Migrate(); // v0.61：舊存檔的固定中繼站換成信標
             var wx = Weather.Today; // v0.51：先抽好今天的天氣（可能順便颳起沙塵暴事件）
+            Aftermath.Morning(); // v0.71 下雨天不用澆水
             if (GameState.Flag("growth_v40") == 0) { GameState.Flags["growth_v40"] = 1; GameState.Flags["stage_seen"] = Goals.Stage; } // 舊存檔不補播升階演出
             if (GameState.Flag("tip_v38") == 0 && GameState.Flag("opening") > 0) { GameState.Flags["tip_v38"] = 1; Goals.PendingTip = true; }
             if (GameState.Flag("tip_v41") == 0 && GameState.Flag("opening") > 0) { GameState.Flags["tip_v41"] = 1; Bestiary.PendingTip = true; }

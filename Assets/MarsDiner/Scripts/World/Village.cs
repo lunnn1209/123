@@ -39,7 +39,9 @@ namespace MarsDiner
         /// <summary>第 7 章：守衛在吃光，井全部熄掉，修好之前都是暗的。</summary>
         public static bool Blackout { get { return !Story.AllDone && Story.Chapter == 7 && GameState.Flag("cs_c7_start") > 0 && !Story.IsDone("c7_village"); } }
         public static bool WellFixed(int i) { return GameState.Flag("well_" + i) > 0 || Story.IsDone("c7_village"); }
-        public static bool Lit(int i) { return WellFixed(i) && !Blackout; }
+        public static bool Lit(int i) { return WellFixed(i) && !Blackout && !Prisms.Dark(i); }
+        /// <summary>看起來有沒有在發光。「安靜下來的星球」之後，井都暗了，改由大家搖發電機點燈。</summary>
+        public static bool Shining(int i) { return Lit(i) && Endings.World != Endings.Quiet; }
         public static int LitCount { get { int n = 0; for (int i = 0; i < 3; i++) if (Lit(i)) n++; return n; } }
         public static int FixedCount { get { int n = 0; for (int i = 0; i < 3; i++) if (WellFixed(i)) n++; return n; } }
 
@@ -367,6 +369,19 @@ namespace MarsDiner
             return sr;
         }
 
+        /// <summary>v0.71 結局「安靜下來的星球」：廣場上的手搖發電機。</summary>
+        public void AddCrank()
+        {
+            var g = Put("Crank", "Objects/generator", new Vector2(22.6f, 9.6f), new Vector2(1.1f, 0.5f), false);
+            Glow(new Vector2(22.6f, 10.4f), 5f, new Color(1f, 0.82f, 0.45f, 0.5f));
+            g.gameObject.AddComponent<VillageCrank>().range = 1.8f;
+            for (int i = 0; i < 3; i++) // 每口井旁邊一盞搖出來的燈
+            {
+                Put("CrankLamp_" + i, "Objects/stormlamp_on", WellPos[i] + new Vector2(1.7f, 0.1f), new Vector2(0.4f, 0.3f), false);
+                Glow(WellPos[i] + new Vector2(1.7f, 1.2f), 7f, new Color(1f, 0.8f, 0.42f, 0.55f));
+            }
+        }
+
         SpriteRenderer Glow(Vector2 p, float size, Color c)
         {
             var sr = Put("Glow", "Objects/vil_glow", p - new Vector2(0, size / 2f), Vector2.zero, false);
@@ -487,7 +502,7 @@ namespace MarsDiner
             for (int i = 0; i < 3; i++)
             {
                 var w = wellGlow[i].color;
-                w.a = Mathf.MoveTowards(w.a, Village.Lit(i) ? 0.62f + 0.08f * Mathf.Sin(t * 1.6f + i * 2f) : 0f, Time.deltaTime * 0.7f);
+                w.a = Mathf.MoveTowards(w.a, Village.Shining(i) ? 0.62f + 0.08f * Mathf.Sin(t * 1.6f + i * 2f) : 0f, Time.deltaTime * 0.7f);
                 wellGlow[i].color = w;
             }
             // 心晶：7.3 秒跳一次（咚、咚）
@@ -511,8 +526,10 @@ namespace MarsDiner
         {
             get
             {
+                if (Prisms.Dark(index)) return "轉鏡子，把光引回來"; // v0.71
                 if (Village.Blackout) return "看看熄滅的光井";
                 if (!Village.WellFixed(index)) return Village.Welcomed ? "點亮光井（發光微生物 " + Village.Have("microbe") + "/" + Village.WellCost + "）" : "看看黑掉的井";
+                if (Endings.World == Endings.Quiet) return "看看睡著的光井";
                 return Drawn ? "看看光井" : "汲一點光（發光微生物 +1）";
             }
         }
@@ -522,7 +539,7 @@ namespace MarsDiner
         void Update()
         {
             if (sr == null) sr = GetComponent<SpriteRenderer>();
-            bool l = Village.Lit(index);
+            bool l = Village.Shining(index);
             if (shown && l == on) return;
             shown = true; on = l;
             sr.sprite = WorldArt.Get("Objects/vil_well_" + (l ? "on" : "off"));
@@ -531,7 +548,9 @@ namespace MarsDiner
         public override void Interact(WorldPhase world)
         {
             world.FacePlayerToward(transform.position);
+            if (Prisms.Dark(index)) { Prisms.Fix(world, index, transform.position); return; }
             if (Village.Blackout) { world.ShowMsg("井裡一點光都沒有。微生物還活著，但是光一冒出來就被吃掉了……", 3.5f); return; }
+            if (Village.WellFixed(index) && Endings.World == Endings.Quiet) { world.ShowMsg("井睡著了。旁邊的燈亮著，是大家輪流搖出來的。", 3f); return; }
             if (Village.WellFixed(index))
             {
                 if (Drawn) { world.ShowMsg("井裡的光暖暖的，在慢慢長回來。明天再汲。", 2.5f); return; }

@@ -78,9 +78,11 @@ namespace MarsDiner
             player.enabled = !on;
         }
 
-        void UpdateRally()
+        void UpdateRally() { if (rally) UpdateRallyCar(); }
+
+        void UpdateRallyCar()
         {
-            if (!rally || rallyCar == null || !rallyCar.gameObject.activeSelf) return;
+            if (rallyCar == null || !rallyCar.gameObject.activeSelf) return;
             if (Mathf.Abs(moveInput.x) > 0.1f) rallyCar.flipX = moveInput.x > 0; // 圖是朝左的
             rallyCar.sortingOrder = WorldArt.Order(PlayerFeet.y);
             bool go = moveInput.sqrMagnitude > 0.01f;
@@ -93,13 +95,15 @@ namespace MarsDiner
 
         // ================================================================ 第 7 章：帶晶語族的孩子曬太陽
 
-        static readonly string[] TourFolk = { "vil_mimi", "vil_ayin", "vil_hui" };
+        static string TourKey { get { var d = FieldTasks.Current; return d != null && d.Key == "guide" ? "guide" : "tour"; } } // v0.71 代表團也走這一套
+        static string[] TourFolk { get { return TourKey == "guide" ? GuideFolk : KidFolk; } }
+        static readonly string[] KidFolk = { "vil_mimi", "vil_ayin", "vil_hui" };
         static readonly string[] TourPlace = { "咕嚕的密道", "溫室農場", "學校", "火星餐館" };
 
         /// <summary>第 n 站的位置：建築門口附近走得到的格子；那棟沒蓋就在廣場找一格。</summary>
         Vector2 TourPoint(int n)
         {
-            return DoorSpot(new[] { "VillagePassage", "House_farm", "House_school", "House_diner" }[n], n);
+            return DoorSpot((TourKey == "guide" ? new[] { "RoverShuttle", "Dorm_2", "House_farm", "House_diner" } : new[] { "VillagePassage", "House_farm", "House_greenhouse_b", "House_diner" })[n], n);
         }
 
         /// <summary>線索放在內容提到的地方：倉庫、補給站、工作坊、餐館門口、水塔的管線。</summary>
@@ -125,22 +129,24 @@ namespace MarsDiner
             return p;
         }
 
-        int TourStage { get { int n = 0; while (n < 4 && FieldTasks.IsDone("tour", n)) n++; return n; } }
+        int TourStage { get { int n = 0; while (n < 4 && FieldTasks.IsDone(TourKey, n)) n++; return n; } }
 
         readonly List<GameObject> tourFolk = new List<GameObject>();
+        string[] tourNames;
 
         void AddTourFolk()
         {
             if (tourFolk.Count > 0) return;
-            for (int i = 0; i < TourFolk.Length; i++)
+            tourNames = TourFolk;
+            for (int i = 0; i < tourNames.Length; i++)
             {
-                var go = new GameObject("Tour_" + TourFolk[i]);
+                var go = new GameObject("Tour_" + tourNames[i]);
                 go.transform.SetParent(fieldRoot != null ? fieldRoot : map.transform, false);
                 go.transform.position = PlayerFeet;
-                go.AddComponent<SpriteRenderer>().sprite = WorldArt.Get("Chars/" + TourFolk[i] + "_0");
+                go.AddComponent<SpriteRenderer>().sprite = WorldArt.Get("Chars/" + tourNames[i] + "_0");
                 var f = go.AddComponent<Follower>();
                 f.slot = i;
-                f.sprite = "Chars/" + TourFolk[i];
+                f.sprite = "Chars/" + tourNames[i];
                 tourFolk.Add(go);
             }
         }
@@ -148,7 +154,7 @@ namespace MarsDiner
         void EndTourFolk()
         {
             for (int i = 0; i < tourFolk.Count; i++)
-                if (tourFolk[i] != null) StartCoroutine(WalkInside(tourFolk[i], "Chars/" + TourFolk[i]));
+                if (tourFolk[i] != null) StartCoroutine(WalkInside(tourFolk[i], "Chars/" + tourNames[i]));
             tourFolk.Clear();
         }
 
@@ -158,17 +164,19 @@ namespace MarsDiner
         void VisitTourStop(FieldSpot f)
         {
             int n = f.index;
+            string key = TourKey; // 做完最後一站任務就變了，先記下來
             System.Action done = () =>
             {
-                FieldTasks.MarkDone("tour", n);
-                Story.AddStat("tour");
+                FieldTasks.MarkDone(key, n);
+                Story.AddStat(key);
                 Finish(f, true);
                 foreach (var o in field) if (o != null && o.kind == FieldSpot.Kind.TourStop) o.gameObject.SetActive(o.index == n + 1);
                 RefreshInteractables();
                 if (n == 3) EndTourFolk();
-                else ShowMsg("下一站：" + Ui.Y(TourPlace[n + 1]) + "（" + Ui.Key("M") + " 地圖有標）。他們會跟在你後面。", 4f);
+                else ShowMsg("下一站：" + Ui.Y((key == "guide" ? GuidePlace : TourPlace)[n + 1]) + "（" + Ui.Key("M") + " 地圖有標）。他們會跟在你後面。", 4f);
             };
             Sfx.Play("ding", 0.8f, 1.2f);
+            if (key == "guide") { VisitGuideStop(f, done); return; }
             switch (n)
             {
                 case 0:

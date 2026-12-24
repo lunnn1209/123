@@ -55,12 +55,6 @@ namespace MarsDiner
                 case "diner": return "House_diner";
                 case "build": return "Site_" + q.Key; // 鷹架建地
                 case "village": return "VillagePassage";
-                case "hearing": return "到指揮中心裡面，走到大螢幕前按 " + Ui.Key("E") + "；答錯了可以重選";
-                case "murals": return (Village.Inside ? "" : "從荒地的「咕嚕的密道」到村子，") + "走到上面牆邊的三幅畫前按 " + Ui.Key("E") + "，轉鏡子讓光照到每一顆結晶";
-                case "barter": return (Village.Inside ? "" : "從荒地的「咕嚕的密道」到村子，") + "到左下角露露的攤子按 " + Ui.Key("E") + "；一天有 " + Village.Slots + " 格可以換，換不完明天再來";
-                case "fish": return "溫室池塘旁按 " + Ui.Key("Q") + "，或荒地冰池旁按 " + Ui.Key("E") + " 放下聲納釣";
-                case "invite": return "找頭上有「!」的居民按 " + Ui.Key("E") + "，把請帖交給他（" + Ui.Key("M") + " 地圖上藍點是居民）";
-                case "iceberry": return "冰莓種子種在溫室農場，3 天成熟、之後每 2 天能再收（現有 " + GameState.Storage["iceberry"] + " 個、種子 " + GameState.Seeds["iceberry"] + " 包）";
                 case "council": return "House_command"; // v0.69
                 case "home": return "House_home";
                 default: return null; // 地表任務的東西由地圖自己標（FieldSpot.MapLabel）
@@ -81,10 +75,10 @@ namespace MarsDiner
                 case "got_rare": case "got_microbe": case "got_fungus": case "got_meat": case "boss": case "got_q_ancient": case "village_visit": case "got_q_scout": case "photos": return "dive";
                 case "council": return "council"; // v0.69
                 case "decor_placed": return "home";
-                case "wells": case "runes": case "murals": case "barter": return "village"; // v0.67、v0.70
-                case "hearing": return "council"; // v0.70
+                case "wells": case "runes": case "murals": case "barter": case "prisms": return "village"; // v0.67、v0.70
+                case "hearing": case "radio": return "council"; // v0.70、v0.71
                 case "fish": case "iceberry": return "farm";
-                case "invite": return "people";
+                case "invite": case "voice": return "people";
                 default: return "diner";
             }
         }
@@ -132,6 +126,17 @@ namespace MarsDiner
                 case "photos": return "探勘時靠近生物按 " + Ui.Key("P") + "；同一隻拍過就換別種，靠越近星星越多";
                 case "decor_placed": return "在家裡、溫室或戶外按 " + Ui.Key("H") + " 打開家具目錄，買好拿出來擺（小圓凳 $40 最便宜）";
                 case "council": return "到指揮中心裡面，走到大螢幕前按 " + Ui.Key("E");
+                case "hearing": return "到指揮中心裡面，走到大螢幕前按 " + Ui.Key("E") + "；答錯了可以重選";
+                case "murals": return (Village.Inside ? "" : "從荒地的「咕嚕的密道」到村子，") + "走到上面牆邊的三幅畫前按 " + Ui.Key("E") + "，轉鏡子讓光照到每一顆結晶";
+                case "barter": return (Village.Inside ? "" : "從荒地的「咕嚕的密道」到村子，") + "到左下角露露的攤子按 " + Ui.Key("E") + "；一天有 " + Village.Slots + " 格可以換，換不完明天再來";
+                case "fish": return "溫室池塘旁按 " + Ui.Key("Q") + "，或荒地冰池旁按 " + Ui.Key("E") + " 放下聲納釣";
+                case "invite": return "找頭上有「!」的居民按 " + Ui.Key("E") + "，把請帖交給他（" + Ui.Key("M") + " 地圖上藍點是居民）";
+                case "iceberry": return "冰莓種子種在溫室農場，3 天成熟、之後每 2 天能再收（現有 " + GameState.Storage["iceberry"] + " 個、種子 " + GameState.Seeds["iceberry"] + " 包）";
+                // v0.71
+                case "radio": return "到指揮中心裡面，走到大螢幕前按 " + Ui.Key("E") + "；調到黃色和藍色的波疊在一起";
+                case "voice": return "找頭上有「!」的居民按 " + Ui.Key("E") + "（" + Ui.Key("M") + " 地圖上藍點是居民）";
+                case "prisms": return (Village.Inside ? "" : "從荒地的「咕嚕的密道」到村子，") + "走到三口光井旁邊按 " + Ui.Key("E") + "，轉鏡子讓光照到每一顆結晶";
+                case "helpnight": return "晚上開店，多備一點料；菜煮好維克多會自己端給客人";
                 case "got_q_scout": return "下潛到冰窟層（40～66 公尺），畫面上方的求救訊號會指方向；救一個人會分給他 10 秒氧氣";
                 case "harvested": return "出東門到溫室農場：鋤頭翻土 → 種子 → 澆水，等幾天就能收成";
                 case "maxdepth":
@@ -164,6 +169,8 @@ namespace MarsDiner
                     case "got_q_sample": return go + "，游到湖面（84 公尺）以下，照畫面上方的水樣反應找發光的瓶子；水裡按 " + Ui.Key("W/S") + " 上下游";
                     case "got_q_seedpod": return go + "，50 公尺以下，照畫面上方的種子訊號找";
                     case "got_q_lamp": return go + "，照畫面上方的指示走，碰到古燈就會點亮（會一直亮著）";
+                    case "got_q_slab": return go + "，34 公尺以下，照畫面上方的指示找石板；熱風可以帶你往上飄，按住 " + Ui.Key("S") + " 往下沉";
+                    case "got_q_echo": return go + "，40 公尺以下，照畫面上方的指示走；站到旁邊，光圈縮到最小時按 " + Ui.Key("E") + "，連續 3 次";
                     case "got_q_vent": return go + "，46 公尺以下找噴氣口；沒在噴的時候按住 " + Ui.Key("E") + " 安裝，發抖就退開";
                 }
                 if (q.Key == "got_q_relic") return go + "，找發金光的遺物（每次下潛會出現幾件）";

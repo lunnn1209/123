@@ -294,6 +294,7 @@ namespace MarsDiner
             BuildHabitat();
             BuildColony();
             BuildWater(); // v0.70 冰下湖
+            BuildDrafts(); // v0.71 峽谷熱風
 
             oxygen = MaxOxy;
             pPos = new Vector2(4f, SURF - P_SIZE.y - 0.01f);
@@ -551,6 +552,7 @@ namespace MarsDiner
                 }
             CarveFeatures();
             if (Lake) CarveLake(); // v0.70 湖水
+            if (Canyon) CarveDrafts(); // v0.71 熱風
             AddVeins();
             for (int x = AIRLOCK_LEFT; x <= AIRLOCK_RIGHT; x++) grid[SURF * COLS + x] = BEDROCK; // 居住艙金屬地基
             for (int y = SURF; y < SURF + 9; y++)
@@ -984,6 +986,8 @@ namespace MarsDiner
             UpdateNetInput();
             UpdatePhotoInput();
             UpdateVents(dt);
+            UpdateEcho(dt); // v0.71
+            UpdateDrafts(dt);
             UpdateTaskHud();
             if (DiveSite.Main) { UpdateStations(); UpdateGate(); }
             else if (Keys.ElevatorPressed) ShowMsg("中繼信標只能架在赤岩地底。", 2f);
@@ -1049,6 +1053,7 @@ namespace MarsDiner
             }
             jumpPrev = jump;
             pVel.y = Mathf.Min(pVel.y + GRAVITY * dt, MAX_FALL);
+            Draft(dt); // v0.71
             bool wall;
             MoveBox(ref pPos, P_SIZE, ref pVel, dt, out pFloor, out wall);
         }
@@ -1299,7 +1304,7 @@ namespace MarsDiner
                     }
                 }
                 c.Hurt -= dt;
-                if (c.Damage > 0 && !c.Hidden && !c.Burrowed && invuln <= 0 && new Rect(c.Pos, c.Size).Overlaps(new Rect(pPos, P_SIZE)))
+                if (c.Damage > 0 && !c.Hidden && !c.Burrowed && invuln <= 0 && echoAt == null /* 心跳的光圈裡很安全 */ && new Rect(c.Pos, c.Size).Overlaps(new Rect(pPos, P_SIZE)))
                 {
                     // 太空衣 Lv5 以上（耐性 >100）會減少受到的傷害
                     float dmg = c.Damage * (1f - Mathf.Clamp01((GameState.SuitRating - 100) / 300f));
@@ -1330,7 +1335,7 @@ namespace MarsDiner
                     pickups.RemoveAt(i);
                     continue;
                 }
-                if (pk.Type == "q_vent") continue; // 要按住 E 安裝（UpdateVents）
+                if (pk.Type == "q_vent" || pk.Type == "q_echo") continue; // 要按住 E 安裝（UpdateVents）
                 if (pk.Type.StartsWith("q_"))
                 {
                     if (!pr.Overlaps(r)) continue;

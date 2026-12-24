@@ -6,7 +6,7 @@ namespace MarsDiner
     /// 章節開頭／結尾的大頭像過場（v0.43，照《火星餐館 過場與信任劇情大綱》）。
     /// 開頭：進入這章第一個任務前播（在章節卡片後面）。結尾：回報這章最後一個任務後播（結尾卡片「第 N 章　完」放在最後）。
     /// 播過的記在 Flags（cs_c&lt;N&gt;_start／cs_c&lt;N&gt;_end），讀檔不重播；暫停選單的「回顧過場」可以重看。
-    /// v0.63：第 6～10 章的任務接上了；第 10 章結尾就是結局三選一（Story 的 finale）。
+    /// v0.63：第 6～10 章的任務接上了；第 10 章結尾就是選結局（Endings）。
     /// </summary>
     public static class ChapterScenes
     {
@@ -191,45 +191,10 @@ namespace MarsDiner
                     L("town_miner", "……不對。不是 7.3 秒了。又快，又亂。"),
                     L("mira", "火星之心……出事了。"),
                 } },
-            { 10, new[]
-                {
-                    N("影子散去了。火星之心穩穩地亮著，不再慌亂。"),
-                    N("那天晚上，你用每一個潛點的食材，做出了最後一道菜。"),
-                    N("地球的代表、晶語族的村民、殖民地的大家——第一次坐在同一張桌子旁。"),
-                    L("lia", "主廚，地球在問：火星的地底，到底有什麼。"),
-                    L("elder", "地表的主廚，你為我們做了這麼多。這一次，由你決定。"),
-                    new Line { Speaker = "you", Text = "（要怎麼做？）", Choices = new[] { "公開：向地球公開晶語族和火星之心", "守密：把祕密留在火星", "回到地表：讓晶語族搬回地表一起生活" }, ChoiceFlag = "ending10" },
-                } },
+            { 10, Endings.Table }, // v0.71：選擇和四個結局在 Endings
         };
 
-        // ---------------------------------------------------------------- 第 10 章結局（v0.63 接上）
-
-        public static readonly Line[] Ending10A =
-        {
-            N("你向地球公開了晶語族和火星之心。"),
-            N("一年後，第一班「地球—火星」的定期航線開通了。"),
-            L("gray", "我的新書第二集，寫的是晶語族的料理。賣得比第一集還好。"),
-            L("lia", "兩顆星球，現在是鄰居了。"),
-            N("結局Ａ　兩顆星球的餐桌"),
-        };
-
-        public static readonly Line[] Ending10B =
-        {
-            N("你們決定把祕密留在火星。報告上只寫著：「地底蘊藏豐富的冰與礦產。」"),
-            N("晶語族繼續安靜地生活在地底。每週一次，他們會走上地表，到餐館吃一頓飯。"),
-            L("elder", "謝謝你，守住了我們。"),
-            L("lia", "這是赤岩的家人才知道的事。"),
-            N("結局Ｂ　守護心跳的人"),
-        };
-
-        public static readonly Line[] Ending10C =
-        {
-            N("晶語族決定搬回地表。"),
-            N("一年後，赤岩殖民地旁邊多了一座發著微光的新村子。荒地上，古老的灌溉溝重新流進了水。"),
-            L("town_alien", "主廚！從今天開始，我每天都可以曬太陽了！"),
-            L("elder", "祖先離開的地方，我們回來了。"),
-            N("結局Ｃ　回到地表的人"),
-        };
+        // ---------------------------------------------------------------- 尾聲
 
         /// <summary>尾聲：一年後的餐館。信任 8 顆心以上的居民各有一句近況。</summary>
         public static readonly Dictionary<string, string> EpilogueLines = new Dictionary<string, string>
@@ -241,7 +206,7 @@ namespace MarsDiner
             { "bot", "叮咚的「朋友」資料夾，又多了三百張照片。" },
             { "mechanic", "芮塔和阿德還是每天在吵架。工作坊的機器，從來沒有壞過。" },
             { "traveler", "諾亞的旅行日記停在火星那一頁。他說，這是最長的一章。" },
-            { "officer", "韓副官的守則現在有八十四條。最後一條是他自己寫的。" },
+            { "officer", "韓副官的守則又多了一條，是他自己寫的：「每週要和朋友吃一次飯。」" },
             { "scientist", "艾克斯博士在學校教晶語族的搖籃曲。全班都唱得很好。" },
             { "kid", "小豆的番茄湯，成了餐館菜單上的固定菜色。" },
         };
@@ -284,7 +249,7 @@ namespace MarsDiner
         /// <summary>章節結尾：過場台詞（沒播過才加）＋「第 N 章　完」卡片。</summary>
         public static void AddEnd(List<Line> lines, int ch)
         {
-            if (ch == 10) return; // v0.63：第 10 章結尾就是結局選擇，選完才放「第十章　完」（StoryData.EndingLines）
+            if (ch == 10) return; // v0.63：第 10 章結尾就是結局選擇，選完才放「第十章　完」（Endings.Lines）
             Line[] s;
             if (!Seen(ch, true) && End.TryGetValue(ch, out s)) lines.AddRange(s);
             lines.Add(Cinematic.ChapterEnd(ch));

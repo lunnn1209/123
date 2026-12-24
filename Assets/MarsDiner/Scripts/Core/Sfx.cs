@@ -186,6 +186,8 @@ namespace MarsDiner
                 case "click": b = Buf(0.04f); Tone(b, 0, 0.035f, 1500, 1200, 3, 0.18f); return b;
                 case "open": b = Buf(0.12f); Tone(b, 0, 0.1f, 500, 900, 3, 0.18f); return b;
                 case "close": b = Buf(0.12f); Tone(b, 0, 0.1f, 900, 500, 3, 0.18f); return b;
+                case "heartbeat": b = Buf(0.55f); Tone(b, 0, 0.2f, 70, 42, 0, 0.75f, 0.01f); Tone(b, 0.2f, 0.3f, 62, 36, 0, 0.55f, 0.01f); return b; // v0.71
+                case "rain": b = Buf(1.6f); Hiss(b, 0, 1.6f, 0.16f, 0.5f, 0.45f, true); return b;
                 case "goal": b = Buf(0.5f); Tone(b, 0, 0.12f, Note(12), Note(12), 1, 0.15f); Tone(b, 0.1f, 0.3f, Note(19), Note(19), 1, 0.15f); return b;
                 case "quest": b = Buf(1.0f);
                     { int[] m = { 7, 12, 16, 19 }; for (int k = 0; k < 4; k++) Tone(b, k * 0.1f, k == 3 ? 0.6f : 0.15f, Note(m[k]), Note(m[k]), 1, 0.15f); Tone(b, 0.3f, 0.6f, Note(0), Note(0), 3, 0.2f); }

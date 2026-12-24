@@ -29,7 +29,7 @@ namespace MarsDiner
         public static int State { get { return GameState.Flag("qstate"); } }
         public static bool AllDone { get { return Index >= Quests.Length; } }
         public static QuestDef Current { get { return AllDone ? null : Quests[Index]; } }
-        /// <summary>v0.63：第 10 章的結局（1 公開、2 守密、3 回到地表）。第 5 章舊版的結局記在 "ending"，不再用。</summary>
+        /// <summary>第 10 章的結局（v0.71：1 會下雨、2 安靜、3 火星的菜單、4 空著的位子）。第 5 章舊版的結局記在 "ending"，不再用。</summary>
         public static int Ending { get { return GameState.Flag("ending10"); } }
         public static int Chapter { get { return AllDone ? Quests[Quests.Length - 1].Chapter : Current.Chapter; } }
 
@@ -38,6 +38,13 @@ namespace MarsDiner
         {
             int i = Array.FindIndex(Quests, q => q.Id == questId);
             return i >= 0 && Index > i;
+        }
+
+        /// <summary>這個任務已經接到了（或做完了）嗎？</summary>
+        public static bool Reached(string questId)
+        {
+            int i = Array.FindIndex(Quests, q => q.Id == questId);
+            return i >= 0 && (Index > i || (Index == i && State > 0));
         }
 
         // v0.35 以前的任務順序（舊存檔用來對照）
@@ -98,7 +105,7 @@ namespace MarsDiner
             var q = Current;
             return q.Night != null || q.NightServed || (q.Goal == Goal.MaxStat && NightKeys.Contains(q.Key)) ? q : null;
         }
-        static readonly string[] NightKeys = { "duel1", "duel2", "fest", "banquet", "heartfest", "party", "crystaldinner", "vip", "candle" };
+        static readonly string[] NightKeys = { "duel1", "duel2", "fest", "banquet", "heartfest", "party", "crystaldinner", "vip", "candle", "helpnight" };
 
 
 
@@ -265,15 +272,7 @@ namespace MarsDiner
             else next();
         }
 
-        static void PlayFinale(Action onDone)
-        {
-            DialogueBox.Play(StoryData.Finale, () =>
-            {
-                var end = StoryData.EndingLines();
-                Set("ending10_shown", 1);
-                DialogueBox.Play(end.ToArray(), () => EndingScreen.Show(onDone));
-            });
-        }
+        static void PlayFinale(Action onDone) { Endings.Play(onDone); }
 
         /// <summary>有沒有要播的劇情。</summary>
         public static bool HasPending()
@@ -323,12 +322,7 @@ namespace MarsDiner
             Action next = () =>
             {
                 if (!finale) { if (onDone != null) onDone(); return; }
-                DialogueBox.Play(StoryData.Finale, () =>
-                {
-                    var end = StoryData.EndingLines();
-                    Set("ending10_shown", 1);
-                    DialogueBox.Play(end.ToArray(), () => EndingScreen.Show(onDone));
-                });
+                PlayFinale(onDone);
             };
             if (lines.Count > 0) DialogueBox.Play(lines.ToArray(), next);
             else next();
@@ -358,6 +352,7 @@ namespace MarsDiner
             int ver = GameState.Flag("qver");
             if (ver >= StoryData.QuestVersion) return;
             GameState.Flags["qver"] = StoryData.QuestVersion;
+            if (ver < 8) Endings.Migrate(); // v0.71 結局編號換過
             int old = Index;
             if (old <= 0) return;
             // 存檔的任務位置是照哪一版的清單存的（拿掉那一版之後才插入的任務）
@@ -370,7 +365,7 @@ namespace MarsDiner
         /// <summary>除錯用：直接接下一個特別夜的任務（依序輪流），晚上開店就能測。</summary>
         public static string DebugNextSpecialNight()
         {
-            string[] ids = { "c1_serve", "c1_blackout", "c2_party", "c3_dinner", "c4_vip", "c5_feast", "c6_duel", "c7_fest", "c8_duel", "c9_relief", "c10_banquet" };
+            string[] ids = { "c1_serve", "c1_blackout", "c2_party", "c3_dinner", "c4_vip", "c5_feast", "c6_duel", "c7_fest", "c8_duel", "c9_victor", "c9_relief", "c10_banquet" };
             string id = ids[debugNight++ % ids.Length];
             int i = Array.FindIndex(Quests, x => x.Id == id);
             Set("opening", 1);
@@ -379,6 +374,20 @@ namespace MarsDiner
             Set("qb", nq.Goal == Goal.Stat ? Stat(nq.Key) : 0);
             Set("qstate", 1);
             return nq.Title;
+        }
+
+        /// <summary>除錯用：主線標成全部做完、隱藏結局的條件補齊，停在晚宴的選擇之前。</summary>
+        public static void DebugFinale()
+        {
+            Set("opening", 1);
+            Set("quest", Quests.Length);
+            Set("qstate", 0);
+            Set("finale10", 1);
+            Set("ending10_shown", 0);
+            Set("ending10", 0);
+            foreach (var r in RelicBook.All) Set("relic_" + r.Id, 1);
+            for (int i = 0; i < 3; i++) Set("mural_" + i, 1);
+            foreach (var d in TownsfolkData.All) if (TownsfolkData.Hearts(d.Id) < 8) TownsfolkData.AddHearts(d.Id, 8 - TownsfolkData.Hearts(d.Id));
         }
 
         /// <summary>除錯用：直接開始某個任務。</summary>

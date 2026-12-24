@@ -25,6 +25,9 @@ namespace MarsDiner
             new TaskItem { Type = "q_seedpod", Site = "icelake", Track = "種子訊號", Color = "#c8ffb0", PerDive = 2, Lo = 50, Hi = 134 },
             new TaskItem { Type = "q_lamp", Site = "temple", Track = "古燈", Color = "#ffd27a", PerDive = 4, Lo = 24, Hi = 104 },
             new TaskItem { Type = "q_vent", Site = "lavatube", Track = "噴氣口", Color = "#ffb070", PerDive = 2, Lo = 46, Hi = 118 },
+            // v0.71
+            new TaskItem { Type = "q_slab", Site = "canyon", Track = "石板", Color = "#ffd8a0", PerDive = 2, Lo = 34, Hi = 132 },
+            new TaskItem { Type = "q_echo", Site = "core", Track = "心跳最清楚的地方", Color = "#e0a0ff", PerDive = 2, Lo = 40, Hi = 140 },
         };
         static TaskItem TaskOf(string type) { foreach (var t in TASK_ITEMS) if (t.Type == type) return t; return null; }
 
@@ -71,6 +74,17 @@ namespace MarsDiner
         };
         static readonly string[] VentSays = { "感測器裝好了。數字往上跳了一下，又慢慢穩定下來。", "裝好了！阿德要是在的話，一定會說線要再拉直一點。", "三個都裝好了！熔岩什麼時候會噴，現在提早知道了。" };
 
+        static readonly string[] SlabSays =
+        {
+            "石板上刻著：「今天下雨。魚很多。」", "石板上刻著：「今天下雨。孩子在河裡玩，叫不回來。」",
+            "石板上刻著：「今天沒有下雨。」", "石板上刻著：「很久沒有下雨了。河還記得我們嗎？」",
+        };
+        static readonly string[] EchoSays =
+        {
+            "裝好了。聽診器裡傳來很深的一聲：咚。", "這裡的牆壁是溫的，像有人剛剛把手放在上面。",
+            "心跳停了一下。像是在聽你。", "四個都裝好了。心跳裡面，好像還有別的聲音……像是肚子在叫。",
+        };
+
         /// <summary>撿到／裝好任務物件。不是這裡管的就回傳 false。</summary>
         bool TakeTaskItem(string id, Vector2 at)
         {
@@ -90,6 +104,8 @@ namespace MarsDiner
                     glowSources[glowSources.Count - 1].Power = 1f;
                     Art.PointLight(world, new Vector3(x + 0.5f, -(y + 0.3f), ZC - 0.4f), GameState.Hex("#ffc060"), 7f, 2.6f);
                     break;
+                case "q_slab": Float(at, "石板" + n, GameState.Hex("#ffd8a0")); ShowMsg(SlabSays[(got - 1) % SlabSays.Length], 5.5f); break;
+                case "q_echo": Float(at, "聽診器" + n, GameState.Hex("#e0a0ff")); ShowMsg(EchoSays[(got - 1) % EchoSays.Length], 5f); break;
                 default: Float(at, "感測器" + n, Ui.Yellow); ShowMsg(VentSays[(got - 1) % VentSays.Length], 4f); break;
             }
             return true;
@@ -181,7 +197,7 @@ namespace MarsDiner
             taskPanel.SetActive(!InAirlock());
             var t = TaskOf(best.Type);
             taskLabel.color = GameState.Hex(t.Color);
-            if (best.Type == "q_vent" && ventHint != "") { taskLabel.text = ventHint; return; }
+            if ((best.Type == "q_vent" || best.Type == "q_echo") && ventHint != "") { taskLabel.text = ventHint; return; }
             int dx = best.Cell.x - Mathf.FloorToInt(c.x), dy = (best.Cell.y - Mathf.FloorToInt(pPos.y + P_SIZE.y - 0.1f)) * METERS_PER_TILE;
             taskLabel.text = t.Track + "　" + (Mathf.Abs(dx) <= 1 ? (Mathf.Abs(dy) <= 2 ? "就在旁邊" : "正" + (dy > 0 ? "下方" : "上方")) : (dx > 0 ? "→ 右邊 " : "← 左邊 ") + Mathf.Abs(dx) + " 格") +
                              (dy > 2 ? "　↓ 再往下 " + dy + " 公尺" : dy < -2 ? "　↑ 往上 " + -dy + " 公尺" : "");
