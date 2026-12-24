@@ -44,6 +44,7 @@ namespace MarsDiner
         public static bool InSeason(string crop)
         {
             int[] s;
+            if (!Story.AllDone && Story.State == 1 && Story.Current.Goal == Goal.Have && Story.Current.Key == crop) return true; // v0.69：主線要交的作物，不管季節都買得到種子
             return !CropSeasons.TryGetValue(crop, out s) || s.Contains(Season);
         }
         public static string CropSeasonText(string crop)

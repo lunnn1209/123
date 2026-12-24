@@ -122,6 +122,7 @@ namespace MarsDiner
             AddVillage(); // v0.67
             farmAreas = map.GetComponentsInChildren<FarmArea>(true);
             interactables = map.GetComponentsInChildren<Interactable>(true);
+            SetupEventSpots(); // v0.69 事件物件（空投艙、漏氣管線、商船…）
             zones = map.GetComponentsInChildren<AreaZone>(true);
             rooms = map.GetComponentsInChildren<InteriorRoom>(true);
             doors = map.GetComponentsInChildren<DoorLink>(false); // 還沒蓋好的建築，門也一起藏起來了
@@ -252,12 +253,8 @@ namespace MarsDiner
             }
 
             // 今天有隨機事件：第一次進來時播一段說明
-            var ev = DailyEvents.Today;
-            if (ev != null && GameState.Flag("event_seen") != GameState.Day && !DialogueBox.Active)
-            {
-                GameState.Flags["event_seen"] = GameState.Day;
-                DialogueBox.Play(new[] { new Line { Speaker = null, Text = "【今日事件】" + ev.Name + "\n\n" + ev.Desc } }, null);
-            }
+            // v0.69：前面有別的對話就等它播完（以前會直接跳過，看不到事件說明）
+            StartCoroutine(EventIntro());
 
             // v0.67：密道開通（舊存檔過了第 3 章也會看到一次）
             if (GameState.Flag("tip_v67") == 0 && Village.PassageOpen && !DialogueBox.Active)
@@ -448,7 +445,7 @@ namespace MarsDiner
                 if (!shopPanel.activeSelf && Keys.InvPressed) { overlays.Toggle("inv"); return; }
             }
             // v0.44 行事曆（C）；v0.59 請吃飯（靠近居民按 Q）
-            if (!shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !CalendarPanel.IsOpen && !GiftPanel.IsOpen && !RanchPanel.IsOpen && !FurniturePanel.IsOpen && !BarterPanel.IsOpen && !RunePuzzle.IsOpen && placingDef < 0)
+            if (!shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !CalendarPanel.IsOpen && !GiftPanel.IsOpen && !RanchPanel.IsOpen && !FurniturePanel.IsOpen && !BarterPanel.IsOpen && !RunePuzzle.IsOpen && !TimingPanel.IsOpen && !racing && placingDef < 0)
             {
                 if (Keys.CalendarPressed) { CalendarPanel.Open(transform, true); moveInput = Vector2.zero; return; }
                 if (Keys.SkillsPressed && !SkillsPanel.IsOpen) { SkillsPanel.Open(transform, true); moveInput = Vector2.zero; return; }
@@ -467,7 +464,7 @@ namespace MarsDiner
                     return;
                 }
             }
-            if (GiftPanel.IsOpen || CalendarPanel.IsOpen || SkillsPanel.IsOpen || FishingGame.IsOpen || RanchPanel.IsOpen || FurniturePanel.IsOpen || BarterPanel.IsOpen || RunePuzzle.IsOpen) { moveInput = Vector2.zero; UpdateUi(); return; }
+            if (GiftPanel.IsOpen || CalendarPanel.IsOpen || SkillsPanel.IsOpen || FishingGame.IsOpen || RanchPanel.IsOpen || FurniturePanel.IsOpen || BarterPanel.IsOpen || RunePuzzle.IsOpen || TimingPanel.IsOpen) { moveInput = Vector2.zero; UpdateUi(); return; }
             // v0.41 火星生物圖鑑（G）
             if (Keys.BookPressed && !shopPanel.activeSelf && supply == null && wallScreen == null && !cinematic && !BestiaryPanel.IsOpen)
             {
@@ -511,8 +508,10 @@ namespace MarsDiner
                 if (DecorAreaOk()) { FurniturePanel.Open(this); moveInput = Vector2.zero; return; }
                 ShowMsg("家具只能擺在家裡、溫室農場和戶外。", 2f);
             }
+            UpdateField(); // v0.69 地表任務、賽跑、護送
             UpdateFocus();
             UpdateTarget();
+            if (racing) focus = null;
             if (fading) { UpdateUi(); return; }
             if (Keys.UsePressed && focus != null) focus.Interact(this);
             else
@@ -525,7 +524,7 @@ namespace MarsDiner
 
         void FixedUpdate()
         {
-            if (body != null) body.linearVelocity = moveInput * SPEED;
+            if (body != null) body.linearVelocity = moveInput * SPEED * raceMult;
         }
 
         void LateUpdate()
@@ -680,6 +679,24 @@ namespace MarsDiner
             ShowMsg(Automation.Report, 6f);
             Sfx.Play("ding", 0.7f, 1.1f);
             Automation.Report = "";
+        }
+
+        /// <summary>v0.69：今日事件的說明、選擇題，還有三天前借出去的錢（等其他對話播完）。</summary>
+        IEnumerator EventIntro()
+        {
+            yield return null;
+            while (GameManager.Blocked || fading || cinematic) yield return null;
+            var back = EventActions.LoanReturn();
+            if (back != null)
+            {
+                DialogueBox.Play(back, null);
+                yield return null;
+                while (GameManager.Blocked) yield return null;
+            }
+            var ev = DailyEvents.Today;
+            if (ev == null || GameState.Flag("event_seen") == GameState.Day) yield break;
+            GameState.Flags["event_seen"] = GameState.Day;
+            EventActions.Morning(ev);
         }
 
         /// <summary>v0.44：節慶早上的說明（等其他對話播完）。</summary>

@@ -232,7 +232,7 @@ namespace MarsDiner
         };
 
         /// <summary>每晚菜單能放幾道（馬鈴薯泥不算）：4（v0.68，原本 3），蓋餐館擴建 +1，星際通訊塔 +1。</summary>
-        public static int MenuSlots { get { return 4 + (Has("expand") ? 1 : 0) + (Has("tower") ? 1 : 0) + Flag("menu_bonus") + Skills.MenuBonus; } }
+        public static int MenuSlots { get { return 4 + (Has("expand") ? 1 : 0) + (Has("tower") ? 1 : 0) + Flag("menu_bonus") + Skills.MenuBonus + DailyEvents.MenuBonus; } }
 
         /// <summary>找出剛解鎖、還沒通知過的食譜，並記下已通知。</summary>
         public static List<RecipeDef> NewRecipes()

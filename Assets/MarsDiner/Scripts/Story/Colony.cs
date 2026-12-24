@@ -74,6 +74,7 @@ namespace MarsDiner
         /// <summary>還沒搬來的人什麼時候會來（給任務指引用）。</summary>
         public static string WaitingText(string id)
         {
+            if (id.StartsWith("town_")) id = id.Substring(5); // v0.69：居民也會交代主線任務
             var a = Arrivals.FirstOrDefault(x => x.Id == id);
             if (a == null || Arrived(id)) return null;
             return Story.IsDone(a.AfterQuest) ? a.Name + "明天早上會搭移民船抵達" : a.Name + "還沒搬來殖民地";

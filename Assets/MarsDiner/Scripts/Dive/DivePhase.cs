@@ -318,6 +318,7 @@ namespace MarsDiner
             laserLight = Art.PointLight(world, Vector3.zero, GameState.Hex("#6fe8ff"), 2.5f, 2f);
             laserLight.enabled = false;
 
+            cam.orthographic = false;
             cam.fieldOfView = 35f;
             cam.transform.rotation = Quaternion.Euler(5f, 0, 0);
             GameManager.I.Sun.intensity = 1.25f;
@@ -564,8 +565,8 @@ namespace MarsDiner
                     if (site.Special != null) r = (r - site.SpecialRate) / (1f - site.SpecialRate);
                     if (L == 3 && r < 0.07f) AddPickup(x, y, "pepper");        // 熔岩層：熔岩辣椒
                     else if (L == 4 && r < 0.07f) AddPickup(x, y, "pearl");    // 深淵層：深淵珍珠
-                    else if (L >= 2 && r < 0.06f) AddPickup(x, y, "microbe");
-                    else if (L >= 1 && r < (L == 2 ? 0.16f : 0.08f)) AddPickup(x, y, "fungus");
+                    else if (L >= 2 && r < 0.06f * DailyEvents.GlowMult) AddPickup(x, y, "microbe"); // v0.69 發光潮
+                    else if (L >= 1 && r < (L == 2 ? 0.16f : 0.08f) * DailyEvents.GlowMult) AddPickup(x, y, "fungus");
                 }
 
             // v0.41 圖鑑：每一層有自己的生物（紅土層也有，但比較少）
@@ -958,7 +959,7 @@ namespace MarsDiner
             }
             drain += HazardDrain(L);
             if (depthCells > 0) drain += Weather.DiveDrain; // v0.51 沙塵暴天：風沙灌進坑道
-            if (jetting) drain += Pacing.JetDrain;
+            if (jetting) drain += Pacing.JetDrain * DailyEvents.JetMult;
             if (InAirlock()) drain = 0f;
             oxygen -= drain * dt;
             if (oxygen <= 0f) { oxygen = 0f; End(true); return; }
@@ -979,7 +980,7 @@ namespace MarsDiner
             UpdateTorchInput();
             UpdateNetInput();
             UpdatePhotoInput();
-            if (DiveSite.Main) { UpdateStations(); UpdateGate(); }
+            if (DiveSite.Main) { UpdateStations(); UpdateGate(); UpdateScoutHud(); }
             else if (Keys.ElevatorPressed) ShowMsg("中繼信標只能架在赤岩地底。", 2f);
             if (!torchTip && depthCells >= 4 && torches.Count == 0)
             {

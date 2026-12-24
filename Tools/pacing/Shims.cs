@@ -15,7 +15,7 @@ namespace MarsDiner
                 if (l.Card != null) { ReadSeconds += 6f; continue; }
                 int n = Regex.Replace(l.Text ?? "", "<[^>]+>", "").Length;
                 ReadSeconds += 0.7f + n * 0.09f; // 約每秒 11 個字＋按一下
-                if (l.Choices != null) { ReadSeconds += 6f; if (l.ChoiceFlag != null) GameState.Flags[l.ChoiceFlag] = 1; }
+                if (l.Choices != null) { ReadSeconds += 6f; if (l.ChoiceFlag != null) GameState.Flags[l.ChoiceFlag] = 1 + UnityEngine.Random.Range(0, l.Choices.Length); }
             }
             if (onDone != null) onDone();
         }

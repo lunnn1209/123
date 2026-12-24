@@ -114,13 +114,21 @@ namespace MarsDiner
                 card = CinematicCard.Spawn(canvas.transform, l.Card, () => { card = null; Next(); });
                 return;
             }
-            full = l.Text ?? "";
+            // Unity 的 Text 會優先在空格換行，中文句子裡的「3 個」就會被拆成兩行；換成不斷行空格
+            full = (l.Text ?? "").Replace(' ', '\u00A0');
             visibleLen = CountVisible(full);
             shown = 0;
             shade.SetActive(true);
             bool narration = l.Speaker == null;
             box.SetActive(!narration);
             narr.SetActive(narration);
+            if (narration)
+            {
+                // 字多的時候框要跟著長高（事件說明常常有四、五行）
+                narrLabel.text = full;
+                float h = Mathf.Clamp(narrLabel.preferredHeight + 64f, 220f, 460f);
+                ((RectTransform)narr.transform).sizeDelta = new Vector2(900, h);
+            }
             if (!narration)
             {
                 string[] sp;
@@ -146,10 +154,11 @@ namespace MarsDiner
             if (waitingChoice && !choiceRoot.activeSelf)
             {
                 choiceRoot.SetActive(true);
+                ((RectTransform)choiceRoot.transform).sizeDelta = new Vector2(900, l.Choices.Length * 66 - 10); // v0.69：3、4 個選項往上長，不會蓋到對話框
                 for (int c = 0; c < l.Choices.Length; c++)
                 {
                     int pick = c;
-                    var b = Ui.Button(choiceRoot.transform, Ui.Key((c + 1).ToString()) + " " + l.Choices[c], () => Choose(pick), 26);
+                    var b = Ui.Button(choiceRoot.transform, Ui.Key((c + 1).ToString()) + " " + l.Choices[c], () => Choose(pick), l.Choices[c].Length > 24 ? 20 : 26);
                     Ui.Size(b, -1, 56);
                     choiceButtons.Add(b);
                 }
@@ -328,6 +337,7 @@ namespace MarsDiner
             // 任務指引（v0.27）：下一步要去哪、做什麼（晚上縮小時不顯示）
             string step = Compact ? "" : QuestGuide.NextStep();
             if (step != "") body.text += "\n<size=14><color=#ffd24a>下一步：</color>" + step + "</size>";
+            body.text = body.text.Replace(' ', '\u00A0'); // 同對話框：不要在「4 種」中間換行
         }
     }
 }

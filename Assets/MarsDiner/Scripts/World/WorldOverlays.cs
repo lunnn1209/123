@@ -167,6 +167,16 @@ namespace MarsDiner
                 }
             }
 
+            // v0.69：地表任務、隨機事件要去的地方
+            if (WorldPhase.Current != null)
+                foreach (var s in WorldPhase.Current.FieldSpots)
+                {
+                    var c = s.IsQuest ? Ui.Yellow : GameState.Hex("#ff9ad0");
+                    var u = ToUi(s.transform.position);
+                    Dot(area, u, 13, c);
+                    Tag(area, u + new Vector2(0, 8), s.MapLabel, 14, c);
+                }
+
             foreach (var f in map.GetComponentsInChildren<Townsfolk>())
             {
                 var d = Dot(area, ToUi(f.transform.position), 8, GameState.Hex("#4fe3ff"));
@@ -178,7 +188,7 @@ namespace MarsDiner
             playerDot = Dot(area, ToUi(player.position), 14, GameState.Hex("#ffd24a"));
             Tag(playerDot, new Vector2(0, 10), "你", 16, GameState.Hex("#ffd24a"), true);
 
-            var legend = Ui.Label(frame.transform, "<color=#ffd24a>●</color> 你　<color=#4fe3ff>●</color> 居民　● 地點　<color=#ffd24a>★</color> 任務目標", 14, null, false);
+            var legend = Ui.Label(frame.transform, "<color=#ffd24a>●</color> 你　<color=#4fe3ff>●</color> 居民　● 地點　<color=#ffd24a>★</color> 任務目標　<color=#ff9ad0>●</color> 今日事件", 14, null, false);
             var lrt = legend.rectTransform;
             lrt.anchorMin = lrt.anchorMax = new Vector2(0, 0);
             lrt.pivot = new Vector2(0, 0);

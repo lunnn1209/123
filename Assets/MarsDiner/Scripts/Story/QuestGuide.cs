@@ -20,7 +20,7 @@ namespace MarsDiner
                 case "mira": return "House_lab";
                 case "gray": return "NPC_gray";
                 case "elder": return "VillagePassage"; // v0.67 村子要從密道進去
-                default: return null;
+                default: return npc.StartsWith("town_") ? "Town_" + npc.Substring(5) : null; // v0.69 居民
             }
         }
 
@@ -53,20 +53,25 @@ namespace MarsDiner
                 case "diner": return "House_diner";
                 case "build": return "Site_" + q.Key; // 鷹架建地
                 case "village": return "VillagePassage";
-                default: return null;
+                case "council": return "House_command"; // v0.69
+                case "home": return "House_home";
+                default: return null; // 地表任務的東西由地圖自己標（FieldSpot.MapLabel）
             }
         }
 
         static string Kind(QuestDef q)
         {
             if (q.Goal == Goal.Build) return "build";
+            if (FieldTasks.ForQuest(q) != null) return "field"; // v0.69
             if (q.Site != null || q.Key.StartsWith("boss_")) return "dive"; // v0.63 潛點任務、v0.64 地層 Boss
             switch (q.Key)
             {
                 case "harvested": return "farm";
                 case "maxdepth":
                 case "got_iron": case "got_copper": case "got_titanium": case "got_gold":
-                case "got_rare": case "got_microbe": case "got_fungus": case "got_meat": case "boss": case "got_q_ancient": case "village_visit": return "dive";
+                case "got_rare": case "got_microbe": case "got_fungus": case "got_meat": case "boss": case "got_q_ancient": case "village_visit": case "got_q_scout": case "photos": return "dive";
+                case "council": return "council"; // v0.69
+                case "decor_placed": return "home";
                 case "wells": case "runes": return "village"; // v0.67
                 default: return "diner";
             }
@@ -85,8 +90,15 @@ namespace MarsDiner
             }
             var q = Story.Current;
             if (q == null || Story.State != 1) return "";
+            if (FieldTasks.ForQuest(q) != null) return FieldTasks.Hint(q); // v0.69 地表任務
             switch (q.Key)
             {
+                case "menu_kinds": return "備菜時排 4 種以上的菜，每種放 3 份左右；食材可以自己種，也可以去地底找";
+                case "candle": return "今晚照常開店；發電機熄火時連按 " + Ui.Key("E") + " 把它搖起來";
+                case "photos": return "探勘時靠近生物按 " + Ui.Key("P") + "；同一隻拍過就換別種，靠越近星星越多";
+                case "decor_placed": return "在家裡、溫室或戶外按 " + Ui.Key("H") + " 打開家具目錄，買好拿出來擺（小圓凳 $40 最便宜）";
+                case "council": return "到指揮中心裡面，走到大螢幕前按 " + Ui.Key("E");
+                case "got_q_scout": return "下潛到冰窟層（40～66 公尺），畫面上方的求救訊號會指方向；救一個人會分給他 10 秒氧氣";
                 case "harvested": return "出東門到溫室農場：鋤頭翻土 → 種子 → 澆水，等幾天就能收成";
                 case "maxdepth":
                     if (q.Target >= 140) return "需要太空衣 Lv4 抵抗高壓，帶好返回信標再往下挖";

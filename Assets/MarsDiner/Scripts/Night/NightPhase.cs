@@ -15,7 +15,7 @@ namespace MarsDiner
     // 靜態資料都是唯讀或在標題畫面手動重設，不需要 Unity 6.5+ 的自動清除
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 #endif
-    public class NightPhase : MonoBehaviour
+    public partial class NightPhase : MonoBehaviour
     {
         const int COUNTER_MAX = 3;
         float[] TABLE_X; // 擴建後 4 張桌子
@@ -59,9 +59,11 @@ namespace MarsDiner
         {
             rate = 0.5f;
             var q = Story.NightQuest();
+            if (q == null && DailyEvents.Is("crystal_song")) { rate = 0.6f; return CRYSTAL; } // v0.69
             if (q == null) return null;
             switch (q.Id)
             {
+                case "c1_blackout": rate = 0.7f; return SURVEY;
                 case "c1_serve": rate = 0.7f; return SURVEY;
                 case "c2_party": return SETTLER;
                 case "c3_dinner": return GUROO_FAMILY;
@@ -83,6 +85,7 @@ namespace MarsDiner
         {
             public int Seat;
             public bool AutoServe; // 點過這位客人：菜煮好會自動送過去（v0.24）
+            public bool Tour;      // v0.69：觀光團的人
             public bool Wanted;    // v0.37：想吃今晚熱門菜，但菜單上沒有（小費減半）
             public CustType Type;
             public string Order;
@@ -103,7 +106,7 @@ namespace MarsDiner
         float nightLength = 150f; // v0.68：每章不同，Setup 時決定
         bool rushSaid;
         float cookingT, timeLeft = 150f, spawnT = 1.2f, tAnim, waiterT = 1.5f;
-        float CookTime { get { return Pacing.CookTime * (GameState.Hired("cook") ? (GameState.Trained("cook") ? 0.5f : 0.65f) : 1f); } }
+        float CookTime { get { return Pacing.CookTime * DailyEvents.CookMult * (GameState.Hired("cook") ? (GameState.Trained("cook") ? 0.5f : 0.65f) : 1f); } }
         int income, tips, served, lost;
         bool ended;
         readonly List<Customer> customers = new List<Customer>();
@@ -138,6 +141,7 @@ namespace MarsDiner
         {
             QuestTracker.Compact = true;
             cam = GameManager.I.Cam;
+            cam.orthographic = false; // 連續兩個早晨場景交接時，早晨可能沒有把鏡頭改回來
             cam.fieldOfView = 40f;
             cam.transform.position = new Vector3(0, 6.0f, -10.5f);
             cam.transform.rotation = Quaternion.Euler(21f, 0, 0);
@@ -156,6 +160,7 @@ namespace MarsDiner
                     seatTaken.Add(false);
                 }
             BuildUi();
+            SetupEvents(); // v0.69 停電、觀光團
             // v0.63 特別夜：開店前先播一段說明（對決、祭典、救災、最終晚宴）
             var nq = Story.NightQuest();
             if (nq != null && nq.Night != null) DialogueBox.Play(nq.Night, null);
@@ -306,7 +311,13 @@ namespace MarsDiner
             top.rectTransform.offsetMin = new Vector2(8, -62);
             top.rectTransform.offsetMax = new Vector2(-8, -6);
             info = Ui.Label(top.transform, "", 24, null, false, TextAnchor.MiddleLeft);
-            Ui.Stretch(info.rectTransform, 16, 170, 0, 0);
+            Ui.Stretch(info.rectTransform, 16, 170, 11, 11);
+            // 特別活動時字會變多：放不下就自動縮小，不要蓋到「提早打烊」
+            info.horizontalOverflow = HorizontalWrapMode.Wrap;
+            info.verticalOverflow = VerticalWrapMode.Truncate;
+            info.resizeTextForBestFit = true;
+            info.resizeTextMinSize = 14;
+            info.resizeTextMaxSize = 24;
             var close = Ui.Button(top.transform, "提早打烊", End, 24, true);
             Ui.Place((RectTransform)close.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-8, 0), new Vector2(150, 44));
 
@@ -342,7 +353,7 @@ namespace MarsDiner
 
         // ================================================================ 主迴圈
 
-        void OnDestroy() { QuestTracker.Compact = false; }
+        void OnDestroy() { QuestTracker.Compact = false; Story.LiveNight = 0; }
 
         void Update()
         {
@@ -357,9 +368,11 @@ namespace MarsDiner
                 Sfx.Play("goal", 0.8f);
                 Float(new Vector3(DOOR_X - 3f, 2.6f, WALK_Z), "尖峰時段！客人一口氣湧進來了", Ui.Yellow);
                 spawnT = Mathf.Min(spawnT, 0.3f);
+                StartTour(); // v0.69
             }
+            UpdateEvents(dt); // v0.69
 
-            if (cooking != "")
+            if (cooking != "" && !powerOut)
             {
                 cookingT += dt;
                 if (cookingT >= CookTime)
@@ -427,7 +440,7 @@ namespace MarsDiner
                         }
                         break;
                     case State.Waiting:
-                        c.Patience -= dt;
+                        c.Patience -= dt * (powerOut ? 0.5f : 1f); // v0.69：停電時大家比較體諒
                         if (c.Patience <= 0)
                         {
                             c.State = State.Leaving;
@@ -589,13 +602,22 @@ namespace MarsDiner
                 vipCount++;
                 vipOrder = PickVipOrder(options);
             }
+            // 礦工隊長一定點菜單上最貴的
+            var c = AddCustomer(seat, tp, vipOrder ?? (tp.Special == "captain" ? options.OrderByDescending(o => GameState.DishPrice(GameState.Recipe(o))).First() : options[UnityEngine.Random.Range(0, options.Count)]), wanted);
+            if (tp == VIP) Float(c.Pos + Vector3.up * 2.6f, "葛雷（第 " + vipCount + "／3 道）：「今晚想吃點" + (vipFlavor != null ? "「" + vipFlavor + "」" : "特別") + "的。」", Ui.Cyan);
+            else if (special) Float(c.Pos + Vector3.up * 2.6f, "特別客人：" + tp.Name + "！", Ui.Yellow);
+            else if (wanted) Float(c.Pos + Vector3.up * 2.6f, "好想吃" + trend.Name + "……只好點別的", GameState.Hex("#ff9a7a"));
+        }
+
+        /// <summary>有客人進門：佔位子、走過去、頭上掛點餐泡泡。</summary>
+        Customer AddCustomer(int seat, CustType tp, string order, bool wanted)
+        {
             seatTaken[seat] = true;
             var c = new Customer
             {
                 Seat = seat,
                 Type = tp,
-                // 礦工隊長一定點菜單上最貴的
-                Order = vipOrder ?? (tp.Special == "captain" ? options.OrderByDescending(o => GameState.DishPrice(GameState.Recipe(o))).First() : options[UnityEngine.Random.Range(0, options.Count)]),
+                Order = order,
                 Patience = tp.Patience * GameState.PatienceMult,
                 Max = tp.Patience * GameState.PatienceMult,
                 State = State.Walking,
@@ -608,9 +630,7 @@ namespace MarsDiner
             col.size = new Vector3(c.Sq.Width, c.Sq.Height, 0.3f);
             BuildBubble(c);
             customers.Add(c);
-            if (tp == VIP) Float(c.Pos + Vector3.up * 2.6f, "葛雷（第 " + vipCount + "／3 道）：「今晚想吃點" + (vipFlavor != null ? "「" + vipFlavor + "」" : "特別") + "的。」", Ui.Cyan);
-            else if (special) Float(c.Pos + Vector3.up * 2.6f, "特別客人：" + tp.Name + "！", Ui.Yellow);
-            else if (wanted) Float(c.Pos + Vector3.up * 2.6f, "好想吃" + trend.Name + "……只好點別的", GameState.Hex("#ff9a7a"));
+            return c;
         }
 
         /// <summary>葛雷點菜：先挑一個今晚菜單上有的口味，再從那個口味的菜裡挑一道（每道都不重複，盡量）。</summary>
@@ -686,6 +706,8 @@ namespace MarsDiner
             income += price + tip;
             tips += tip;
             served++;
+            kinds.Add(r.Id); // v0.69
+            if (c.Tour) TourServed(c);
             Story.AddStat("served");
             Sfx.Play("coin", 0.8f, prime ? 1.15f : 1f);
             bool firstTime = Story.Stat("dish_" + r.Id) == 0; // v0.42：這道菜第一次上桌
@@ -731,8 +753,9 @@ namespace MarsDiner
 
         void RefreshUi()
         {
+            Story.LiveNight = LiveResult();
             info.text = (Pacing.IsRush(1f - timeLeft / nightLength) ? "<color=#ff8a5a>尖峰時段！</color>｜剩 " : "營業中｜剩 ") + Ui.Y(Mathf.CeilToInt(timeLeft) + "秒") + "　　今晚營收 " + Ui.Y("$" + income) +
-                        "｜" + Ui.Y(GameState.StarText) + " 聲望 " + GameState.Reputation + "｜資金 " + Ui.Y("$" + GameState.Money);
+                        EventInfo() + "｜" + Ui.Y(GameState.StarText) + " 聲望 " + GameState.Reputation + "｜資金 " + Ui.Y("$" + GameState.Money);
             foreach (var r in GameState.Recipes)
             {
                 Button b;
@@ -802,6 +825,8 @@ namespace MarsDiner
                 }
             }
             Kitchen.ReturnPrime();
+            LastKinds = kinds.Count; // v0.69
+            LastTourOk = tourTotal > 0 && tourServed >= tourTotal;
             // v0.60：每出 3 份菜留下 1 份廚餘，給地底生態艙的生物吃
             if (served > 0) GameState.Storage["scraps"] += Mathf.Max(1, served / 3);
             if (finished != null) finished(income, tips, served, lost, refunded);

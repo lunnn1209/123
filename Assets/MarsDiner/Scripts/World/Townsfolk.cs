@@ -103,7 +103,9 @@ namespace MarsDiner
             bool playerOutdoors = !world.PlayerIndoors;
 
             // 玩家靠近就停下來看著玩家（方便按 E）
-            if (playerOutdoors && toPlayer < 1.5f)
+            // 頭上有任務「!」的時候，遠遠看到玩家就站著等，不用追著跑
+            bool waiting = talkMark != null && talkMark.enabled;
+            if (playerOutdoors && toPlayer < (waiting ? 4f : 1.5f))
             {
                 moving = false;
                 if (body != null) body.flipX = player.x < pos.x;
@@ -179,12 +181,33 @@ namespace MarsDiner
 
         // ================================================================ 動畫、自言自語
 
-        SpriteRenderer heartMark;
+        SpriteRenderer heartMark, talkMark;
+
+        /// <summary>v0.69：有主線任務要說時，頭上冒「!」（和主線角色一樣）。</summary>
+        void UpdateTalkMark()
+        {
+            if (heartCheckT <= Time.deltaTime)
+            {
+                bool talk = !hidden && Story.HasTalk("town_" + townId);
+                if (talk && talkMark == null)
+                {
+                    var go = new GameObject("TalkMark");
+                    go.transform.SetParent(transform, false);
+                    talkMark = go.AddComponent<SpriteRenderer>();
+                    talkMark.sprite = WorldArt.Get("Objects/talk_mark");
+                    talkMark.sortingOrder = 32000;
+                }
+                if (talkMark != null) talkMark.enabled = talk;
+            }
+            if (talkMark != null && talkMark.enabled) talkMark.transform.localPosition = new Vector3(0, 1.85f + Mathf.Sin(Time.time * 4f) * 0.08f, 0);
+        }
+
         float heartCheckT;
 
         void UpdateHeartMark()
         {
             if (heartMark == null) return;
+            UpdateTalkMark();
             heartCheckT -= Time.deltaTime;
             if (heartCheckT <= 0)
             {
@@ -237,6 +260,7 @@ namespace MarsDiner
 
         bool HasSpecialTalk()
         {
+            if (Story.HasTalk("town_" + townId)) return true; // v0.69 主線任務
             if (GameState.Flag("town_met_" + townId) == 0) return true;
             if (townId == "kid" && GameState.Flag("evt_drone_has") == GameState.Day && GameState.Flag("evt_drone_back") != GameState.Day) return true;
             if (townId == "traveler" && DailyEvents.Is("traveler_gift") && GameState.Flag("evt_gift_day") != GameState.Day) return true;
@@ -263,6 +287,8 @@ namespace MarsDiner
             if (body != null) body.flipX = world.PlayerFeet.x < transform.position.x;
             moving = false;
             idleT = 2f;
+            // v0.69：居民也會交代主線任務
+            if (Story.HasTalk("town_" + townId)) { GameState.Flags["town_met_" + townId] = 1; Story.TalkTo("town_" + townId, null); return; }
             string sp = "town_" + townId;
             var lines = new List<Line>();
             var rewards = new List<KeyValuePair<string, int>>();

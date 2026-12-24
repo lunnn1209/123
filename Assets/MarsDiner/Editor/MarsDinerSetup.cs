@@ -322,6 +322,36 @@ namespace MarsDiner.EditorTools
             UnityEngine.Debug.Log("Reputation quest: " + id + "  next step: " + MarsDiner.QuestGuide.NextStep());
         }
 
+        // v0.69：第 1、2 章新任務、新隨機事件（每按一次換下一個）
+        static readonly string[] NewQuests = { "c1_signal", "c1_panels", "c2_lost", "c2_race", "c2_council", "c2_rescue", "c1_blackout", "c1_menu", "c1_photo", "c1_home", "c2_garden", "c2_thirst" };
+        static int newQuest = -1, newEvent = 13;
+        [MenuItem("Mars Diner/Debug/Next New Quest", false, 131)]
+        static void DebugNewQuest()
+        {
+            newQuest = (newQuest + 1) % NewQuests.Length;
+            foreach (var k in new System.Collections.Generic.List<string>(MarsDiner.GameState.Flags.Keys)) if (k.StartsWith("ft_")) MarsDiner.GameState.Flags.Remove(k);
+            MarsDiner.Story.DebugStartQuest(NewQuests[newQuest]);
+            UnityEngine.Debug.Log("New quest: " + NewQuests[newQuest] + "  " + MarsDiner.QuestGuide.NextStep());
+        }
+
+        [MenuItem("Mars Diner/Debug/Next New Event (Replay Morning)", false, 132)]
+        static void DebugNewEvent()
+        {
+            newEvent = newEvent + 1 >= MarsDiner.DailyEvents.All.Length ? 14 : newEvent + 1;
+            foreach (var k in new System.Collections.Generic.List<string>(MarsDiner.GameState.Flags.Keys)) if (k.StartsWith("ev_") || k == "thief_day" || k == "evc_day") MarsDiner.GameState.Flags.Remove(k);
+            MarsDiner.DailyEvents.Force(newEvent);
+            MarsDiner.GameState.Flags["event_seen"] = 0;
+            MarsDiner.GameManager.I.DebugRestartMorning();
+            UnityEngine.Debug.Log("New event: " + MarsDiner.DailyEvents.All[newEvent].Id);
+        }
+
+        [MenuItem("Mars Diner/Debug/Warp To Next Field Spot", false, 133)]
+        static void DebugWarpField()
+        {
+            if (MarsDiner.DivePhase.Current != null) MarsDiner.DivePhase.Current.DebugWarpScout();
+            else if (MarsDiner.WorldPhase.Current != null) MarsDiner.WorldPhase.Current.DebugWarpField();
+        }
+
         static int siteCycle;
         [MenuItem("Mars Diner/Debug/Start Dive At Next Site", false, 123)]
         static void DebugSiteDive()
@@ -334,6 +364,9 @@ namespace MarsDiner.EditorTools
         }
 
         [MenuItem("Mars Diner/Debug/Start Reputation Quest", true)]
+        [MenuItem("Mars Diner/Debug/Next New Quest", true)]
+        [MenuItem("Mars Diner/Debug/Warp To Next Field Spot", true)]
+        [MenuItem("Mars Diner/Debug/Next New Event (Replay Morning)", true)]
         [MenuItem("Mars Diner/Debug/Start Dive Now", true)]
         [MenuItem("Mars Diner/Debug/Warp to Guardian Boss", true)]
         [MenuItem("Mars Diner/Debug/Spawn Crawler Nearby", true)]

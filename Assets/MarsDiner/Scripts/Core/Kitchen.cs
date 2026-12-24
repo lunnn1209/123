@@ -192,6 +192,9 @@ namespace MarsDiner
 
         // ================================================================ 3. 加工機
 
+        /// <summary>v0.69：今晚要看「幾種菜」（第一份菜單、衛生稽查）。</summary>
+        static bool Variety { get { return DailyEvents.Is("inspection") || (!Story.AllDone && Story.State == 1 && Story.Current.Key == "menu_kinds"); } }
+
         /// <summary>
         /// v0.68 自動配菜：照預估客人數（多 2 份備用），挑「總共賣最多錢」的幾道菜。
         /// 以前只看單價，常常挑到只做得出 1、2 份的貴菜，後半夜就沒東西賣了。want＝一定要排進去的菜（任務要出的）。
@@ -209,6 +212,15 @@ namespace MarsDiner
             int budget = GameState.ExpectedGuests + 2, slots = GameState.MenuSlots;
             var pool = GameState.Recipes.Where(r => r.Id != "mash" && r.Unlocked).ToList();
             var picks = new List<RecipeDef>();
+            // v0.69：任務或稽查要看「幾種菜」的晚上，先每種各排 2 份湊菜色（用料少的先），剩下的再衝營收
+            if (Variety)
+                foreach (var r in pool.OrderBy(x => x.Id == want ? 0 : 1).ThenBy(x => x.Needs.Sum(kv => kv.Value)).ThenBy(x => x.Needs.Min(kv => -rem[kv.Key])).ToArray())
+                {
+                    if (picks.Count >= slots) break;
+                    int n = Mathf.Min(makeable(r), 2);
+                    if (n <= 0) continue;
+                    take(r, n); budget -= n; picks.Add(r); pool.Remove(r);
+                }
             while (picks.Count < slots && budget > 0)
             {
                 int share = Mathf.CeilToInt(budget / (float)(slots - picks.Count)); // 平均分，菜單才有變化

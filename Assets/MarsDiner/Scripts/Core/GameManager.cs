@@ -308,6 +308,7 @@ namespace MarsDiner
             QuestTracker.Show = false;
             Story.MaxStat("best_night", income);
             Story.RecordNight(income, served); // v0.63 特別夜
+            if (!Story.AllDone && Story.State == 1 && Story.Current.Key == "menu_kinds") Story.MaxStat("menu_kinds", NightPhase.LastKinds); // v0.69
             Story.AddStat("income", income);
             Goals.AddXp(served / 3);
             Skills.AddXp("manage", income / 25); // v0.45 經營經驗
@@ -325,6 +326,7 @@ namespace MarsDiner
                 lines.Add("員工薪水：<color=#ff7a6a>-$" + wages + "</color>");
             }
             if (refunded) lines.Add("沒煮完的份量，食材已退回冷藏庫。");
+            lines.AddRange(EventActions.NightReport(served, lost, NightPhase.LastKinds, NightPhase.LastTourOk)); // v0.69 事件結算
             var gmsg = Goals.Check();
             if (gmsg != null) lines.Add(Ui.Y("■ " + gmsg));
             if (Goals.GoalCount > 0) lines.Add(Goals.DailyLines(true) + "　殖民地 " + Ui.Y("Lv." + Goals.Level));

@@ -184,6 +184,7 @@ namespace MarsDiner
             {
                 id = "q_ancient";
                 minRow = SURF + LAYERS[3].Top / METERS_PER_TILE;
+                if (Story.WantsItem("q_scout")) { PlaceScouts(); return; } // v0.69 坑道救援
                 if (Story.WantsItem(id)) n = 2;
                 else if (RelicBook.Open && RelicBook.Missing("main") > 0) n = 1;
             }
@@ -217,6 +218,7 @@ namespace MarsDiner
             Story.AddStat("got_" + id);
             Story.Tick();
             Sfx.Play("chest");
+            if (id == "q_scout") { RescueScout(at); return; } // v0.69
             if (id == "q_drone")
             {
                 Float(at, "找到燒焦的無人機！", Ui.Yellow);
