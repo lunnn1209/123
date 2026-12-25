@@ -270,7 +270,13 @@ namespace MarsDiner
                 if (kinds >= 5) { int m = Scale(70); GameState.Money += m; GameState.Reputation += 12; l.Add(Ui.Y("■ 衛生稽查：優良！") + "今晚端出 " + kinds + " 種菜，獎金 $" + m + "，聲望 +12"); }
                 else l.Add("衛生稽查：普通（今晚端出 " + kinds + " 種菜，要 5 種才有優良標章）");
             }
-            if (DailyEvents.Is("tour_group") && !tourOk) l.Add("觀光團沒有全部吃到飯，紅包就這樣飛走了……");
+            if (NightPhase.LastTourMoved)
+            {
+                NightPhase.LastTourMoved = false;
+                GameState.Flags["evl_tour_group"] = 0; // 過幾天還會再抽到
+                l.Add("今天是換班日，接駁艇都排滿了。觀光團留言：「改天再來！」");
+            }
+            else if (DailyEvents.Is("tour_group") && !tourOk) l.Add("觀光團沒有全部吃到飯，紅包就這樣飛走了……");
             if (DailyEvents.FridgeSale)
             {
                 string keep = Story.AllDone || Story.Current.Goal != Goal.Have ? "" : Story.Current.Key;

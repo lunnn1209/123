@@ -561,7 +561,7 @@ namespace MarsDiner
                 List<int[]> l; if (!nights.TryGetValue(sq.Id, out l)) nights[sq.Id] = l = new List<int[]>();
                 l.Add(new[] { GameState.Slot, Story.NightScore(sq, income, served, lost, sweet) });
             }
-            Story.MaxStat("best_night", income); Story.RecordNight(income, served, lost, sweet); Stat("income", income);
+            Story.MaxStat("best_night", income); Story.RecordNight(income, served, lost, sweet); Goals.NoteIncome(income); Stat("income", income);
             Goals.AddXp(served / 3); Skills.AddXp("manage", income / 25);
             GameState.Money = Math.Max(0, GameState.Money - GameState.Wages);
             Story.Tick(); Goals.Check(); row.Result += 9f;

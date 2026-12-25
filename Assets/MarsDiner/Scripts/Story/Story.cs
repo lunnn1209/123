@@ -255,7 +255,9 @@ namespace MarsDiner
             Set("qstate", 1);
         }
         /// <summary>接任務時記下的起點（從這裡開始算）。</summary>
-        static int Base(QuestDef q) { return q.Goal == Goal.Stat ? Stat(q.Key) : q.Goal == Goal.Rep ? GameState.Reputation : 0; }
+        static readonly string[] Moved = { "c1_net", "c1_crates", "c1_flower", "c1_lamp" };
+        /// <summary>v0.77：第一次收成從頭算（接任務前收的也算）；換過順序的舊存檔，做過的就直接達成。</summary>
+        static int Base(QuestDef q) { return q.Id == "c1_harvest" || (GameState.Flag("mv77") > 0 && Moved.Contains(q.Id)) ? 0 : q.Goal == Goal.Stat ? Stat(q.Key) : q.Goal == Goal.Rep ? GameState.Reputation : 0; }
 
         // ---------------------------------------------------------------- 找 NPC 對話（開放世界）
 
@@ -409,10 +411,12 @@ namespace MarsDiner
             if (ver < 8) Endings.Migrate(); // v0.71 結局編號換過
             int old = Index;
             if (old <= 0) return;
+            if (ver < 13) Set("mv77", 1); // v0.77 換順序前做過的也算
             // 存檔的任務位置是照哪一版的清單存的（拿掉那一版之後才插入的任務）
             var ids = StoryData.QuestIdsAt(ver);
-            int now = old >= ids.Length ? Quests.Length : Array.FindIndex(Quests, q => q.Id == ids[old]);
+            int now = old >= ids.Length ? Quests.Length : Array.FindIndex(Quests, q => q.Id == StoryData.MovedTo(ids[old], ver));
             if (now >= 0 && now != old) Set("quest", now);
+            if (old < ids.Length && StoryData.MovedTo(ids[old], ver) != ids[old]) Set("qstate", 0); // v0.77 換到別的任務：重新找委託人接
         }
 
         static int debugNight;

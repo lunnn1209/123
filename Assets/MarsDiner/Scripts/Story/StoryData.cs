@@ -162,80 +162,10 @@ namespace MarsDiner
             },
             new QuestDef
             {
-                Id = "c1_net", Chapter = 1, Title = "有一點焦", Desc = "在地底按 Q 丟電擊網，活捉 2 隻生物",
-                Goal = Goal.Stat, Key = "netted", Target = 2, RewardMoney = 60, RewardItems = R("iron", 3),
-                Intro = new[]
-                {
-                    L("kettle", "嗶！勘測隊長寄來一張評分表。馬鈴薯泥，「很好」。小鍋請大家試吃的甲殼肉……「有一點焦」。"),
-                    L("kettle", "那是雷射打的！當然會焦！主廚，今天改用電擊網，在地底按 " + Ui.Key("Q") + " 就會朝滑鼠的方向丟出去！"),
-                    L("kettle", "活捉的肉是極品，一點都不會焦！抓兩隻回來，讓他改分數！"),
-                },
-                Done = new[]
-                {
-                    L("kettle", "主廚快看！隊長把「有一點焦」劃掉了！"),
-                    N("旁邊補了一個字：「哇。」"),
-                    L("kettle", "小鍋查了字典。「哇」的意思是，請繼續。"),
-                },
-            },
-            new QuestDef
-            {
                 Id = "c1_farm", Chapter = 1, Title = "自己的食材自己種", Desc = "在東門外的建地蓋好「溫室農場」",
                 Goal = Goal.Build, Key = "farm", RewardMoney = 50, RewardItems = R("seed:potato", 4),
                 Intro = new[] { L("kettle", "光靠地底的食材不夠！東門外有一片可以蓋溫室的空地，蓋起來就能種菜了。") },
-                Done = new[] { N("巨大的玻璃圓頂立起來了，裡面是一整片青草地和小池塘。"), L("kettle", "哇……火星上居然有草地！主廚，用鋤頭翻土、播種、澆水吧！") },
-            },
-            new QuestDef
-            {
-                Id = "c1_crates", Chapter = 1, Title = "散落的行李", Desc = "把基地裡散落的 8 個行李箱，搬到餐館門口",
-                Goal = Goal.Stat, Key = "crate", Target = 8, RewardMoney = 60, RewardItems = R("seed:wheat", 6),
-                Intro = new[]
-                {
-                    L("kettle", "溫室有了！可是種子只有幾包。其他的，都在行李箱裡面。行李箱在……啊。"),
-                    L("kettle", "降落的時候，貨艙的門沒有關好。八個箱子，現在散在基地的每一個地方。小鍋一直不敢說。"),
-                    L("kettle", "火星的重力很小，主廚可以把箱子疊起來一次搬！可是疊得越高越會晃，轉彎太快就會掉喔！"),
-                },
-                Done = new[]
-                {
-                    L("kettle", "八個都到齊了！種子、桌布、三包調味料……還有這個小鐵盒，是主廚的嗎？"),
-                    N("你沒有看過這個盒子。打開來，裡面是一顆向日葵的種子，還有一張紙條：「幫我種在那邊。」"),
-                    N("那是你出發那天，家裡的人偷偷放進去的。"),
-                    L("kettle", "嗶。……我們先把菜種好。這一顆，要找最好的位子。"),
-                },
-            },
-            new QuestDef
-            {
-                Id = "c1_harvest", Chapter = 1, Title = "第一次收成", Desc = "在溫室農場收成作物 8 個",
-                Goal = Goal.Stat, Key = "harvested", Target = 8, RewardMoney = 30, RewardItems = R("seed:potato", 4),
-                Intro = new[] { L("kettle", "星麥 2 天就會熟，記得每天澆水！池塘邊可以裝水。") },
-                Done = new[] { L("kettle", "長出來了！這是火星上第一株人類種出來的作物耶！") },
-            },
-            new QuestDef
-            {
-                Id = "c1_flower", Chapter = 1, Title = "不能吃的那一顆", Desc = "選一個地方，把向日葵的種子種下去",
-                Goal = Goal.Stat, Key = "flower", Target = 1, RewardMoney = 50, RewardItems = R("seed:potato", 4),
-                Intro = new[]
-                {
-                    L("kettle", "菜都長出來了！現在，換小鐵盒裡的那一顆。資料庫說，葵花籽炒過之後非常……"),
-                    N("你把盒子蓋起來。"),
-                    L("kettle", "嗶！開玩笑的！小鍋找了三個曬得到太陽的地方，主廚選一個。選好了，就不能搬家了喔。"),
-                },
-                Done = new[]
-                {
-                    L("kettle", "外面沒有空氣，所以小鍋把最大的玻璃碗倒過來，蓋在上面！裡面剛好有一小團空氣！"),
-                    N("碗的側面還貼著價錢的標籤。你沒有把它撕掉。"),
-                    L("kettle", "小鍋每天都會去看它。它長高一公分，小鍋就跟主廚報告一公分！"),
-                },
-            },
-            new QuestDef
-            {
-                Id = "c1_menu", Chapter = 1, Title = "第一份菜單", Desc = "一個晚上端出 4 種不同的菜（馬鈴薯泥也算）",
-                Goal = Goal.MaxStat, Key = "menu_kinds", Target = 4, RewardMoney = 100, RewardItems = R("seed:wheat", 4),
-                Intro = new[]
-                {
-                    L("kettle", "勘測隊昨天留言：「餐館很棒，可是每天都是馬鈴薯泥。」……小鍋受到了打擊。"),
-                    L("kettle", "現在有自己種的菜，也有地底的食材了！今晚端出 4 種不同的菜給他們看！備菜的時候，每種都排個幾份就對了。"),
-                },
-                Done = new[] { L("kettle", "勘測隊長把我們的菜單拍下來，貼在軌道站的牆上了！嗶嗶！是貼在牆上喔！") },
+                Done = new[] { N("巨大的玻璃圓頂立起來了，裡面是一整片青草地和小池塘。"), L("kettle", "哇……火星上居然有草地！主廚，用鋤頭翻土、播種、澆水吧！星麥 2 天就會熟，池塘邊可以裝水！") },
             },
             new QuestDef
             {
@@ -260,6 +190,93 @@ namespace MarsDiner
                     N("小鍋在牆上畫了一條線，寫上今天的日期：「主廚，比昨天厲害一點」。"),
                     L("kettle", "以後每次升級，小鍋都會畫一條。牆很高，不用擔心！"),
                 },
+            },
+            new QuestDef
+            {
+                Id = "c1_lamp", Chapter = 1, Title = "晚了七分鐘", Desc = "探勘的時候，在地底插 8 支火把",
+                Goal = Goal.Stat, Key = "torch_placed", Target = 8, RewardMoney = 60, RewardItems = R("iron", 4),
+                Intro = new[]
+                {
+                    L("kettle", "主廚昨天從地底回來，比平常晚了七分鐘。"),
+                    L("kettle", "小鍋沒有擔心。小鍋只是把湯熱了四次。"),
+                    L("kettle", "……今天邊走邊插火把好不好？插 8 支。回頭的時候，跟著火光走，就不會迷路了。"),
+                },
+                Done = new[]
+                {
+                    L("kettle", "今天早了兩分鐘！湯只熱了一次！"),
+                    N("你的碗旁邊，多了一支沒點的火把。小鍋在上面綁了一條圍裙的帶子。"),
+                    L("kettle", "這支是備用的。以後每天都有一支。"),
+                },
+            },
+            new QuestDef
+            {
+                Id = "c1_crates", Chapter = 1, Title = "散落的行李", Desc = "把基地裡散落的 8 個行李箱，搬到餐館門口",
+                Goal = Goal.Stat, Key = "crate", Target = 8, RewardMoney = 60, RewardItems = R("seed:wheat", 6),
+                Intro = new[]
+                {
+                    L("kettle", "溫室有了！可是種子只有幾包。其他的，都在行李箱裡面。行李箱在……啊。"),
+                    L("kettle", "降落的時候，貨艙的門沒有關好。八個箱子，現在散在基地的每一個地方。小鍋一直不敢說。"),
+                    L("kettle", "火星的重力很小，主廚可以把箱子疊起來一次搬！可是疊得越高越會晃，轉彎太快就會掉喔！"),
+                },
+                Done = new[]
+                {
+                    L("kettle", "八個都到齊了！種子、桌布、三包調味料……還有這個小鐵盒，是主廚的嗎？"),
+                    N("你沒有看過這個盒子。打開來，裡面是一顆向日葵的種子，還有一張紙條：「幫我種在那邊。」"),
+                    N("那是你出發那天，家裡的人偷偷放進去的。"),
+                    L("kettle", "嗶。……我們先把菜種好。這一顆，要找最好的位子。"),
+                },
+            },
+            new QuestDef
+            {
+                Id = "c1_flower", Chapter = 1, Title = "不能吃的那一顆", Desc = "選一個地方，把向日葵的種子種下去",
+                Goal = Goal.Stat, Key = "flower", Target = 1, RewardMoney = 50, RewardItems = R("seed:potato", 4),
+                Intro = new[]
+                {
+                    L("kettle", "菜要兩天才會長大。先來種小鐵盒裡的那一顆吧！資料庫說，葵花籽炒過之後非常……"),
+                    N("你把盒子蓋起來。"),
+                    L("kettle", "嗶！開玩笑的！小鍋找了三個曬得到太陽的地方，主廚選一個。選好了，就不能搬家了喔。"),
+                },
+                Done = new[]
+                {
+                    L("kettle", "外面沒有空氣，所以小鍋把最大的玻璃碗倒過來，蓋在上面！裡面剛好有一小團空氣！"),
+                    N("碗的側面還貼著價錢的標籤。你沒有把它撕掉。"),
+                    L("kettle", "小鍋每天都會去看它。它長高一公分，小鍋就跟主廚報告一公分！"),
+                },
+            },
+            new QuestDef
+            {
+                Id = "c1_net", Chapter = 1, Title = "有一點焦", Desc = "在地底按 Q 丟電擊網，活捉 2 隻生物",
+                Goal = Goal.Stat, Key = "netted", Target = 2, RewardMoney = 60, RewardItems = R("iron", 3),
+                Intro = new[]
+                {
+                    L("kettle", "嗶！勘測隊長寄來一張評分表。馬鈴薯泥，「很好」。小鍋請大家試吃的甲殼肉……「有一點焦」。"),
+                    L("kettle", "那是雷射打的！當然會焦！主廚，今天改用電擊網，在地底按 " + Ui.Key("Q") + " 就會朝滑鼠的方向丟出去！"),
+                    L("kettle", "活捉的肉是極品，一點都不會焦！抓兩隻回來，讓他改分數！"),
+                },
+                Done = new[]
+                {
+                    L("kettle", "主廚快看！隊長把「有一點焦」劃掉了！"),
+                    N("旁邊補了一個字：「哇。」"),
+                    L("kettle", "小鍋查了字典。「哇」的意思是，請繼續。"),
+                },
+            },
+            new QuestDef
+            {
+                Id = "c1_harvest", Chapter = 1, Title = "第一次收成", Desc = "在溫室農場收成作物 8 個",
+                Goal = Goal.Stat, Key = "harvested", Target = 8, RewardMoney = 30, RewardItems = R("seed:potato", 4),
+                Intro = new[] { L("kettle", "主廚！溫室裡的菜，小鍋今天數了三遍，應該快熟了！收成 8 個，就夠大家吃一頓了！") },
+                Done = new[] { L("kettle", "長出來了！這是火星上第一株人類種出來的作物耶！") },
+            },
+            new QuestDef
+            {
+                Id = "c1_menu", Chapter = 1, Title = "第一份菜單", Desc = "一個晚上端出 4 種不同的菜（馬鈴薯泥也算）",
+                Goal = Goal.MaxStat, Key = "menu_kinds", Target = 4, RewardMoney = 100, RewardItems = R("seed:wheat", 4),
+                Intro = new[]
+                {
+                    L("kettle", "勘測隊昨天留言：「餐館很棒，可是每天都是馬鈴薯泥。」……小鍋受到了打擊。"),
+                    L("kettle", "現在有自己種的菜，也有地底的食材了！今晚端出 4 種不同的菜給他們看！備菜的時候，每種都排個幾份就對了。"),
+                },
+                Done = new[] { L("kettle", "勘測隊長把我們的菜單拍下來，貼在軌道站的牆上了！嗶嗶！是貼在牆上喔！") },
             },
             new QuestDef
             {
@@ -359,23 +376,6 @@ namespace MarsDiner
                 {
                     L("kettle", "小鍋把那個藍色存起來了。檔名叫做「早安」。"),
                     L("kettle", "以後很暗的時候，小鍋就打開來看一下。"),
-                },
-            },
-            new QuestDef
-            {
-                Id = "c1_lamp", Chapter = 1, Title = "晚了七分鐘", Desc = "探勘的時候，在地底插 8 支火把",
-                Goal = Goal.Stat, Key = "torch_placed", Target = 8, RewardMoney = 60, RewardItems = R("iron", 4),
-                Intro = new[]
-                {
-                    L("kettle", "主廚昨天從地底回來，比平常晚了七分鐘。"),
-                    L("kettle", "小鍋沒有擔心。小鍋只是把湯熱了四次。"),
-                    L("kettle", "……今天邊走邊插火把好不好？插 8 支。回頭的時候，跟著火光走，就不會迷路了。"),
-                },
-                Done = new[]
-                {
-                    L("kettle", "今天早了兩分鐘！湯只熱了一次！"),
-                    N("你的碗旁邊，多了一支沒點的火把。小鍋在上面綁了一條圍裙的帶子。"),
-                    L("kettle", "這支是備用的。以後每天都有一支。"),
                 },
             },
             new QuestDef
@@ -2427,9 +2427,9 @@ namespace MarsDiner
         /// <summary>
         /// 任務清單的版本（存在旗標 qver）。每次在中間插入任務就加一版，並把新任務記進 Inserted，
         /// 舊存檔讀檔時照任務 id 換算位置（Story.Migrate）。
-        /// 0／1：v0.63 以前　2：v0.64 第 1～4 章 Boss　3：v0.65 長老的託付　4：v0.66 第 2～4 章特別夜　5：v0.67 晶語族村落　6：v0.69 第 1、2 章加料　7：v0.70 第 6～8 章加料　8：v0.71 第 9、10 章加料　9：v0.72 沙暴之眼移到第 9 章最後　10：v0.73 第 3～5 章加長　11：v0.74 第 2 章加長　12：v0.75 第 1 章加長
+        /// 0／1：v0.63 以前　2：v0.64 第 1～4 章 Boss　3：v0.65 長老的託付　4：v0.66 第 2～4 章特別夜　5：v0.67 晶語族村落　6：v0.69 第 1、2 章加料　7：v0.70 第 6～8 章加料　8：v0.71 第 9、10 章加料　9：v0.72 沙暴之眼移到第 9 章最後　10：v0.73 第 3～5 章加長　11：v0.74 第 2 章加長　12：v0.75 第 1 章加長　13：v0.77 第 1 章換順序（溫室 → 補給站 → 升級 → 火把 → 行李 → 向日葵 → 活捉 → 第一次收成）
         /// </summary>
-        public const int QuestVersion = 12;
+        public const int QuestVersion = 13;
         static readonly Dictionary<int, string[]> Inserted = new Dictionary<int, string[]>
         {
             { 2, new[] { "c1_worm", "c2_crab", "c3_spore", "c4_wyrm" } },
@@ -2450,12 +2450,37 @@ namespace MarsDiner
             var skip = new HashSet<string>();
             foreach (var kv in Inserted) if (kv.Key > ver) foreach (var id in kv.Value) skip.Add(id);
             var ids = Quests.Where(q => !skip.Contains(q.Id)).Select(q => q.Id).ToList();
+            if (ver < 13) // v0.77 以前的第 1 章順序：活捉 → 溫室 → 行李 → 收成 → 向日葵 → 第一份菜單 → 補給站 → 升級……日出 → 火把
+            {
+                MoveAfter(ids, "c1_net", "c1_signal");
+                MoveAfter(ids, "c1_crates", "c1_farm");
+                MoveAfter(ids, "c1_flower", "c1_harvest");
+                MoveAfter(ids, "c1_supply", ids.Contains("c1_menu") ? "c1_menu" : "c1_harvest");
+                MoveAfter(ids, "c1_gear", "c1_supply");
+                MoveAfter(ids, "c1_lamp", "c1_sunrise");
+            }
             if (ver < 9 && ids.Remove("c9_eye")) // v0.72 以前，沙暴之眼排在「一鍋湯」（更早是「救災之夜」）前面
             {
                 int at = ids.IndexOf("c9_stew");
                 ids.Insert(at >= 0 ? at : ids.IndexOf("c9_relief"), "c9_eye");
             }
             return ids.ToArray();
+        }
+
+        static void MoveAfter(List<string> ids, string id, string after)
+        {
+            if (!ids.Contains(after) || !ids.Remove(id)) return;
+            ids.Insert(ids.IndexOf(after) + 1, id);
+        }
+
+        /// <summary>v0.77 換順序：舊存檔做到一半的位置，接到新順序裡第一個還沒做的任務（已經做完的會直接達成）。</summary>
+        public static string MovedTo(string id, int ver)
+        {
+            if (ver >= 13) return id;
+            if (id == "c1_net") return "c1_farm";
+            if (id == "c1_crates" || id == "c1_harvest" || id == "c1_flower" || id == "c1_menu") return "c1_supply";
+            if (id == "c1_lamp") return "c1_mine";
+            return id;
         }
 
         /// <summary>結局名稱（v0.71：台詞、條件、播放都在 Endings）。</summary>
@@ -2508,6 +2533,27 @@ namespace MarsDiner
             C("mira", End, End, "謝謝你陪我走到最深的地方。"),
             C("mira", End, End, "我在寫一本書。第一句是：「它一直都活著。」"),
 
+            // v0.77：第 1 章只有你和小鍋，話多一點
+            C("kettle", 1, 1, "從著陸艙走到餐館，主廚要三十四步。小鍋要九十一步。小鍋數過了！"),
+            C("kettle", 1, 1, "今天的沙子也是紅色的。小鍋每天都會確認一次，以防萬一。"),
+            C("kettle", 1, 1, "這裡只有主廚和小鍋。可是小鍋還是把「請排隊」的牌子掛好了！"),
+            C("kettle", 1, 1, "勘測隊有人問，湯可不可以裝在太空衣裡帶走。小鍋查了說明書。不可以。", () => Story.IsDone("c1_serve")),
+            C("kettle", 1, 1, "隊長吃飯的時候都不說話。小鍋去看了他的碗。碗是空的！", () => Story.IsDone("c1_serve")),
+            C("kettle", 1, 1, "小鍋現在洗盤子，都會先翻過來看一下背面。", () => Story.IsDone("c1_dishes")),
+            C("kettle", 1, 1, "先驅者七號在火星上只說了三天的話。小鍋每天多說一點，把它的份也說完。", () => Story.IsDone("c1_signal")),
+            C("kettle", 1, 1, "溫室裡的草，踩下去會自己彈回來。小鍋今天踩了四十次。", () => GameState.Has("farm")),
+            C("kettle", 1, 1, "小鐵盒的紙條，小鍋收在抽屜最裡面。那裡不會沾到油。", () => Story.IsDone("c1_crates")),
+            C("kettle", 1, 1, "今天的向日葵報告：長高一公分！小鍋蹲下來看，就更高了！", () => Story.IsDone("c1_flower")),
+            C("kettle", 1, 1, "嗶嗶嗶。小鍋每天早上都會先叫三聲，確定都還在。", () => Story.IsDone("c1_beep")),
+            C("kettle", 1, 1, "昨天晚上，小鍋把「早安」打開來看了一下。只有一下下。", () => Story.IsDone("c1_sunrise")),
+            C("kettle", 1, 1, "湯已經熱好了。……小鍋沒有在等主廚。只是剛好。", () => Story.IsDone("c1_lamp")),
+            C("kettle", 1, 1, "地球的早安，要好幾分鐘才會到。因為很遠，不是因為不想回！", () => Story.IsDone("c1_antenna")),
+            C("kettle", 1, 1, "大麵團今天又長大了。它不會說話，可是很會聽。", () => Story.IsDone("c1_bread")),
+            C("kettle", 2, 3, "小鍋現在認得每一個人的腳步聲。小禾的最輕，她怕踩到菜。", () => Colony.Arrived("farmer")),
+            C("kettle", 2, 5, "排隊的人變多了！「請排隊」的牌子，終於派上用場了！"),
+            C("kettle", 3, 6, "咕嚕會把碗舔得很乾淨。小鍋還是有再洗一次。", () => Colony.Arrived("alien")),
+            C("kettle", 4, End, "小鍋想幫大家最喜歡的菜排名。第一名有四十一個。"),
+            C("kettle", 6, End, "小鍋每天都會多熱一碗湯。給最晚回來的那個人。"),
             C("kettle", 1, 2, "嗶！今天的菜單是什麼？小鍋已經熱好鍋子了！"),
             C("kettle", 1, 4, "嗶嗶！冷藏庫的食材記得早上確認一下喔！"),
             C("kettle", 2, 6, "小鍋發現，客人吃到喜歡的菜時，聲望會跳得特別高！"),

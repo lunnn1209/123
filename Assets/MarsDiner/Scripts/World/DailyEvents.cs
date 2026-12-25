@@ -90,7 +90,7 @@ namespace MarsDiner
                 Desc = "地底的磁場亂掉了，太空衣一直輕飄飄的往上浮。\n今天噴射背包不會多耗氧氣，盡量飛吧！" },
             new EventDef { Id = "glow_tide", Weight = 8, Ok = () => GameState.Lv("tank") >= 1, Name = "發光潮",
                 Desc = "感測器顯示，地底的發光微生物一夜之間多了好幾倍。\n今天地底的微生物和火星菇特別多。" },
-            new EventDef { Id = "tour_group", Weight = 9, Ok = () => Diner && Story.Stat("served") >= 8, Name = "軌道站觀光團",
+            new EventDef { Id = "tour_group", Weight = 9, Ok = () => Diner && Story.Stat("served") >= 8 && !(Story.Reached("c1_shift") && !Story.IsDone("c1_shift")), Name = "軌道站觀光團",
                 Desc = "軌道站的輪休人員包了一艘接駁艇，今晚要來吃飯。\n尖峰時段會有 5 個人一起到，而且全部點同一道菜。5 個人都服務到，他們會包一個大紅包！" },
             new EventDef { Id = "zero_miss", Weight = 9, Ok = () => Diner && Story.Stat("served") >= 8, Name = "小鍋的零失誤挑戰",
                 Desc = "小鍋在廚房貼了一張海報：「今晚目標：零客訴！」\n今晚出餐 8 份以上，而且沒有任何客人等到生氣，就有獎金。" },

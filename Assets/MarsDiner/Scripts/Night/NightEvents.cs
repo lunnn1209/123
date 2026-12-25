@@ -19,6 +19,8 @@ namespace MarsDiner
         public static int LastKinds, LastSweet;
         int sweet; // v0.73 今晚端出幾份甜的菜
         public static bool LastTourOk;
+        /// <summary>v0.77：換班日接駁艇都排滿了，觀光團改天再來。</summary>
+        public static bool LastTourMoved;
         readonly HashSet<string> kinds = new HashSet<string>();
 
         // ---------------------------------------------------------------- 停電

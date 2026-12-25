@@ -38,6 +38,18 @@ namespace MarsDiner
         };
 
         /// <summary>特殊客人（3 星起偶爾出現）。</summary>
+        /// <summary>v0.77 第 1 章還沒有別人：客人都是從軌道站下來的勘測隊（耐心和小費跟 TYPES 一樣）。</summary>
+        static readonly CustType[] CREW =
+        {
+            new CustType { Name = "勘測隊員", Sprite = "cust_astro", Patience = 22f, Tip = 1.0f },
+            new CustType { Name = "軌道站工程師", Sprite = "cust_astro", Patience = 16f, Tip = 1.6f },
+            new CustType { Name = "接駁艇駕駛員", Sprite = "cust_astro", Patience = 19f, Tip = 1.3f },
+            new CustType { Name = "搬運機器人", Sprite = "cust_robot", Patience = 30f, Tip = 0.5f },
+        };
+        static readonly CustType CAPTAIN = new CustType { Name = "勘測隊長", Sprite = "cust_astro", Special = "captain", Patience = 24f, Tip = 2.5f };
+        static bool CrewOnly { get { return !Colony.Legacy && !Colony.Arrived("lia"); } }
+        bool captainCame;
+
         static readonly CustType[] SPECIALS =
         {
             new CustType { Name = "美食評論家", Sprite = "cust_purple", Special = "critic", Patience = 15f, Tip = 1.0f },
@@ -594,9 +606,14 @@ namespace MarsDiner
                           && UnityEngine.Random.value < 0.35f;
             if (options.Count == 0) return;
             int seat = free[UnityEngine.Random.Range(0, free.Count)];
-            var tp = TYPES[UnityEngine.Random.Range(0, TYPES.Length)];
+            var tp = CrewOnly ? CREW[UnityEngine.Random.Range(0, CREW.Length)] : TYPES[UnityEngine.Random.Range(0, TYPES.Length)];
             bool special = GameState.Stars >= 3 && UnityEngine.Random.value < 0.15f && !customers.Any(x => x.Type.Special != null && x.State != State.Leaving);
-            if (special) tp = SPECIALS[UnityEngine.Random.Range(0, SPECIALS.Length)];
+            if (special && CrewOnly) // v0.77 隊長一晚只來一次
+            {
+                if (captainCame) special = false;
+                else { tp = CAPTAIN; captainCame = true; }
+            }
+            else if (special) tp = SPECIALS[UnityEngine.Random.Range(0, SPECIALS.Length)];
             // 「評論家訂位」事件：第 3 位客人一定是美食評論家（不管幾星）
             spawnCount++;
             if (DailyEvents.CriticTonight && !criticBooked && spawnCount >= 3) { tp = SPECIALS[0]; criticBooked = true; }
@@ -852,6 +869,7 @@ namespace MarsDiner
             LastSweet = sweet;
             LastKinds = kinds.Count; // v0.69
             LastTourOk = tourTotal > 0 && tourServed >= tourTotal;
+            LastTourMoved = shift && DailyEvents.Is("tour_group"); // v0.77
             // v0.60：每出 3 份菜留下 1 份廚餘，給地底生態艙的生物吃
             if (served > 0) GameState.Storage["scraps"] += Mathf.Max(1, served / 3);
             if (finished != null) finished(income, tips, served, lost, refunded);

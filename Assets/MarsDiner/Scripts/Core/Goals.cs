@@ -124,12 +124,12 @@ namespace MarsDiner
             new Daily { Stat = "trend", Text = "賣出 {0} 份今晚熱門菜", Min = 3, Max = 10, Ok = () => Diner && Kitchen.Trend != null },
             new Daily { Stat = "prime_served", Text = "端出 {0} 份極品★料理", Min = 2, Max = 4, Ok = () => Diner },
             new Daily { Stat = "netted", Text = "用電擊網活捉 {0} 隻生物", Min = 1, Max = 3, Ok = () => Kitchen.Nets > 0 },
-            new Daily { Stat = "harvested", Text = "收成 {0} 個作物", Min = 6, Max = 24, Ok = () => Farm },
+            new Daily { Stat = "harvested", Text = "收成 {0} 個作物", Min = 6, Max = 24, Ok = () => Farm && Story.Stat("harvested") > 0 },
             new Daily { Stat = "ore", Text = "帶回 {0} 個礦物", Min = 8, Max = 26, Ok = () => true },
             new Daily { Stat = "got_ice", Text = "帶回 {0} 個冰晶", Min = 3, Max = 6, Ok = () => true },
             new Daily { Stat = "got_fungus", Text = "帶回 {0} 個火星菇", Min = 3, Max = 6, Ok = () => true },
             new Daily { Stat = "depth", Text = "下潛到地下 {0} 公尺", Min = 30, Max = 90, Ok = () => true },
-            new Daily { Stat = "income", Text = "今晚營收 ${0}", Min = 300, Max = 5000, Ok = () => Diner },
+            new Daily { Stat = "income", Text = "今晚營收 ${0}", Min = 300, Max = 5000, Ok = () => Diner && RecentIncome > 0 },
         };
 
         /// <summary>某個統計值現在的數字（"trend" 是今晚熱門菜賣出數、"depth" 是今天最深）。</summary>
@@ -162,7 +162,7 @@ namespace MarsDiner
                 var d = Dailies[pick];
                 int n = Mathf.RoundToInt(Mathf.Lerp(d.Min, d.Max, Mathf.Clamp01(k + Random.Range(-0.15f, 0.15f))));
                 if (d.Stat == "depth") n = Mathf.Min(n, Mathf.Max(20, Story.Stat("maxdepth") + 10)) / 5 * 5;
-                if (d.Stat == "income") n = n / 50 * 50;
+                if (d.Stat == "income") { int step = RecentIncome >= 4000 ? 500 : RecentIncome >= 1000 ? 100 : 50; n = Mathf.Max(100, Mathf.RoundToInt(RecentIncome * Random.Range(0.75f, 1.05f)) / step * step); } // v0.77 看最近幾晚賺多少
                 Set("dg_t" + g, pick + 1);
                 Set("dg_n" + g, Mathf.Max(1, n));
                 Set("dg_b" + g, d.Stat == "depth" ? 0 : StatNow(d.Stat));
@@ -176,6 +176,11 @@ namespace MarsDiner
             var d = Dailies[t];
             return Mathf.Max(0, StatNow(d.Stat) - F("dg_b" + g));
         }
+
+        /// <summary>v0.77 最近幾晚的平均營收（越近的晚上算越重；舊存檔先用全部的平均）。</summary>
+        public static int RecentIncome { get { int a = F("inc_avg"); return a > 0 ? a : Story.Stat("income") / Mathf.Max(1, GameState.Day - 1); } }
+        /// <summary>打烊時記一次。請客的晚上沒有營收，不算。</summary>
+        public static void NoteIncome(int income) { if (income > 0) Set("inc_avg", F("inc_avg") > 0 ? (F("inc_avg") * 2 + income) / 3 : (RecentIncome > 0 ? (RecentIncome * 2 + income) / 3 : income)); }
 
         static bool DoneGoal(int g) { return F("dg_t" + g) > 0 && Progress(g) >= F("dg_n" + g); }
 

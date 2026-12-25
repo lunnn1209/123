@@ -310,6 +310,7 @@ namespace MarsDiner
             Story.MaxStat("best_night", income);
             Story.RecordNight(income, served, lost, NightPhase.LastSweet); // v0.63 特別夜
             if (!Story.AllDone && Story.State == 1 && Story.Current.Key == "menu_kinds") Story.MaxStat("menu_kinds", NightPhase.LastKinds); // v0.69
+            Goals.NoteIncome(income); // v0.77
             Story.AddStat("income", income);
             Goals.AddXp(served / 3);
             Skills.AddXp("manage", income / 25); // v0.45 經營經驗
