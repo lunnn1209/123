@@ -141,7 +141,7 @@ namespace MarsDiner
             if ((q.Key == "duel1" || q.Key == "duel2") && !DuelTonight) return null; // v0.72：今晚沒有應戰
             return q.Night != null || q.NightServed || (q.Goal == Goal.MaxStat && NightKeys.Contains(q.Key)) ? q : null;
         }
-        static readonly string[] NightKeys = { "duel1", "duel2", "fest", "banquet", "heartfest", "party", "crystaldinner", "vip", "candle", "helpnight", "calmnight", "sweetnight" };
+        static readonly string[] NightKeys = { "duel1", "duel2", "fest", "banquet", "heartfest", "party", "crystaldinner", "vip", "candle", "helpnight", "calmnight", "sweetnight", "coldnight" };
 
 
 
@@ -416,7 +416,7 @@ namespace MarsDiner
         /// <summary>除錯用：直接接下一個特別夜的任務（依序輪流），晚上開店就能測。</summary>
         public static string DebugNextSpecialNight()
         {
-            string[] ids = { "c1_serve", "c1_blackout", "c2_party", "c3_dinner", "c4_secret", "c4_vip", "c5_sweet", "c5_feast", "c6_duel", "c7_fest", "c8_duel", "c9_victor", "c9_relief", "c10_banquet" };
+            string[] ids = { "c1_serve", "c1_blackout", "c2_coldnight", "c2_party", "c3_dinner", "c4_secret", "c4_vip", "c5_sweet", "c5_feast", "c6_duel", "c7_fest", "c8_duel", "c9_victor", "c9_relief", "c10_banquet" };
             string id = ids[debugNight++ % ids.Length];
             int i = Array.FindIndex(Quests, x => x.Id == id);
             Set("opening", 1);

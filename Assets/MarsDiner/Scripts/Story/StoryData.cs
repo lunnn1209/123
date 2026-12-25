@@ -296,6 +296,22 @@ namespace MarsDiner
             },
             new QuestDef
             {
+                Id = "c2_flag", Chapter = 2, Title = "回家的路標", Desc = "在荒地和沙地插好 5 支路標旗",
+                Goal = Goal.Stat, Key = "sign", Target = 5, RewardMoney = 120, RewardItems = R("iron", 3),
+                Intro = new[]
+                {
+                    L("lia", "那三個人說，他們不是貪玩。走著走著，前後左右都長得一樣，就不知道家在哪邊了。"),
+                    L("lia", "我在倉庫找到五支測量旗。插在荒地和沙地上，看得到一支，就走得回來。"),
+                    L("lia", "今天就去吧。氣象站說有一道寒流要來，到時候外面待不住人。"),
+                },
+                Done = new[]
+                {
+                    L("lia", "我從指揮中心的窗戶，看得到最近的那一支。"),
+                    N("後來，出門的人經過旗子，都會伸手碰一下。沒有人說好，大家就都這樣做了。"),
+                },
+            },
+            new QuestDef
+            {
                 Id = "c2_thirst", Chapter = 2, Title = "剩三天的水", Desc = "交出冰晶 14 個，讓大家撐過這幾天",
                 Goal = Goal.Have, Key = "ice", Target = 14, RewardMoney = 220,
                 Intro = new[]
@@ -311,6 +327,36 @@ namespace MarsDiner
             },
             new QuestDef
             {
+                Id = "c2_leak", Chapter = 2, Title = "水塔在漏", Desc = "修好殖民地裡的 4 個漏水點",
+                Goal = Goal.Stat, Key = "leakfix", Target = 4, RewardMoney = 120, RewardItems = R("copper", 3),
+                Intro = new[]
+                {
+                    L("kettle", "嗶！主廚！小鍋昨天晚上聽到滴答聲。不是時鐘，我們沒有時鐘！"),
+                    L("kettle", "是水塔在漏！寒流把接頭凍裂了，漏了四個地方。一個晚上漏掉的，比大家喝的還多！"),
+                },
+                Done = new[]
+                {
+                    L("kettle", "滴答聲停了！……嗶。現在好安靜。小鍋反而睡不著。"),
+                },
+            },
+            new QuestDef
+            {
+                Id = "c2_ration", Chapter = 2, Title = "省著喝的湯", Desc = "交出火星馬鈴薯 20 個，煮大鍋湯給大家",
+                Goal = Goal.Have, Key = "potato", Target = 20, RewardMoney = 150, RewardItems = R("seed:potato", 6),
+                Intro = new[]
+                {
+                    L("kettle", "指揮官說，這幾天水要省著用。洗碗要水，煮麵要水，連泡茶都要水……"),
+                    L("kettle", "小鍋算過了！大家分開煮，要三十碗水。用一個大鍋煮給全部的人，只要十二碗！"),
+                    L("kettle", "馬鈴薯 20 個！小鍋要煮一鍋，大家一起喝！"),
+                },
+                Done = new[]
+                {
+                    N("那天晚上，二十三個人圍著同一個鍋子。湯很淡，沒有人說出來。"),
+                    L("kettle", "指揮官又排在最後面。小鍋有準備！小鍋把最大的一塊馬鈴薯，藏在鍋底！"),
+                },
+            },
+            new QuestDef
+            {
                 Id = "c2_depth", Chapter = 2, Title = "往更深處", Desc = "探勘到地下 60 公尺",
                 Goal = Goal.MaxStat, Key = "maxdepth", Target = 60, RewardMoney = 150, RewardItems = R("ice", 4),
                 Intro = new[]
@@ -319,6 +365,22 @@ namespace MarsDiner
                     L("lia", "淺層沒什麼冰，得往深處去。記得升級氧氣罐。"),
                 },
                 Done = new[] { L("lia", "六十公尺……以前的探勘無人機從沒下去那麼深過。你是主廚還是探險家啊？") },
+            },
+            new QuestDef
+            {
+                Id = "c2_sample", Chapter = 2, Title = "哪一層的冰能喝", Desc = "在冰窟層（40～66 公尺）採 4 份冰樣",
+                Goal = Goal.Stat, Key = "got_q_icesample", Target = 4, RewardMoney = 150, RewardItems = R("ice", 4),
+                Intro = new[]
+                {
+                    L("lia", "你帶回來的冰，我請軌道站驗過了。有些鹽太多，喝了會更渴。"),
+                    L("lia", "可是冰窟層很厚，每一層的冰都不一樣。幫我從上到下採 4 份，深淺都要有。"),
+                    L("lia", "地球說可以寄淨水器過來，六個月後到。……我們等不了六個月。"),
+                },
+                Done = new[]
+                {
+                    L("lia", "結果出來了。冰窟的下半段有一條冰脈，比地球的礦泉水還乾淨。"),
+                    L("lia", "我倒了一小杯，放在桌上看了很久。……有點捨不得喝。"),
+                },
             },
             new QuestDef
             {
@@ -333,10 +395,59 @@ namespace MarsDiner
             },
             new QuestDef
             {
+                Id = "c2_pipe", Chapter = 2, Title = "把水接回來", Desc = "接通 3 段水管，把冰脈的水引到水塔",
+                Goal = Goal.Stat, Key = "pipe2", Target = 3, RewardMoney = 180, RewardItems = R("copper", 3),
+                Intro = new[]
+                {
+                    L("lia", "冰脈在地底，水塔在地上。中間還差三段水管。"),
+                    L("lia", "工程師還沒來，圖紙我只看得懂一半。主廚，你來轉轉看？"),
+                },
+                Done = new[]
+                {
+                    N("水管震了三下，安靜下來。過了好一會兒，水塔裡傳出很小聲的「咚」。"),
+                    L("lia", "有水聲了。……接下來，就差一間製冰廠。"),
+                    L("kettle", "嗶！宿舍那邊還有幾段沒接！那個簡單，小鍋自己來！"),
+                },
+            },
+            new QuestDef
+            {
                 Id = "c2_icemaker", Chapter = 2, Title = "水是生命", Desc = "蓋好「製冰廠」",
                 Goal = Goal.Build, Key = "icemaker", RewardMoney = 200,
                 Intro = new[] { L("lia", "製冰廠能把地底冰晶處理成飲用水，順便供應你的廚房。到補給站的「殖民地建設」蓋吧。") },
                 Done = new[] { L("kettle", "嗶！冰晶自動送進廚房了！小鍋可以專心煮拉麵了！") },
+            },
+            new QuestDef
+            {
+                Id = "c2_heater", Chapter = 2, Title = "冷到睡不著", Desc = "修好殖民地裡的 4 台暖爐",
+                Goal = Goal.Stat, Key = "heater", Target = 4, RewardMoney = 180, RewardItems = R("iron", 4),
+                Intro = new[]
+                {
+                    L("town_farmer", "主廚……早。你昨天有睡嗎？"),
+                    L("town_farmer", "寒流來了，晚上零下七十幾度。防護罩裡的暖爐壞了四台，大家都擠在宿舍走廊，靠著同一面牆睡。"),
+                    L("town_farmer", "我會修水管，可是暖爐……我一拆開，就多出三顆螺絲。可以請你幫忙嗎？"),
+                },
+                Done = new[]
+                {
+                    L("town_farmer", "四台都熱了。昨天晚上，沒有人睡走廊。"),
+                    L("town_farmer", "可是那三顆螺絲……到現在還在我口袋裡。應該……沒關係吧？"),
+                },
+            },
+            new QuestDef
+            {
+                Id = "c2_coldnight", Chapter = 2, Title = "寒夜熱湯", Desc = "最冷的一晚照常營業：一晚出餐 18 份",
+                Goal = Goal.MaxStat, Key = "coldnight", Target = 18, NightServed = true, RewardMoney = 200, RewardItems = R("ice", 6),
+                Intro = new[]
+                {
+                    L("kettle", "嗶……氣象站說，今天晚上會是最冷的一晚。零下九十度。"),
+                    L("kettle", "大家來問小鍋，餐館今天會不會開。小鍋說會！小鍋沒有先問主廚，對不起！"),
+                    L("kettle", "小鍋把倉庫的大暖爐搬進來了。它有點老，燒一燒會自己熄掉。熄掉的話，爐子也會跟著凍住，要趕快重新點火！"),
+                },
+                Night = new[] { N("【寒夜熱湯】門口的溫度計凍住了。客人一個接一個，帶著一身的霜進來。"), L("kettle", "暖爐熄火的時候，連按 " + Ui.Key("E") + "（或一直點畫面中間的按鈕）重新點火！今晚出餐 18 份！") },
+                Done = new[]
+                {
+                    N("那天晚上打烊以後，沒有人起身。椅子併成一排，大家就在餐館裡睡著了。"),
+                    L("kettle", "嗶。小鍋把風扇調到最小聲。……二十三個人的呼吸，加起來很好聽。"),
+                },
             },
             new QuestDef
             {
@@ -356,10 +467,42 @@ namespace MarsDiner
             },
             new QuestDef
             {
+                Id = "c2_cover", Chapter = 2, Title = "凍壞的菜苗", Desc = "在溫室農場蓋好 6 塊保溫布",
+                Goal = Goal.Stat, Key = "cover", Target = 6, RewardMoney = 160, RewardItems = R("seed:wheat", 6),
+                Intro = new[]
+                {
+                    L("town_farmer", "主廚……溫室的玻璃結了一層霜。結在裡面那一邊。"),
+                    L("town_farmer", "老喬的蔥，全部趴下來了。他沒有生氣。他只是蹲在那裡，一根一根把它們扶起來。"),
+                    L("town_farmer", "我用大家的舊毯子，縫了六塊保溫布。可以陪我去蓋上嗎？"),
+                },
+                Done = new[]
+                {
+                    L("town_farmer", "今天早上，有一根蔥站起來了。只有一根。"),
+                    L("town_farmer", "老喬叫大家都去看。二十幾個人，圍著一根蔥。……主廚，我覺得我們會沒事的。"),
+                },
+            },
+            new QuestDef
+            {
                 Id = "c2_rep", Chapter = 2, Title = "口碑", Desc = "餐館聲望達到 ★240",
                 Goal = Goal.Rep, Target = 240, RewardMoney = 250,
                 Intro = new[] { L("lia", "地球會看殖民地的士氣報告。餐館的聲望，就是最好的士氣指標。") },
                 Done = new[] { L("lia", "士氣報告第一次是綠色的。地球那邊，又有人報名移民了。") },
+            },
+            new QuestDef
+            {
+                Id = "c2_queue", Chapter = 2, Title = "排到門口的隊伍", Desc = "接任務後累計出餐 60 份",
+                Goal = Goal.Stat, Key = "served", Target = 60, RewardMoney = 200, RewardItems = R("copper", 4),
+                Intro = new[]
+                {
+                    L("lia", "你看過你的門口嗎？隊伍昨天排到水塔那邊了。"),
+                    L("lia", "寒流還沒過，大家站在外面跺腳，也不肯走。我問他們，為什麼不回去吃配給。"),
+                    L("lia", "他們說，排隊的時候有人可以聊天。……主廚，辛苦你了。這六十份，都讓他們吃到熱的。"),
+                },
+                Done = new[]
+                {
+                    L("lia", "今天我也去排了一次。前面的人要讓我先，我說不用。"),
+                    L("lia", "……他正好講到一半。我想聽完。"),
+                },
             },
             new QuestDef
             {
@@ -383,6 +526,22 @@ namespace MarsDiner
                 Intro = new[] { L("lia", "第二艘移民船上有一位礦工和一台送餐機器人。宿舍不夠住，再蓋一間吧。"), L("lia", "這次要用到鈦礦。冰窟層就有，三十公尺以下，亮亮的那種。雷射要升到 Lv2 才挖得動。") },
                 Done = new[] { L("lia", "好，明天早上移民船就會降落。殖民地越來越像一個小鎮了。") },
             },
+            new QuestDef
+            {
+                Id = "c2_deliver", Chapter = 2, Title = "叮咚的第一趟外送", Desc = "帶著叮咚，趁熱送 5 份便當",
+                Goal = Goal.Stat, Key = "deliver2", Target = 5, RewardMoney = 180, RewardItems = R("copper", 4),
+                Intro = new[]
+                {
+                    L("town_bot", "叮咚！送餐機器人叮咚，第一天上班！嗶！"),
+                    L("town_bot", "今天的任務：五份便當！可是叮咚的地圖是地球的。叮咚剛剛撞到水塔，兩次。"),
+                    L("town_bot", "主廚可以走一次給叮咚看嗎？叮咚會跟在後面，把路全部記起來！"),
+                },
+                Done = new[]
+                {
+                    L("town_bot", "嗶嗶！路線已儲存！五個人都說了同一句話：「還是熱的。」"),
+                    L("town_bot", "叮咚查過了，這句話不是抱怨。叮咚幫它開了一個新的資料夾。"),
+                },
+            },
             // v0.69：地底救援（布洛克是這艘移民船來的）
             new QuestDef
             {
@@ -399,6 +558,53 @@ namespace MarsDiner
                 {
                     L("town_miner", "……三個。都回來了。"),
                     N("布洛克把安全帽拿下來，抱在胸前，向你點了點頭。過了很久才又戴回去。"),
+                },
+            },
+            new QuestDef
+            {
+                Id = "c2_brace", Chapter = 2, Title = "撐住坑道", Desc = "在冰窟層（40～66 公尺）裝好 4 個支撐架",
+                Goal = Goal.Stat, Key = "got_q_brace", Target = 4, RewardMoney = 200, RewardItems = R("iron", 6),
+                Intro = new[]
+                {
+                    L("town_miner", "……主廚。還有一件事。"),
+                    L("town_miner", "那條坑道，還在掉石頭。下一次，不一定有人聽得到。"),
+                    L("town_miner", "支撐架，四個。我焊的。……裝的時候按住，不要放手。"),
+                },
+                Done = new[]
+                {
+                    L("town_miner", "……我下去敲過了。聲音是實的。"),
+                    N("布洛克在每一個支撐架上，都刻了一條短短的線。他說，在地球的礦坑，每平安一天就刻一條。"),
+                },
+            },
+            new QuestDef
+            {
+                Id = "c2_crate", Chapter = 2, Title = "埋住的補給箱", Desc = "在冰窟層（40～66 公尺）挖回 3 個補給箱",
+                Goal = Goal.Stat, Key = "got_q_supply", Target = 3, RewardMoney = 200, RewardItems = R("titanium", 2),
+                Intro = new[]
+                {
+                    L("town_miner", "勘測隊的補給箱，塌下來的時候埋住了。三個。"),
+                    L("town_miner", "裡面有濾芯的外殼。指揮官說，蓋氧氣工廠用得到。"),
+                    L("town_miner", "……埋在石頭裡面。看著訊號，慢慢挖。"),
+                },
+                Done = new[]
+                {
+                    L("town_miner", "……三個。外殼都沒有破。"),
+                    L("town_miner", "箱子裡還有這個。一張照片，他們三個人的。……我晚點拿去還。"),
+                },
+            },
+            new QuestDef
+            {
+                Id = "c2_filter", Chapter = 2, Title = "氧氣濾芯", Desc = "交出鈦礦 6 個，做氧氣濾芯",
+                Goal = Goal.Have, Key = "titanium", Target = 6, RewardMoney = 180, RewardItems = R("copper", 4),
+                Intro = new[]
+                {
+                    L("lia", "濾芯的外殼有了，裡面還要鈦。六個就好。"),
+                    L("lia", "現在的氧氣，是一瓶一瓶從地球運來的。每次有人開門，我都會在心裡扣掉一格。"),
+                },
+                Done = new[]
+                {
+                    L("lia", "濾芯裝好了。測試的時候，機器吸了一口氣，又慢慢吐出來。"),
+                    L("lia", "我也跟著吸了一口。……好，去蓋工廠吧。"),
                 },
             },
             new QuestDef
@@ -426,6 +632,39 @@ namespace MarsDiner
                 {
                     L("lia", "他們延長了。三年。"),
                     L("lia", "你剛剛的回答，我全部抄下來了。以後寫報告用得到。"),
+                },
+            },
+            new QuestDef
+            {
+                Id = "c2_letter", Chapter = 2, Title = "寄回地球的信", Desc = "向移民收 5 封要寄回地球的家書",
+                Goal = Goal.Stat, Key = "letter", Target = 5, RewardMoney = 150,
+                Intro = new[]
+                {
+                    L("lia", "議會答應的第一件事：下一艘回地球的船，幫我們載信。"),
+                    L("lia", "真的信，紙的那種。大家寫了三天，都不好意思拿來給我。"),
+                    L("lia", "他們跟你比較熟。幫我去收，五封。……不要偷看喔。"),
+                },
+                Done = new[]
+                {
+                    L("lia", "五封。我數了兩次。"),
+                    N("莉亞把信放進金屬盒，停了一下，又從抽屜拿出第六封，壓在最下面。"),
+                    L("lia", "……你什麼都沒看到。"),
+                },
+            },
+            new QuestDef
+            {
+                Id = "c2_stock", Chapter = 2, Title = "慶功宴的食材", Desc = "交出紅土番茄 12 個",
+                Goal = Goal.Have, Key = "tomato", Target = 12, RewardMoney = 200, RewardItems = R("seed:tomato", 4),
+                Intro = new[]
+                {
+                    L("kettle", "嗶嗶！信寄出去了！氧氣工廠在呼吸！移民計畫延長了！三件事加起來，等於慶功宴！"),
+                    L("kettle", "可是慶功宴不能只有馬鈴薯泥。小鍋要做番茄燉鍋，最大鍋的那種！番茄 12 個！"),
+                    L("kettle", "小禾說，番茄是大家的菜園裡第一個變紅的。……用這個煮，才算數。"),
+                },
+                Done = new[]
+                {
+                    L("kettle", "十二顆！小鍋每一顆都擦過了！"),
+                    L("kettle", "有一顆特別小，小鍋捨不得切。小鍋把它放在窗台上，讓它看大家吃飯。"),
                 },
             },
             // ================================================================ 第三章　地底的訊號
@@ -1908,9 +2147,9 @@ namespace MarsDiner
         /// <summary>
         /// 任務清單的版本（存在旗標 qver）。每次在中間插入任務就加一版，並把新任務記進 Inserted，
         /// 舊存檔讀檔時照任務 id 換算位置（Story.Migrate）。
-        /// 0／1：v0.63 以前　2：v0.64 第 1～4 章 Boss　3：v0.65 長老的託付　4：v0.66 第 2～4 章特別夜　5：v0.67 晶語族村落　6：v0.69 第 1、2 章加料　7：v0.70 第 6～8 章加料　8：v0.71 第 9、10 章加料　9：v0.72 沙暴之眼移到第 9 章最後　10：v0.73 第 3～5 章加長
+        /// 0／1：v0.63 以前　2：v0.64 第 1～4 章 Boss　3：v0.65 長老的託付　4：v0.66 第 2～4 章特別夜　5：v0.67 晶語族村落　6：v0.69 第 1、2 章加料　7：v0.70 第 6～8 章加料　8：v0.71 第 9、10 章加料　9：v0.72 沙暴之眼移到第 9 章最後　10：v0.73 第 3～5 章加長　11：v0.74 第 2 章加長
         /// </summary>
-        public const int QuestVersion = 10;
+        public const int QuestVersion = 11;
         static readonly Dictionary<int, string[]> Inserted = new Dictionary<int, string[]>
         {
             { 2, new[] { "c1_worm", "c2_crab", "c3_spore", "c4_wyrm" } },
@@ -1921,6 +2160,7 @@ namespace MarsDiner
             { 7, new[] { "c6_test", "c6_swim", "c6_taste", "c6_seed", "c6_fish", "c6_berry", "c7_lamp", "c7_murals", "c7_barter", "c7_herb", "c7_invite", "c7_tour", "c8_clues", "c8_shield", "c8_vent", "c8_salt", "c8_spy", "c8_hearing" } },
             { 8, new[] { "c9_lamps", "c9_slab", "c9_radio", "c9_convoy", "c9_stew", "c9_victor", "c10_voice", "c10_echo", "c10_wells", "c10_soup", "c10_guide" } },
             { 10, new[] { "c3_pipes", "c3_scope", "c3_quake", "c3_beacon", "c3_baby", "c3_ramen", "c3_trail", "c3_song", "c4_stock", "c4_memory", "c4_oven", "c4_spicy", "c4_deliver", "c4_photo", "c4_secret", "c4_cable", "c5_hide", "c5_sweet", "c5_wave", "c5_sneak", "c5_map", "c5_hotpot", "c5_song" } },
+            { 11, new[] { "c2_flag", "c2_leak", "c2_ration", "c2_sample", "c2_pipe", "c2_heater", "c2_coldnight", "c2_cover", "c2_queue", "c2_deliver", "c2_brace", "c2_crate", "c2_filter", "c2_letter", "c2_stock" } },
         };
 
         /// <summary>某一版存檔看到的任務順序。</summary>

@@ -55,7 +55,7 @@ namespace MarsDiner
         {
             switch (key)
             {
-                case "pipe": AddSpot(FieldSpot.Kind.Pipe, i, at, "Objects/pipe_box"); break;
+                case "pipe": case "pipe2": AddSpot(FieldSpot.Kind.Pipe, i, at, "Objects/pipe_box"); break;
                 case "cable": AddSpot(FieldSpot.Kind.Pipe, i, at, "Objects/cable_box"); break;
                 case "scope": AddSpot(FieldSpot.Kind.Scope, i, at, "Objects/scope_table"); break;
                 case "jigsaw": AddSpot(FieldSpot.Kind.Jigsaw, i, at, "Objects/map_table"); break;
@@ -65,7 +65,7 @@ namespace MarsDiner
                 case "shot": AddSpot(FieldSpot.Kind.Shot, i, at, "Objects/photo_mark"); break;
                 case "sneak": AddSpot(FieldSpot.Kind.Sample, i, at, "Objects/crystal_pot"); break;
                 case "print": AddSpot(FieldSpot.Kind.Print, i, at, i < 7 ? "Objects/print_glow" : "Objects/print_end"); break;
-                case "deliver": AddSpot(FieldSpot.Kind.Guest, i, at, "Chars/player_down_0").GetComponent<SpriteRenderer>().color = FieldSpot.SettlerTints[i % 3]; break;
+                case "deliver": case "deliver2": AddSpot(FieldSpot.Kind.Guest, i, at, "Chars/player_down_0").GetComponent<SpriteRenderer>().color = FieldSpot.SettlerTints[i % 3]; break;
                 case "hide":
                     var k = AddSpot(FieldSpot.Kind.Hider, i, at, "Chars/town_kid", 0.92f);
                     k.gameObject.AddComponent<HideKid>().tint = Color.Lerp(Color.white, FieldSpot.SettlerTints[i % 3], 0.7f);
@@ -78,6 +78,8 @@ namespace MarsDiner
         void AfterSyncV73(FieldTasks.Def d)
         {
             ShowStageV73(d.Key);
+            if (d.Key == "print") AddCliff();
+            if (d.Key == "deliver2") AddBotFollower(); // v0.74
             if (d.Key != "sneak") return;
             foreach (var t in map.GetComponentsInChildren<Townsfolk>(true)) if (t.townId == "officer") { officerHome = t; t.gameObject.SetActive(false); }
             var go = new GameObject("OfficerPatrol");
@@ -85,6 +87,22 @@ namespace MarsDiner
             go.transform.position = NearestReach(FieldTasks.Plaza.center);
             go.AddComponent<SpriteRenderer>().sprite = WorldArt.Get("Chars/town_officer");
             officer = go.AddComponent<OfficerPatrol>();
+        }
+
+        /// <summary>腳印的終點：一面有裂縫的岩壁（留到隔天早上）。</summary>
+        void AddCliff()
+        {
+            var last = field.FirstOrDefault(f => f != null && f.kind == FieldSpot.Kind.Print && f.index == 7);
+            if (last == null || fieldRoot.Find("TrailCliff") != null) return;
+            var go = new GameObject("TrailCliff");
+            go.transform.SetParent(fieldRoot, false);
+            go.transform.position = last.transform.position + new Vector3(0, 0.75f, 0);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = WorldArt.Get("Objects/cliff_crack");
+            WorldArt.Sort(sr);
+            var box = go.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(3.4f, 0.8f);
+            box.offset = new Vector2(0, 0.55f);
         }
 
         void ShowStageV73(string key)
@@ -107,6 +125,7 @@ namespace MarsDiner
             officer = null;
             if (officerHome != null) officerHome.gameObject.SetActive(true);
             officerHome = null;
+            EndBotFollower();
         }
 
         // ================================================================ 按 E
@@ -149,12 +168,13 @@ namespace MarsDiner
             switch (f.kind)
             {
                 case FieldSpot.Kind.Pipe:
-                    bool wire = FieldTasks.Current != null && FieldTasks.Current.Key == "cable";
-                    PipePanel.Open(transform, wire ? 3 + i : i, () =>
+                    string pk = FieldTasks.Current != null ? FieldTasks.Current.Key : "pipe";
+                    bool wire = pk == "cable", first = pk == "pipe2"; // v0.74 第 2 章的水管
+                    PipePanel.Open(transform, wire ? 3 + i : first ? 7 + i : i, () =>
                     {
                         Float(at, wire ? "通電了！" : "水通了！", Ui.Cyan);
-                        ShowMsg((wire ? CableSays : PipeSays)[i], 5f);
-                        DoneV73(f, wire ? "cable" : "pipe", false);
+                        ShowMsg((wire ? CableSays : first ? FirstPipeSays : PipeSays)[Nth(pk, wire ? 4 : 3)], 5f);
+                        DoneV73(f, pk, false);
                     });
                     break;
                 case FieldSpot.Kind.Scope:
@@ -166,6 +186,7 @@ namespace MarsDiner
                 case FieldSpot.Kind.Quake:
                     if (quakeNow == f) break;
                     quakeNow = f;
+                    f.busy = true; // 等的時候不要再出現「裝地震儀」
                     quakeT = 0;
                     quakeTease = Random.Range(2.5f, 5f);
                     f.GetComponent<SpriteRenderer>().sprite = WorldArt.Get("Objects/quake_on");
@@ -255,6 +276,7 @@ namespace MarsDiner
         {
             var f = quakeNow;
             quakeNow = null;
+            if (f != null) f.busy = false;
             if (f == null || f.done) return;
             f.GetComponent<SpriteRenderer>().sprite = WorldArt.Get("Objects/quake_mark");
             Sfx.Play("angry", 0.4f, 1.3f);
@@ -314,7 +336,9 @@ namespace MarsDiner
 
         // ---------------------------------------------------------------- 趁熱送到
 
-        const float HEAT = 38f;
+        /// <summary>便當幾秒會涼掉（第 2 章帶叮咚走第一趟，給久一點）。</summary>
+        static float HEAT { get { return FieldTasks.Current != null && FieldTasks.Current.Key == "deliver2" ? 52f : 38f; } }
+        static bool IsDelivery(string key) { return key == "deliver" || key == "deliver2"; }
         const int BOXES = 3;
         int boxes;
         float heat;
@@ -331,7 +355,7 @@ namespace MarsDiner
         void UpdateDelivery()
         {
             var d = FieldTasks.Current;
-            if (d == null || d.Key != "deliver") return;
+            if (d == null || !IsDelivery(d.Key)) return;
             var left = field.Where(f => f != null && f.kind == FieldSpot.Kind.Guest && !f.done).ToList();
             int want = Mathf.Min(BOXES, left.Count);
             if (Vector2.Distance(PlayerFeet, DinerFront) < 2.8f && (boxes < want || (boxes > 0 && heat < HEAT - 3f)))
@@ -358,8 +382,8 @@ namespace MarsDiner
                 if (hot) GameState.Reputation += 6;
                 Sfx.Play("goal", 0.8f);
                 Float(f.transform.position + Vector3.up * 1.8f, hot ? "還燙燙的！聲望 +6" : "送到了！", hot ? Ui.Yellow : Ui.Cyan);
-                ShowMsg(GuestSays[f.index % GuestSays.Length], 4f);
-                DoneV73(f, "deliver", false);
+                ShowMsg((d.Key == "deliver2" ? FirstGuestSays : GuestSays)[f.index % GuestSays.Length], 4f);
+                DoneV73(f, d.Key, false);
                 return;
             }
         }
@@ -487,7 +511,7 @@ namespace MarsDiner
                     string dir = Direction(p.transform.position);
                     int cut = dir.IndexOf("邊 ");
                     return "發光的腳印 " + p.index + "／8　" + (cut > 0 ? "往" + dir.Substring(0, cut + 1).Replace("↑ ", "").Replace("↓ ", "").Replace("← ", "").Replace("→ ", "") + "去了" : "就在旁邊");
-                case "deliver":
+                case "deliver": case "deliver2":
                     if (boxes <= 0) return Ui.Y("到餐館門口拿便當") + "　" + Direction(DinerFront);
                     var g = NearestSpot(FieldSpot.Kind.Guest);
                     return "便當 " + boxes + " 個　溫度 " + BarsV73(heat / HEAT) + (g != null ? "　" + Direction(g.transform.position) : "");
@@ -506,14 +530,22 @@ namespace MarsDiner
         }
 
         /// <summary>除錯：這幾種任務要去的地方不是「按 E 的物件」。</summary>
+        bool debugSeen;
         bool DebugWarpV73()
         {
             if (Songs.Now) { Songs.Next(this); return true; }
             var d = FieldTasks.Current;
             if (d == null) return false;
-            if (d.Key == "deliver" && boxes <= 0) { DebugMove(DinerFront); return true; }
-            if (d.Key == "sneak" && sample != null) { DebugMove(LabDoor); return true; }
-            var k = d.Key == "print" ? FieldSpot.Kind.Print : d.Key == "hide" ? FieldSpot.Kind.Hider : d.Key == "deliver" ? FieldSpot.Kind.Guest : FieldSpot.Kind.Thief;
+            if (d.Key == "cover") { DebugCover(); return true; }
+            if (IsDelivery(d.Key) && boxes <= 0) { DebugMove(DinerFront); return true; }
+            if (d.Key == "sneak" && sample != null)
+            {
+                bool first = officer != null && field.Count(x => x != null && x.kind == FieldSpot.Kind.Sample && !x.done) == 4 && !debugSeen;
+                debugSeen = true;
+                DebugMove(first ? (Vector2)officer.transform.position + officer.Look * 2.5f : LabDoor); // 第一盆先給韓副官看到一次
+                return true;
+            }
+            var k = d.Key == "print" ? FieldSpot.Kind.Print : d.Key == "hide" ? FieldSpot.Kind.Hider : IsDelivery(d.Key) ? FieldSpot.Kind.Guest : FieldSpot.Kind.Thief;
             if (k == FieldSpot.Kind.Thief) return false;
             var f = NearestSpot(k);
             if (f == null) return false;
@@ -576,6 +608,7 @@ namespace MarsDiner
         const float SEE = 5.4f, HALF = 30f;
         SpriteRenderer sr, cone;
         Vector2 look = Vector2.down, target;
+        public Vector2 Look { get { return look; } }
         float wait = 1f, walkT;
         bool turned;
 

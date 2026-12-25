@@ -9,6 +9,7 @@ namespace MarsDiner
     /// v0.69 晚上的新花樣：
     /// - 停電（第 1 章「燭光之夜」、隨機事件「發電機跳電」）：餐館變暗、桌上點蠟燭；手搖發電機隔一陣子就熄火，
     ///   熄火時爐子停下來，連按 E 或點中間的按鈕 6 下搖起來。
+    /// - 寒夜熱湯（v0.74 第 2 章）：大暖爐隔一陣子熄火，玩法跟手搖發電機一樣，畫面會結霜。
     /// - 觀光團：尖峰時段 5 個人一起到、點同一道菜，全部服務到有紅包。
     /// - 今晚端出幾種菜（第 1 章「第一份菜單」、衛生稽查）。
     /// </summary>
@@ -22,7 +23,7 @@ namespace MarsDiner
 
         // ---------------------------------------------------------------- 停電
         const int CrankNeed = 6;
-        bool candle, powerOut;
+        bool candle, cold, powerOut;
         float powerT, crankShake;
         int cranks;
         Image dark, crankFill;
@@ -36,7 +37,9 @@ namespace MarsDiner
             SetupVictor(); // v0.71
             SetupGuest();
             var q = Story.NightQuest();
-            candle = DailyEvents.Is("night_blackout") || (q != null && q.Id == "c1_blackout");
+            cold = q != null && q.Id == "c2_coldnight"; // v0.74
+            candle = !cold && (DailyEvents.Is("night_blackout") || (q != null && q.Id == "c1_blackout"));
+            if (cold) { SetupCold(); return; }
             if (!candle) return;
             powerT = 16f;
             // 原本的燈全部調暗，桌上點蠟燭
@@ -53,7 +56,12 @@ namespace MarsDiner
             Ui.Stretch(dark.rectTransform);
             dark.raycastTarget = false;
             dark.transform.SetSiblingIndex(0);
+            MakeCrank();
+        }
 
+        /// <summary>畫面中間「連按 E」的按鈕（發電機、大暖爐共用）。</summary>
+        void MakeCrank()
+        {
             var b = Ui.Button(canvas.transform, "", Crank, 24, true);
             Ui.Place((RectTransform)b.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(460, 92));
             crankText = Ui.ButtonText(b);
@@ -74,7 +82,7 @@ namespace MarsDiner
             powerT = UnityEngine.Random.Range(17f, 26f);
             crankPanel.SetActive(false);
             Sfx.Play("goal", 0.7f);
-            Float(new Vector3(0, 3.4f, 3f), "發電機又轉起來了！", Ui.Yellow);
+            Float(new Vector3(0, 3.4f, 3f), cold ? "暖爐又燒起來了！" : "發電機又轉起來了！", Ui.Yellow);
         }
 
         void UpdateEvents(float dt)
@@ -83,9 +91,10 @@ namespace MarsDiner
             UpdateDuel(dt);
             UpdateVictor(dt); // v0.71
             UpdateGuest(dt);
-            if (!candle) return;
-            for (int i = 0; i < flames.Count; i++) if (flames[i] != null) flames[i].intensity = 2.2f + Mathf.Sin(tAnim * 9f + i * 2f) * 0.2f + Mathf.Sin(tAnim * 23f + i) * 0.12f;
-            dark.color = new Color(0.01f, 0.02f, 0.06f, Mathf.MoveTowards(dark.color.a, powerOut ? 0.62f : 0.25f, dt * 2.5f));
+            if (!candle && !cold) return;
+            for (int i = 0; i < flames.Count && candle; i++) if (flames[i] != null) flames[i].intensity = 2.2f + Mathf.Sin(tAnim * 9f + i * 2f) * 0.2f + Mathf.Sin(tAnim * 23f + i) * 0.12f;
+            if (cold) UpdateCold(dt);
+            else dark.color = new Color(0.01f, 0.02f, 0.06f, Mathf.MoveTowards(dark.color.a, powerOut ? 0.62f : 0.25f, dt * 2.5f));
             if (!powerOut)
             {
                 powerT -= dt;
@@ -99,7 +108,7 @@ namespace MarsDiner
             crankShake = Mathf.Max(0, crankShake - dt * 6f);
             crankPanel.transform.localScale = Vector3.one * (1f + 0.05f * crankShake);
             crankFill.fillAmount = cranks / (float)CrankNeed;
-            crankText.text = "發電機熄火了！連按 " + Ui.Key("E") + " 或點這裡";
+            crankText.text = (cold ? "暖爐熄火了！連按 " : "發電機熄火了！連按 ") + Ui.Key("E") + " 或點這裡";
             if (Keys.UsePressed || Keys.ActionPressed) Crank();
         }
 

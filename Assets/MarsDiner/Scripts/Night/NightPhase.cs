@@ -69,6 +69,7 @@ namespace MarsDiner
             {
                 case "c1_blackout": rate = 0.7f; return SURVEY;
                 case "c1_serve": rate = 0.7f; return SURVEY;
+                case "c2_coldnight": rate = 0.65f; return SETTLER; // v0.74
                 case "c2_party": return SETTLER;
                 case "c3_dinner": return GUROO_FAMILY;
                 case "c5_sweet": rate = 0.75f; return KID;

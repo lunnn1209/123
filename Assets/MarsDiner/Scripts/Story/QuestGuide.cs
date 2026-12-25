@@ -48,6 +48,7 @@ namespace MarsDiner
             if (talker != null) return WhereIs(talker);
             var q = Story.Current;
             if (q == null) return null;
+            if (q.Id == "c2_cover") return "House_farm"; // v0.74 菜苗在溫室農場裡面
             switch (Kind(q))
             {
                 case "farm": return "House_farm";
@@ -72,7 +73,7 @@ namespace MarsDiner
                 case "harvested": return "farm";
                 case "maxdepth":
                 case "got_iron": case "got_copper": case "got_titanium": case "got_gold":
-                case "got_rare": case "got_microbe": case "got_fungus": case "got_meat": case "boss": case "got_q_spore": case "got_q_lavarock": case "got_q_reso": case "beacondeep": case "got_q_ancient": case "village_visit": case "got_q_scout": case "photos": return "dive";
+                case "got_rare": case "got_microbe": case "got_fungus": case "got_meat": case "boss": case "got_q_spore": case "got_q_lavarock": case "got_q_reso": case "got_q_icesample": case "got_q_brace": case "got_q_supply": case "beacondeep": case "got_q_ancient": case "village_visit": case "got_q_scout": case "photos": return "dive";
                 case "council": return "council"; // v0.69
                 case "decor_placed": return "home";
                 case "wells": case "runes": case "murals": case "barter": case "prisms": case "song": return "village"; // v0.67、v0.70
@@ -122,6 +123,11 @@ namespace MarsDiner
             switch (q.Key)
             {
                 case "menu_kinds": return "備菜時排 4 種以上的菜，每種放 3 份左右；食材可以自己種，也可以去地底找";
+                // v0.74
+                case "coldnight": return "今晚照常開店；大暖爐熄火時連按 " + Ui.Key("E") + " 重新點火";
+                case "got_q_icesample": return "下潛到冰窟層（40～66 公尺），照畫面上方的冰層反應找發光的冰柱；越深的那一份越乾淨";
+                case "got_q_brace": return "下潛到冰窟層（40～66 公尺），照畫面上方的方向找快塌的地方，站在地上按住 " + Ui.Key("E") + " 不放，一次裝好";
+                case "got_q_supply": return "下潛到冰窟層（40～66 公尺），補給箱埋在石頭裡面，照畫面上方的訊號挖過去";
                 case "candle": return "今晚照常開店；發電機熄火時連按 " + Ui.Key("E") + " 把它搖起來";
                 case "photos": return "探勘時靠近生物按 " + Ui.Key("P") + "；同一隻拍過就換別種，靠越近星星越多";
                 case "decor_placed": return "在家裡、溫室或戶外按 " + Ui.Key("H") + " 打開家具目錄，買好拿出來擺（小圓凳 $40 最便宜）";

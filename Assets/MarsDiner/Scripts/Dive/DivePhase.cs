@@ -989,6 +989,7 @@ namespace MarsDiner
             UpdateVents(dt);
             UpdateEcho(dt); // v0.71
             UpdateReso(dt); // v0.73
+            UpdateBrace(dt); // v0.74
             UpdateBabies(dt);
             UpdateRock();
             UpdateDrafts(dt);
@@ -1332,6 +1333,7 @@ namespace MarsDiner
             {
                 var pk = pickups[i];
                 var r = new Rect(pk.Cell.x + 0.2f, pk.Cell.y + 0.25f, 0.6f, 0.75f);
+                if (pk.Type == "q_supply") r = new Rect(pk.Cell.x - 0.3f, pk.Cell.y - 0.3f, 1.6f, 1.6f); // v0.74：洞只有一格高，挖到旁邊就拿得到
                 if (pk.Type == "crate")
                 {
                     if (!pr.Overlaps(r)) continue;

@@ -15,6 +15,15 @@ namespace MarsDiner
     public abstract class MiniPanel : MonoBehaviour
     {
         public static bool AnyOpen;
+        static MiniPanel open;
+
+        /// <summary>（除錯）直接過關：選單的 Warp To Next Field Spot 會用。</summary>
+        public static bool DebugWin()
+        {
+            if (!AnyOpen || open == null) return false;
+            open.Win("（除錯）過關");
+            return true;
+        }
 
         protected VerticalLayoutGroup box;
         protected RectTransform area;
@@ -43,6 +52,7 @@ namespace MarsDiner
             p.kind = kind;
             p.done = done;
             AnyOpen = true;
+            open = p;
             return p;
         }
 

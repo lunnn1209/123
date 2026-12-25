@@ -31,6 +31,11 @@ namespace MarsDiner
             "我要把這道菜寫進日記、寫進遺囑、寫進教科書！",
             "一口下去，眼前出現了整片銀河……",
         };
+        /// <summary>v0.74：小朋友不會說「吃了三十年的飯」。</summary>
+        static readonly string[] KidReactions =
+        {
+            "我可以吃十碗嗎？真的十碗！", "這個比我生日那天吃的還好吃！", "我決定了！我長大也要當主廚！", "……好吃。我不想吃完。吃完就沒有了。",
+        };
         static readonly string[] RobotReactions =
         {
             "嗶——味覺感測器超出量測範圍。系統……好幸福。",
@@ -125,7 +130,7 @@ namespace MarsDiner
             Ui.Outline(bang, Color.black, 3);
             Ui.Place(bang.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(350, 210), new Vector2(120, 70));
             Sfx.Play("levelup", 0.8f, 1.2f);
-            string line = Robot ? RobotReactions[Random.Range(0, RobotReactions.Length)] : (DishLine(Dish.Id) ?? Reactions[Random.Range(0, Reactions.Length)]);
+            string line = Robot ? RobotReactions[Random.Range(0, RobotReactions.Length)] : CustSprite == "cust_kid" ? KidReactions[Random.Range(0, KidReactions.Length)] : (DishLine(Dish.Id) ?? Reactions[Random.Range(0, Reactions.Length)]);
             var bubble = Ui.Panel(cv.transform, 460, "ui_panel", 14, 4);
             Ui.Place((RectTransform)bubble.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(260, -40), new Vector2(460, 100));
             Ui.Label(bubble.transform, CustName, 18, Ui.Cyan, false);

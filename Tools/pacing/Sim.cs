@@ -81,7 +81,7 @@ namespace MarsDiner
             Action<string> forOre = id => { if (id == "titanium") min("drill", 1); if (id == "gold" || id == "rare") { min("drill", 2); min("tank", 1); } };
             foreach (var b in QuestBuilds()) foreach (var kv in GameState.Building(b).Needs) if (GameState.Minerals[kv.Key] < kv.Value) forOre(kv.Key);
             if (key.StartsWith("got_")) forOre(key.Substring(4));
-            int depth = key == "maxdepth" ? q.Target : key == "got_microbe" || key == "wells" ? 85 : key == "village_visit" || key == "boss_sporequeen" ? 104 : key == "boss_icecrab" || key == "got_q_scout" ? 60 : key == "boss_lavawyrm" || key == "got_q_ancient" ? 130 : key == "boss" ? 160 : key == "got_rare" ? 120 : key == "got_q_spore" ? 104 : key == "got_q_lavarock" ? 130 : key == "got_q_reso" ? 160 : key == "beacondeep" ? 60 : 0;
+            int depth = key == "maxdepth" ? q.Target : key == "got_microbe" || key == "wells" ? 85 : key == "village_visit" || key == "boss_sporequeen" ? 104 : key == "boss_icecrab" || key == "got_q_scout" || key == "got_q_icesample" || key == "got_q_brace" || key == "got_q_supply" ? 60 : key == "boss_lavawyrm" || key == "got_q_ancient" ? 130 : key == "boss" ? 160 : key == "got_rare" ? 120 : key == "got_q_spore" ? 104 : key == "got_q_lavarock" ? 130 : key == "got_q_reso" ? 160 : key == "beacondeep" ? 60 : 0;
             if (depth >= 60) min("tank", 1);
             if (depth >= 80) min("suit", 1);
             if (depth >= 120) { min("tank", 2); min("suit", 2); }
@@ -143,6 +143,13 @@ namespace MarsDiner
             if (!Story.AllDone && Story.State == 1 && Story.Current.Goal == Goal.Have && GameState.Crops.Any(x => x.Id == Story.Current.Key)) tiles += 12; // 任務要的作物：多開一塊田
             // 會一直長的作物（番茄、草莓、冰莓）最多占三分之一，才有地方輪種
             int keep = 0; for (int i = 0; i < tiles; i++) { var k = GameState.FarmAtOrNew(GameState.GreenhouseOrigin + new Vector2Int(5 + i % 8, 5 + i / 8)); if (k.Crop != null && GameState.Crop(k.Crop).Regrow > 0) keep++; }
+            // v0.74：任務種太多番茄之類會一直長的作物，之後用鋤頭挖掉一些，換別的種（遊戲裡按兩次就能挖）
+            foreach (var kind in new[] { "tomato", "strawberry", "iceberry" })
+            {
+                if (GameState.Storage[kind] < 12 || (!Story.AllDone && Story.State == 1 && Story.Current.Key == kind)) continue;
+                var mine = Enumerable.Range(0, tiles).Select(i => GameState.FarmAtOrNew(GameState.GreenhouseOrigin + new Vector2Int(5 + i % 8, 5 + i / 8))).Where(k => k.Crop == kind).ToList();
+                foreach (var k in mine.Skip(Math.Max(3, tiles / 6))) { k.Crop = null; k.Growth = 0; keep--; row.World += 1.2f; }
+            }
             Func<string, bool> room = id => GameState.Crop(id).Regrow == 0 || keep < tiles / 3 + (!Story.AllDone && Story.Current.Key == id ? 6 : 0);
             for (int i = 0; i < tiles; i++)
             {
@@ -198,6 +205,14 @@ namespace MarsDiner
                 case "probe": for (int i = 0; i < 4; i++) { row.World += R(16f, 36f) + 5f; Stat("probe", 1); DialogueBox.ReadSeconds += 3f; } break;
                 case "panel": for (int i = 0; i < 4; i++) { row.World += R(9f, 17f) + 6f; Stat("panel", 1); } break;
                 case "escort": for (int i = 0; i < 3; i++) { row.World += R(14f, 28f); DialogueBox.ReadSeconds += 7f; Stat("escort", 1); } row.World += 18f; GameState.Reputation += 6; break;
+                // v0.74 第 2 章
+                case "sign": row.World += 14f; for (int i = 0; i < 5; i++) { row.World += R(13f, 28f) + 5f; Stat("sign", 1); } break;
+                case "leakfix": for (int i = 0; i < 4; i++) { row.World += R(9f, 17f) + 5f; Stat("leakfix", 1); } break;
+                case "pipe2": for (int i = 0; i < 3; i++) { row.World += R(11f, 20f) + R(14f, 32f); Stat("pipe2", 1); } break;
+                case "heater": for (int i = 0; i < 4; i++) { row.World += R(9f, 17f) + 7f; Stat("heater", 1); } break;
+                case "cover": if (!GameState.Has("farm")) return false; row.World += 24f; for (int i = 0; i < 6; i++) { row.World += R(6f, 13f); Stat("cover", 1); } break;
+                case "deliver2": row.World += R(80f, 140f); GameState.Reputation += 18; Stat("deliver2", 5); break;
+                case "letter": for (int i = 0; i < 5; i++) { row.World += R(9f, 17f); DialogueBox.ReadSeconds += 8f; Stat("letter", 1); } break;
                 // v0.73 第 3～5 章
                 case "pipe": for (int i = 0; i < 3; i++) { row.World += R(11f, 20f) + R(28f, 60f); Stat("pipe", 1); } break;
                 case "scope": row.World += 12f; for (int i = 0; i < 3; i++) { row.World += R(12f, 30f); DialogueBox.ReadSeconds += 5f; Stat("scope", 1); } break;
@@ -301,7 +316,7 @@ namespace MarsDiner
                 if (qk.StartsWith("depth_") && ready) goal = q.Target + 2;
                 if (q.Chapter >= 6 && qk.StartsWith("got_") && ready) goal = 110;
                 if (qk.StartsWith("dish_") && q.Site != null && ready) goal = dishOther ? (GameState.Storage["pepper"] < 5 && qk == "dish_saltgrill" ? 122 : 60) : 100;
-                if (qk == "got_q_scout" && ready) goal = 60;
+                if ((qk == "got_q_scout" || qk == "got_q_icesample" || qk == "got_q_brace" || qk == "got_q_supply") && ready) goal = 60;
                 if (qk == "got_microbe" && ready) goal = 85;
                 if (qk == "got_q_spore" && ready) goal = 94;
                 if (qk == "got_q_lavarock" && ready) goal = 122;
@@ -351,6 +366,10 @@ namespace MarsDiner
                 if (ox > fight * 1.2f + hurt + reserve(m)) { pass(fight); ox -= hurt; Stat(boss == "guardian" ? "boss" : "boss_" + boss, 1); }
             }
             if (q != null && qk == "got_q_scout" && m >= 44) while (Story.Progress(q) < q.Target && ox > reserve(m) + 25f) { pass(R(9f, 20f)); ox -= 10f; Stat("got_q_scout", 1); }
+            // v0.74 冰樣（一層一份，一次最多 4 份）、支撐架（按住不放）、埋在石頭裡的補給箱
+            if (q != null && qk == "got_q_icesample" && m >= 44) for (int i = 0; i < 4 && Story.Progress(q) < q.Target && ox > reserve(m) + 16f; i++) { pass(R(9f, 20f)); Stat("got_q_icesample", 1); }
+            if (q != null && qk == "got_q_brace" && m >= 44) for (int i = 0; i < 2 && Story.Progress(q) < q.Target && ox > reserve(m) + 22f; i++) { do pass(R(11f, 22f)); while (rng.NextDouble() < 0.15); Stat("got_q_brace", 1); }
+            if (q != null && qk == "got_q_supply" && m >= 44) for (int i = 0; i < 2 && Story.Progress(q) < q.Target && ox > reserve(m) + 26f; i++) { pass(R(14f, 30f)); Stat("got_q_supply", 1); }
             // v0.73 孢子寶寶（帶回來才算，偶爾嚇到走散）、火山岩（抱著飛回去很慢）、共鳴器、架中繼信標
             if (q != null && qk == "got_q_spore" && m >= 76) for (int i = 0; i < 2 && Story.Progress(q) < q.Target && ox > reserve(m) + 22f; i++) { pass(R(10f, 22f) + (rng.NextDouble() < 0.3 ? 10f : 0f)); if (rng.NextDouble() < 0.92) Stat("got_q_spore", 1); }
             if (q != null && qk == "got_q_lavarock" && m >= 112 && ox > reserve(m) * 1.5f + 18f) { pass(R(8f, 20f)); if (ox > reserve(m) * 1.4f) { pass(up(m) * 0.6f); Stat("got_q_lavarock", 1); } }
@@ -441,7 +460,7 @@ namespace MarsDiner
             float cookTime = Pacing.CookTime * DailyEvents.CookMult * (GameState.Hired("cook") ? (GameState.Trained("cook") ? 0.5f : 0.65f) : 1f);
             bool special = Story.NightQuest() != null && Story.NightQuest().Goal == Goal.MaxStat;
             // v0.69 停電（發電機熄火約 3 秒搖得回來）、觀光團、菜色
-            bool candle = DailyEvents.Is("night_blackout") || (q != null && q.Id == "c1_blackout"); float powerT = 16f, outT = 0; var kinds = new HashSet<string>(); int tour = 0, tourOk = 0; bool toured = false;
+            bool candle = DailyEvents.Is("night_blackout") || (q != null && (q.Id == "c1_blackout" || q.Id == "c2_coldnight")); float powerT = 16f, outT = 0; var kinds = new HashSet<string>(); int tour = 0, tourOk = 0; bool toured = false;
             while (left > 0)
             {
                 if (candle) { if (outT > 0) outT -= dt; else { powerT -= dt; if (powerT <= 0) { outT = R(2f, 4f); powerT = R(17f, 26f); } } }
@@ -559,7 +578,9 @@ namespace MarsDiner
             int until = a.Length > 0 ? int.Parse(a[0]) : 4, runs = a.Length > 1 ? int.Parse(a[1]) : 30;
             verbose = a.Length > 2;
             var all = new List<List<DayRow>>();
-            for (int s = 1; s <= runs; s++) all.Add(Play(s, until, 230));
+            int only; if (int.TryParse(Environment.GetEnvironmentVariable("SEED"), out only)) all.Add(Play(only, until, 230)); // 只跑一場：SEED=17 run.sh 11 1 v
+            else for (int s = 1; s <= runs; s++) all.Add(Play(s, until, 230));
+            if (verbose) Console.WriteLine("天數最多的場次：" + string.Join("　", all.Select((l, i) => new { i, n = l.Count }).OrderByDescending(x => x.n).Take(5).Select(x => (x.i + 1) + "（" + x.n + " 天）").ToArray()));
             Func<IEnumerable<float>, float> med = xs => { var l = xs.OrderBy(x => x).ToList(); return l.Count == 0 ? 0 : l[l.Count / 2]; };
             Console.WriteLine("章 | 天數(中位) 最少~最多 | 小時 | 一天平均分鐘 | 早上 探勘 村子 備菜 晚上 結算 對話 (秒/天) | 章末資金 聲望 | 客人/晚 營收/晚 生氣/晚 賣完空等秒 | 背包先滿%");
             for (int ch = 1; ch <= until; ch++)

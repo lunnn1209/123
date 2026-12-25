@@ -124,6 +124,7 @@ namespace MarsDiner
             farmAreas = map.GetComponentsInChildren<FarmArea>(true);
             interactables = map.GetComponentsInChildren<Interactable>(true);
             SetupEventSpots(); // v0.69 事件物件（空投艙、漏氣管線、商船…）
+            if (!Village.Evening) AddKept(); // v0.74 路標旗、修好的暖爐
             zones = map.GetComponentsInChildren<AreaZone>(true);
             rooms = map.GetComponentsInChildren<InteriorRoom>(true);
             doors = map.GetComponentsInChildren<DoorLink>(false); // 還沒蓋好的建築，門也一起藏起來了
