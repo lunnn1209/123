@@ -40,6 +40,15 @@ namespace MarsDiner
             new Def { Quest = "c2_cover", Key = "cover", Count = 6, Areas = new[] { Inside } },
             new Def { Quest = "c2_deliver", Key = "deliver2", Count = 5, Areas = new[] { Inside } },
             new Def { Quest = "c2_letter", Key = "letter", Count = 5, Areas = new[] { Inside } },
+            // v0.75 第 1 章加長（FieldTasks6）
+            new Def { Quest = "c1_dishes", Key = "wash", Count = 3, Areas = new[] { Plaza } },
+            new Def { Quest = "c1_crates", Key = "crate", Count = 8, Areas = new[] { Inside } },
+            new Def { Quest = "c1_flower", Key = "flower", Count = 1, Areas = new[] { Plaza } },
+            new Def { Quest = "c1_seats", Key = "seats", Count = 3, Areas = new[] { Plaza } },
+            new Def { Quest = "c1_beep", Key = "beep", Count = 3, Areas = new[] { Plaza } },
+            new Def { Quest = "c1_sunrise", Key = "sunrise", Count = 1, Areas = new[] { South } },
+            new Def { Quest = "c1_antenna", Key = "antenna", Count = 3, Areas = new[] { Plaza } },
+            new Def { Quest = "c1_pad", Key = "pad", Count = 5, Areas = new[] { South } },
             // v0.70
             new Def { Quest = "c6_test", Key = "rally", Count = 1, Areas = new[] { new Rect(28, 12, 16, 8), South } },
             new Def { Quest = "c7_tour", Key = "tour", Count = 4, Areas = new[] { Plaza } },
@@ -89,6 +98,15 @@ namespace MarsDiner
                 case "c1_panels": return "太陽能板的位置標在 " + Ui.Key("M") + " 地圖上，走過去按 " + Ui.Key("E") + " 清沙子、接線路";
                 case "c2_lost": return "從西門出去，照畫面上方的呼救聲方向找人，找到按 " + Ui.Key("E") + "，再帶他們走回餐館門口";
                 case "c2_race": return "到廣場的起點（" + Ui.Key("M") + " 地圖有標）按 " + Ui.Key("E") + " 開跑，照順序碰 " + RaceFlags + " 面旗子";
+                // v0.75
+                case "c1_dishes": return "到餐館門口的洗碗沙盆（" + Ui.Key("M") + " 地圖有標）按 " + Ui.Key("E") + "，按住滑鼠把髒的地方磨掉";
+                case "c1_crates": return "走到行李箱旁邊按 " + Ui.Key("E") + " 搬起來，可以疊著搬（最多 4 箱），送到餐館門口";
+                case "c1_flower": return "三個地方選一個（" + Ui.Key("M") + " 地圖有標），走過去按 " + Ui.Key("E") + " 種下去";
+                case "c1_seats": return "到餐館門口的訂位表（" + Ui.Key("M") + " 地圖有標）按 " + Ui.Key("E") + "，照大家說的話排座位";
+                case "c1_beep": return "到著陸艙旁邊的檢查器（" + Ui.Key("M") + " 地圖有標）按 " + Ui.Key("E") + "，照閃燈的順序按";
+                case "c1_sunrise": return "跟小鍋一起出南門，到沙地上看日出的石頭（" + Ui.Key("M") + " 地圖有標）按 " + Ui.Key("E");
+                case "c1_antenna": return "到大天線旁邊（" + Ui.Key("M") + " 地圖有標）按 " + Ui.Key("E") + "，讓圓圈一直追著訊號";
+                case "c1_pad": return "出南門到沙地上的白圈（" + Ui.Key("M") + " 地圖有標），對著石頭一直走，把石頭推到白線外面";
                 // v0.74
                 case "c2_flag": return "到圍牆外的荒地和沙地（" + Ui.Key("M") + " 地圖有標）按 " + Ui.Key("E") + " 把路標旗插好";
                 case "c2_leak": return "漏水的地方標在 " + Ui.Key("M") + " 地圖上，走過去按 " + Ui.Key("E") + "，把接頭鎖緊";
@@ -129,7 +147,7 @@ namespace MarsDiner
     /// <summary>地圖上可以互動的任務／事件物件。</summary>
     public class FieldSpot : Interactable
     {
-        public enum Kind { Probe, Panel, Settler, TourStop, Clue, Spy, StormLamp, Stranded, Pipe, Scope, Quake, Print, Pot, Taste, Guest, Shot, Hider, Sample, Jigsaw, Sign, WaterLeak, Heater, Cover, Letter, RaceStart, Airdrop, Leak, Gear, Trader, Thief }
+        public enum Kind { Probe, Panel, Settler, TourStop, Clue, Spy, StormLamp, Stranded, Pipe, Scope, Quake, Print, Pot, Taste, Guest, Shot, Hider, Sample, Jigsaw, Sign, WaterLeak, Heater, Cover, Letter, Wash, Crate, Flower, Seats, Beep, View, Antenna, Boulder, RaceStart, Airdrop, Leak, Gear, Trader, Thief }
         public Kind kind;
         public int index;
         public bool done;         // 已經處理過（零件撿走、板子修好…）
@@ -143,7 +161,7 @@ namespace MarsDiner
 
         void Awake() { sr = GetComponent<SpriteRenderer>(); }
 
-        public override bool Available { get { return isActiveAndEnabled && !done && !busy && follower == null && kind != Kind.Stranded && kind != Kind.Print && kind != Kind.Guest && kind != Kind.Hider; } } // 這幾種靠近就會自己觸發
+        public override bool Available { get { return isActiveAndEnabled && !done && !busy && follower == null && kind != Kind.Stranded && kind != Kind.Print && kind != Kind.Guest && kind != Kind.Hider && kind != Kind.Boulder; } } // 這幾種靠近就會自己觸發
 
         public override string Prompt
         {
@@ -171,6 +189,13 @@ namespace MarsDiner
                     case Kind.Heater: return "修暖爐";
                     case Kind.Cover: return "蓋上保溫布";
                     case Kind.Letter: return "收信";
+                    case Kind.Wash: return "用沙子洗碗";
+                    case Kind.Crate: return "搬起行李箱";
+                    case Kind.Flower: return "把向日葵種在這裡";
+                    case Kind.Seats: return "排座位";
+                    case Kind.Beep: return "打開檢查器";
+                    case Kind.View: return "坐下來看日出";
+                    case Kind.Antenna: return "轉動天線";
                     case Kind.Spy: return "抓住無人機！";
                     case Kind.RaceStart: return Story.Current == null ? "" : Story.Current.Key == "convoy" ? "開車去接人" : Story.Current.Key == "rally" ? "開始試駕探勘車" : "開始低重力賽跑";
                     case Kind.Airdrop: return "打開空投艙";
@@ -210,6 +235,14 @@ namespace MarsDiner
                     case Kind.WaterLeak: return "★ 漏水";
                     case Kind.Heater: return "★ 暖爐";
                     case Kind.Letter: return "★ 收信";
+                    case Kind.Wash: return "★ 洗碗";
+                    case Kind.Crate: return "★ 行李箱";
+                    case Kind.Flower: return "★ 種向日葵";
+                    case Kind.Seats: return "★ 訂位表";
+                    case Kind.Beep: return "★ 檢查器";
+                    case Kind.View: return "★ 看日出";
+                    case Kind.Antenna: return "★ 天線";
+                    case Kind.Boulder: return index == 0 ? "★ 停機坪" : null;
                     case Kind.Cover: return null; // 在溫室農場裡，地圖標的是溫室
                     case Kind.Print: case Kind.Hider: return null; // 要自己找
                     case Kind.Spy: return "★ 無人機";
@@ -231,7 +264,7 @@ namespace MarsDiner
             if (kind == Kind.Leak && !done) sr.sprite = WorldArt.Get("Objects/pipe_leak_" + ((int)(t * 6f + index) % 2));
             else if (kind == Kind.WaterLeak && !done) sr.sprite = WorldArt.Get("Objects/water_leak_" + ((int)(t * 5f + index) % 2)); // v0.74
             else if (kind == Kind.Gear && !done) transform.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 3f + index) * 12f);
-            else if ((kind == Kind.Clue || kind == Kind.TourStop || kind == Kind.Quake || kind == Kind.Shot || kind == Kind.Sign) && !done) sr.color = new Color(1, 1, 1, 0.72f + 0.28f * Mathf.Sin(t * 4f + index));
+            else if ((kind == Kind.Clue || kind == Kind.TourStop || kind == Kind.Quake || kind == Kind.Shot || kind == Kind.Sign || kind == Kind.Flower) && !done) sr.color = new Color(1, 1, 1, 0.72f + 0.28f * Mathf.Sin(t * 4f + index));
             else if (kind == Kind.Stranded) sr.flipX = Mathf.Sin(t * 1.7f + index * 2f) > 0;
             else if (kind == Kind.Settler && follower == null && !done) sr.flipX = Mathf.Sin(t * 1.3f + index * 2f) > 0;
         }
@@ -491,11 +524,12 @@ namespace MarsDiner
             if (id == fieldQuest) return;
             fieldQuest = id;
             EndV73();
+            EndV75();
             foreach (var f in field.ToArray())
                 if (f != null && f.IsQuest && !f.done) { field.Remove(f); if (f.follower == null) Destroy(f.gameObject); }
             if (d == null) return;
             int seed = GameState.Slot * 7919 + d.Quest.Length * 31 + d.Key[0] * 7 + 3;
-            var ps = PlaceV74(d, seed) ?? PlaceV73(d, seed) ?? (d.Key == "tour" || d.Key == "guide" ? Enumerable.Range(0, 4).Select(TourPoint).ToList() : d.Key == "clue" ? Enumerable.Range(0, d.Count).Select(CluePoint).ToList() : PickSpots(d.Count, seed, d.Key == "stormlamp" ? 13f : 10f, d.Areas));
+            var ps = PlaceV75(d, seed) ?? PlaceV74(d, seed) ?? PlaceV73(d, seed) ?? (d.Key == "tour" || d.Key == "guide" ? Enumerable.Range(0, 4).Select(TourPoint).ToList() : d.Key == "clue" ? Enumerable.Range(0, d.Count).Select(CluePoint).ToList() : PickSpots(d.Count, seed, d.Key == "stormlamp" ? 13f : 10f, d.Areas));
             if (d.Key == "convoy") // 求救的人要離停車的地方遠一點，不然一上車就到了
             {
                 AddConvoyCar();
@@ -505,7 +539,7 @@ namespace MarsDiner
             for (int i = 0; i < d.Count; i++)
             {
                 if (FieldTasks.IsDone(d.Key, i)) continue;
-                if (i < ps.Count && (AddSpotV74(d.Key, i, ps[i]) || AddSpotV73(d.Key, i, ps[i]))) continue;
+                if (i < ps.Count && (AddSpotV75(d.Key, i, ps[i]) || AddSpotV74(d.Key, i, ps[i]) || AddSpotV73(d.Key, i, ps[i]))) continue;
                 if (i >= ps.Count) { FieldTasks.MarkDone(d.Key, i); if (d.Key != "race" && d.Key != "rally") Story.AddStat(d.Key); continue; } // 地圖被改到放不下：直接算完成，不卡關
                 switch (d.Key)
                 {
@@ -526,6 +560,7 @@ namespace MarsDiner
             }
             if (d.Key == "stormlamp") RelightLamps(ps);
             AfterSyncV73(d);
+            AfterSyncV75(d);
             if ((d.Key == "tour" || d.Key == "guide") && TourStage > 0) AddTourFolk(); // 讀檔回來，孩子們還跟著
             if (d.Key == "probe" && GameState.Flag("ft_probe_day") == 0) GameState.Flags["ft_probe_day"] = GameState.Day;
             Story.Tick();
@@ -559,6 +594,7 @@ namespace MarsDiner
             UpdateStormLamps();
             UpdateConvoy();
             UpdateV73();
+            UpdateV75();
             DeliverSettlers();
             UpdateFieldHud();
         }
@@ -566,6 +602,7 @@ namespace MarsDiner
         void UpdateFieldHud()
         {
             string s = racing ? RaceText() : room == null && (StormQuest || driving) ? StormText() : room == null ? TextV73() : CoverText();
+            if (s == "" && room == null) s = TextV75();
             if (s == "" && room == null)
             {
                 var left = field.Where(f => f != null && f.IsQuest && !f.done && f.follower == null).ToList();
@@ -649,6 +686,7 @@ namespace MarsDiner
                 case FieldSpot.Kind.Pipe: case FieldSpot.Kind.Scope: case FieldSpot.Kind.Quake: case FieldSpot.Kind.Pot: case FieldSpot.Kind.Taste:
                 case FieldSpot.Kind.Shot: case FieldSpot.Kind.Sample: case FieldSpot.Kind.Jigsaw: UseV73(f); break;
                 case FieldSpot.Kind.Sign: case FieldSpot.Kind.WaterLeak: case FieldSpot.Kind.Heater: case FieldSpot.Kind.Cover: case FieldSpot.Kind.Letter: UseV74(f); break;
+                case FieldSpot.Kind.Wash: case FieldSpot.Kind.Crate: case FieldSpot.Kind.Flower: case FieldSpot.Kind.Seats: case FieldSpot.Kind.Beep: case FieldSpot.Kind.View: case FieldSpot.Kind.Antenna: UseV75(f); break;
                 case FieldSpot.Kind.RaceStart: if (Story.Current.Key == "convoy") StartConvoy(f); else StartRace(f); break;
                 case FieldSpot.Kind.Airdrop:
                     TimingPanel.Open(transform, "解開空投艙的鎖", "三道鎖。對得越準，裡面的東西摔壞得越少。", 3, 0.78f, gold =>
@@ -723,7 +761,7 @@ namespace MarsDiner
                 DebugMove(riders.Count >= SEATS || st == null ? (Vector2)carSpot.transform.position : (Vector2)st.transform.position);
                 return;
             }
-            if (DebugWarpV73()) return;
+            if (DebugWarpV73() || DebugWarpV75()) return;
             var f = field.FirstOrDefault(x => x != null && x.Available);
             Vector2 to = f != null ? (f.kind == FieldSpot.Kind.Spy ? (Vector2)f.transform.position : (Vector2)f.transform.position + new Vector2(0.7f, -0.35f)) : DinerDoor.HasValue ? DinerDoor.Value + new Vector2(0, -2.5f) : PlayerFeet;
             if (racing) to = raceWay[raceAt];

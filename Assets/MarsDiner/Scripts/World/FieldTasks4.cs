@@ -15,7 +15,7 @@ namespace MarsDiner
     /// </summary>
     public partial class WorldPhase
     {
-        static readonly string[] StageKeys = { "scope", "taste", "jigsaw", "print" };
+        static readonly string[] StageKeys = { "scope", "taste", "jigsaw", "print", "wash", "seats", "beep", "antenna" };
         /// <summary>同一個地方做好幾輪的任務，現在做到第幾輪。</summary>
         static int StageV73(string key, int n) { int k = 0; while (k < n && FieldTasks.IsDone(key, k)) k++; return k; }
 
@@ -110,7 +110,8 @@ namespace MarsDiner
             if (!StageKeys.Contains(key)) return;
             int n = StageV73(key, 99);
             foreach (var f in field)
-                if (f != null && !f.done && (f.kind == FieldSpot.Kind.Scope || f.kind == FieldSpot.Kind.Taste || f.kind == FieldSpot.Kind.Jigsaw || f.kind == FieldSpot.Kind.Print)) f.gameObject.SetActive(f.index == n);
+                if (f != null && !f.done && (f.kind == FieldSpot.Kind.Scope || f.kind == FieldSpot.Kind.Taste || f.kind == FieldSpot.Kind.Jigsaw || f.kind == FieldSpot.Kind.Print
+                    || f.kind == FieldSpot.Kind.Wash || f.kind == FieldSpot.Kind.Seats || f.kind == FieldSpot.Kind.Beep || f.kind == FieldSpot.Kind.Antenna)) f.gameObject.SetActive(f.index == n);
         }
 
         /// <summary>任務換了：把這裡臨時加的東西收掉。</summary>

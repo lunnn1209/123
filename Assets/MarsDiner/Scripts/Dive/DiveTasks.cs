@@ -27,6 +27,9 @@ namespace MarsDiner
             new TaskItem { Type = "q_seedpod", Site = "icelake", Track = "種子訊號", Color = "#c8ffb0", PerDive = 2, Lo = 50, Hi = 134 },
             new TaskItem { Type = "q_lamp", Site = "temple", Track = "古燈", Color = "#ffd27a", PerDive = 4, Lo = 24, Hi = 104 },
             new TaskItem { Type = "q_vent", Site = "lavatube", Track = "噴氣口", Color = "#ffb070", PerDive = 2, Lo = 46, Hi = 118 },
+            // v0.75 第 1 章：紅土層
+            new TaskItem { Type = "q_core", Site = "main", Track = "鑽探點", Color = "#ffd08a", PerDive = 3, Lo = 10, Hi = 28 },
+            new TaskItem { Type = "q_bigrock", Site = "main", Track = "大岩石", Color = "#ff9a7a", PerDive = 3, Lo = 10, Hi = 28 },
             // v0.74 第 2 章：冰窟層
             new TaskItem { Type = "q_icesample", Site = "main", Track = "冰層反應", Color = "#9ae8ff", PerDive = 4, Lo = 40, Hi = 66, Bands = true },
             new TaskItem { Type = "q_brace", Site = "main", Track = "快塌的地方", Color = "#ffc070", PerDive = 2, Lo = 40, Hi = 66 },
@@ -130,6 +133,8 @@ namespace MarsDiner
                 case "q_icesample": Float(at, "冰樣" + n, GameState.Hex("#9ae8ff")); ShowMsg(IceSays[(got - 1) % IceSays.Length], 4.5f); break; // v0.74
                 case "q_brace": Float(at, "支撐架" + n, GameState.Hex("#ffc070")); ShowMsg(BraceSays[(got - 1) % BraceSays.Length], 4.5f); break;
                 case "q_supply": Float(at, "補給箱" + n, Ui.Yellow); ShowMsg(SupplySays[(got - 1) % SupplySays.Length], 4.5f); break;
+                case "q_core": Float(at, "岩心" + n, GameState.Hex("#ffd08a")); ShowMsg(CoreSays[(got - 1) % CoreSays.Length], 4.5f); break; // v0.75
+                case "q_bigrock": Float(at, "炸開了" + n, Ui.Yellow); ShowMsg(RockSays[(got - 1) % RockSays.Length], 4.5f); break;
                 case "q_reso": Float(at, "共鳴器" + n, GameState.Hex("#d8a0ff")); ShowMsg(ResoSays[(got - 1) % ResoSays.Length], 5f); break;
                 case "q_echo": Float(at, "聽診器" + n, GameState.Hex("#e0a0ff")); ShowMsg(EchoSays[(got - 1) % EchoSays.Length], 5f); break;
                 default: Float(at, "感測器" + n, Ui.Yellow); ShowMsg(VentSays[(got - 1) % VentSays.Length], 4f); break;
@@ -225,7 +230,7 @@ namespace MarsDiner
             if (best == null || Heavy) { taskLabel.color = Color.white; taskLabel.text = carry; return; } // v0.73
             var t = TaskOf(best.Type);
             taskLabel.color = GameState.Hex(t.Color);
-            if ((best.Type == "q_vent" || best.Type == "q_echo" || best.Type == "q_reso" || best.Type == "q_brace") && ventHint != "") { taskLabel.text = ventHint; return; }
+            if ((best.Type == "q_vent" || best.Type == "q_echo" || best.Type == "q_reso" || best.Type == "q_brace" || best.Type == "q_core" || best.Type == "q_bigrock") && ventHint != "") { taskLabel.text = ventHint; return; }
             int dx = best.Cell.x - Mathf.FloorToInt(c.x), dy = (best.Cell.y - Mathf.FloorToInt(pPos.y + P_SIZE.y - 0.1f)) * METERS_PER_TILE;
             taskLabel.text = t.Track + "　" + (Mathf.Abs(dx) <= 1 ? (Mathf.Abs(dy) <= 2 ? "就在旁邊" : "正" + (dy > 0 ? "下方" : "上方")) : (dx > 0 ? "→ 右邊 " : "← 左邊 ") + Mathf.Abs(dx) + " 格") +
                              (dy > 2 ? "　↓ 再往下 " + dy + " 公尺" : dy < -2 ? "　↑ 往上 " + -dy + " 公尺" : "") + (babies.Count > 0 ? "　　" + babies.Count + " 隻跟著你" : "");

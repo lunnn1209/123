@@ -125,6 +125,7 @@ namespace MarsDiner
             interactables = map.GetComponentsInChildren<Interactable>(true);
             SetupEventSpots(); // v0.69 事件物件（空投艙、漏氣管線、商船…）
             if (!Village.Evening) AddKept(); // v0.74 路標旗、修好的暖爐
+            foreach (var c in map.GetComponentsInChildren<BoxCollider2D>(true)) if (c.name == "Stool") c.enabled = false; // v0.75 餐館裡的椅子不擋路（從門口直直往上走會卡在椅子邊邊）
             zones = map.GetComponentsInChildren<AreaZone>(true);
             rooms = map.GetComponentsInChildren<InteriorRoom>(true);
             doors = map.GetComponentsInChildren<DoorLink>(false); // 還沒蓋好的建築，門也一起藏起來了
@@ -137,6 +138,7 @@ namespace MarsDiner
                 if (sr.GetComponentInParent<Townsfolk>() == null && sr.GetComponent<NpcActor>() == null && (sr.GetComponentInParent<InteriorRoom>() == null || (sr.GetComponentInParent<VillageRoom>() != null && sr.name != "Glow")))
                     occluders.Add(sr);
             SpawnFurniture(); // v0.52：擺出來的家具（要在上面的排序之後，地毯才會在最下面）
+            if (!Village.Evening) AddPadRing(true); // v0.75 停機坪（畫在地上，也要在排序之後）
 
             // 農地的土（翻土／澆水）疊在地面上
             var sgo = new GameObject("Soil");
@@ -257,6 +259,10 @@ namespace MarsDiner
             // 今天有隨機事件：第一次進來時播一段說明
             // v0.69：前面有別的對話就等它播完（以前會直接跳過，看不到事件說明）
             StartCoroutine(EventIntro());
+
+            FlowerNews(); // v0.75 向日葵開花
+            // v0.75：電擊網用完了、任務又要用，小鍋補幾張（補給站可能還沒蓋）
+            if (!Story.AllDone && Story.State == 1 && Story.Current.Key == "netted" && Kitchen.Nets == 0) { Kitchen.Nets += 3; ShowMsg("小鍋連夜織了 3 張電擊網，放在你的背包裡。", 5f); }
 
             // v0.67：密道開通（舊存檔過了第 3 章也會看到一次）
             if (GameState.Flag("tip_v67") == 0 && Village.PassageOpen && !DialogueBox.Active)
@@ -527,7 +533,7 @@ namespace MarsDiner
 
         void FixedUpdate()
         {
-            if (body != null) body.linearVelocity = moveInput * SPEED * raceMult + (GameManager.Blocked ? Vector2.zero : gustVel); // v0.71 陣風
+            if (body != null) body.linearVelocity = moveInput * SPEED * raceMult * carryMult + (GameManager.Blocked ? Vector2.zero : gustVel); // v0.71 陣風
         }
 
         void LateUpdate()
@@ -715,7 +721,7 @@ namespace MarsDiner
             DialogueBox.Play(new[]
             {
                 new Line { Text = "<size=34>" + fes.Name + "</size>\n\n" + fes.Desc },
-                new Line { Speaker = "kettle", Text = fes.Morning },
+                new Line { Speaker = "kettle", Text = fes.Id == "sowing" && !Colony.Arrived("lia") ? "嗶嗶！今天是「地球連線日」！軌道站把天線借給我們，可以跟地球的家人視訊。地球也寄來了種子：種子攤半價，小鍋還幫你領了一包當季種子！" : fes.Morning }, // v0.75 第 1 章還沒有別人
             }, null);
         }
 

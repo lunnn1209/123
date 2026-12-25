@@ -58,6 +58,7 @@ namespace MarsDiner
                 case "village": return "VillagePassage";
                 case "council": return "House_command"; // v0.69
                 case "home": return "House_home";
+                case "supply": return "House_supply";
                 default: return null; // 地表任務的東西由地圖自己標（FieldSpot.MapLabel）
             }
         }
@@ -73,9 +74,10 @@ namespace MarsDiner
                 case "harvested": return "farm";
                 case "maxdepth":
                 case "got_iron": case "got_copper": case "got_titanium": case "got_gold":
-                case "got_rare": case "got_microbe": case "got_fungus": case "got_meat": case "boss": case "got_q_spore": case "got_q_lavarock": case "got_q_reso": case "got_q_icesample": case "got_q_brace": case "got_q_supply": case "beacondeep": case "got_q_ancient": case "village_visit": case "got_q_scout": case "photos": return "dive";
+                case "got_rare": case "got_microbe": case "got_fungus": case "got_meat": case "boss": case "got_q_spore": case "got_q_lavarock": case "got_q_reso": case "got_q_icesample": case "got_q_brace": case "got_q_supply": case "got_q_core": case "got_q_bigrock": case "netted": case "torch_placed": case "beacondeep": case "got_q_ancient": case "village_visit": case "got_q_scout": case "photos": return "dive";
                 case "council": return "council"; // v0.69
                 case "decor_placed": return "home";
+                case "gear": return "supply"; // v0.75
                 case "wells": case "runes": case "murals": case "barter": case "prisms": case "song": return "village"; // v0.67、v0.70
                 case "hearing": case "radio": return "council"; // v0.70、v0.71
                 case "fish": case "iceberry": return "farm";
@@ -123,6 +125,13 @@ namespace MarsDiner
             switch (q.Key)
             {
                 case "menu_kinds": return "備菜時排 4 種以上的菜，每種放 3 份左右；食材可以自己種，也可以去地底找";
+                // v0.75
+                case "netted": return "探勘時靠近生物，按 " + Ui.Key("Q") + " 朝滑鼠方向丟電擊網（還有 " + Kitchen.Nets + " 張）；一網可以抓到好幾隻";
+                case "torch_placed": return "探勘時按" + Ui.Key("滑鼠右鍵") + "插在滑鼠的位置，或按 " + Ui.Key("F") + " 插在腳邊（還有 " + GameState.Torches + " 支）";
+                case "gear": return "走進補給站的「裝備升級」櫃台，選一件升級（最便宜的是背包 $160＋鐵礦 3）";
+                case "shiftnight": return "今晚照常開店；兩船中間的空檔，先按下面的菜把出餐台放滿";
+                case "got_q_core": return "下潛到紅土層（10～28 公尺），照畫面上方的方向找鑽探點，按住 " + Ui.Key("E") + " 鑽；太燙就放開，等它涼";
+                case "got_q_bigrock": return "下潛到紅土層（10～28 公尺），照畫面上方的方向找大岩石，按 " + Ui.Key("E") + " 裝炸藥，然後跑遠一點";
                 // v0.74
                 case "coldnight": return "今晚照常開店；大暖爐熄火時連按 " + Ui.Key("E") + " 重新點火";
                 case "got_q_icesample": return "下潛到冰窟層（40～66 公尺），照畫面上方的冰層反應找發光的冰柱；越深的那一份越乾淨";

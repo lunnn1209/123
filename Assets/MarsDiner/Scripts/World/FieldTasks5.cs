@@ -91,7 +91,7 @@ namespace MarsDiner
         /// <summary>每天早上：之前插好的路標旗、修好的暖爐還在原地。</summary>
         void AddKept()
         {
-            foreach (var kv in new[] { new[] { "sign", "Objects/sign_flag" }, new[] { "heater", "Objects/heater_on" } })
+            foreach (var kv in new[] { new[] { "sign", "Objects/sign_flag" }, new[] { "heater", "Objects/heater_on" }, new[] { "antenna", "Objects/antenna_on" } })
                 for (int i = 0; i < 5; i++)
                 {
                     int v = GameState.Flag("keep_" + kv[0] + "_" + i);
@@ -104,6 +104,7 @@ namespace MarsDiner
                     WorldArt.Sort(sr);
                     if (kv[0] == "heater") AddLampGlow(go.transform);
                 }
+            if (GameState.Flag("keep_flower_0") > 0) { AddFlower(); RefreshInteractables(); } // v0.75
         }
 
         // ================================================================ 按 E

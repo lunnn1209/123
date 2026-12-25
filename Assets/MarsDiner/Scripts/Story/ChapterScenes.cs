@@ -252,9 +252,26 @@ namespace MarsDiner
         {
             if (ch == 10) return; // v0.63：第 10 章結尾就是結局選擇，選完才放「第十章　完」（Endings.Lines）
             Line[] s;
-            if (!Seen(ch, true) && End.TryGetValue(ch, out s)) lines.AddRange(s);
+            if (!Seen(ch, true) && End.TryGetValue(ch, out s))
+            {
+                lines.AddRange(s);
+                var why = WhyLine();
+                if (ch == 1 && why != null) lines.Insert(lines.Count - 2, why);
+            }
             lines.Add(Cinematic.ChapterEnd(ch));
             GameState.Flags["cs_c" + ch + "_end"] = 1;
+        }
+
+        /// <summary>v0.75：看日出那天說過的「為什麼要來火星」（沒說過就沒有這一句）。</summary>
+        static Line WhyLine()
+        {
+            switch (GameState.Flag("why"))
+            {
+                case 1: return L("kettle", "主廚說過，想煮給很遠很遠的人吃。明天，很遠的人就要來吃飯了！");
+                case 2: return L("kettle", "主廚說過，是因為還沒有人來過。明天就會有二十三個人了。……主廚會不會覺得有點擠？");
+                case 3: return L("kettle", "主廚說過，想要重新開始。小鍋覺得，主廚早就已經開始了。");
+            }
+            return null;
         }
 
         /// <summary>回顧用：整段（卡片＋台詞）。</summary>

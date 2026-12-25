@@ -990,6 +990,8 @@ namespace MarsDiner
             UpdateEcho(dt); // v0.71
             UpdateReso(dt); // v0.73
             UpdateBrace(dt); // v0.74
+            UpdateCore(dt); // v0.75
+            UpdateBlast(dt);
             UpdateBabies(dt);
             UpdateRock();
             UpdateDrafts(dt);
@@ -1777,6 +1779,7 @@ namespace MarsDiner
                 Destroy(t);
                 torches.Remove(key);
                 GameState.Torches += 1;
+                TorchCount(-1); // v0.75
                 Float(new Vector2(cell.x, cell.y), "收回火把", GameState.Hex("#ffb35a"));
                 return;
             }
@@ -1787,6 +1790,7 @@ namespace MarsDiner
             GameState.Torches -= 1;
             Sfx.Play("torch", 0.7f);
             torches[key] = MakeTorch(cell);
+            TorchCount(1); // v0.75
         }
 
         GameObject MakeTorch(Vector2Int cell)

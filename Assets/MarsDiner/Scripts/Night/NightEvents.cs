@@ -36,6 +36,7 @@ namespace MarsDiner
             SetupDuel(); // v0.70
             SetupVictor(); // v0.71
             SetupGuest();
+            SetupShift(); // v0.75
             var q = Story.NightQuest();
             cold = q != null && q.Id == "c2_coldnight"; // v0.74
             candle = !cold && (DailyEvents.Is("night_blackout") || (q != null && q.Id == "c1_blackout"));
@@ -172,6 +173,7 @@ namespace MarsDiner
             if (duel) return ""; // 計分板已經有了
             if (q != null && q.Key == "calmnight") return "｜出餐 " + Ui.C(served + "／" + q.Target) + (lost > Story.CalmMiss ? "　<color=#ff8a7a>有人生氣走掉了</color>" : lost > 0 ? "　<color=#ffd24a>不能再讓人生氣了</color>" : "　沒有人生氣"); // v0.73
             if (q != null && q.Key == "sweetnight") return "｜甜的菜 " + Ui.C(sweet + "／" + q.Target);
+            if (shift) return "｜出餐 " + Ui.C(served + "／" + q.Target) + ShiftInfo(); // v0.75
             if (q != null && q.NightServed) return "｜出餐 " + Ui.C(served + "／" + q.Target);
             if (!Story.AllDone && Story.State == 1 && Story.Current.Key == "menu_kinds") return "｜菜色 " + Ui.C(kinds.Count + "／" + Story.Current.Target + " 種");
             if (DailyEvents.Is("inspection")) return "｜稽查：菜色 " + Ui.C(kinds.Count + "／5 種");

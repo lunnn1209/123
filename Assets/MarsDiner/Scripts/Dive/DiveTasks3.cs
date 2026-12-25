@@ -146,7 +146,7 @@ namespace MarsDiner
         bool CollectV73(Pickup pk, bool touching, out bool taken)
         {
             taken = false;
-            if (pk.Type == "q_reso" || pk.Type == "q_brace") return true; // 按住 E 安裝（UpdateReso、UpdateBrace）
+            if (pk.Type == "q_reso" || pk.Type == "q_brace" || pk.Type == "q_core" || pk.Type == "q_bigrock") return true; // 按住 E 安裝（UpdateReso、UpdateBrace）
             if (pk.Type != "q_spore" && pk.Type != "q_lavarock") return false;
             float t;
             if (scaredT.TryGetValue(pk, out t))

@@ -86,6 +86,7 @@ namespace MarsDiner
             if (depth >= 80) min("suit", 1);
             if (depth >= 120) { min("tank", 2); min("suit", 2); }
             if (depth >= 155) { min("tank", 3); min("suit", 3); }
+            if (key == "gear" && Story.State == 1) min("bag", 1); // v0.75 升級任何一件都算，背包最便宜
             if (key == "boss_lavawyrm" || key == "boss") min("drill", 2);
             if (q.Chapter >= 6 && (key.StartsWith("depth_") || key.StartsWith("boss_") || key.StartsWith("got_"))) { min("tank", 3); min("suit", 3); min("drill", q.Chapter >= 8 ? 4 : 3); }
             return d;
@@ -205,6 +206,15 @@ namespace MarsDiner
                 case "probe": for (int i = 0; i < 4; i++) { row.World += R(16f, 36f) + 5f; Stat("probe", 1); DialogueBox.ReadSeconds += 3f; } break;
                 case "panel": for (int i = 0; i < 4; i++) { row.World += R(9f, 17f) + 6f; Stat("panel", 1); } break;
                 case "escort": for (int i = 0; i < 3; i++) { row.World += R(14f, 28f); DialogueBox.ReadSeconds += 7f; Stat("escort", 1); } row.World += 18f; GameState.Reputation += 6; break;
+                // v0.75 第 1 章
+                case "wash": row.World += 10f; for (int i = 0; i < 3; i++) { row.World += R(16f, 30f); Stat("wash", 1); } break;
+                case "crate": row.World += R(105f, 170f); Stat("crate", 8); break;
+                case "flower": row.World += R(14f, 40f); GameState.Flags["flower_day"] = GameState.Day; Stat("flower", 1); break;
+                case "seats": row.World += 10f; for (int i = 0; i < 3; i++) { row.World += new[] { R(14f, 30f), R(30f, 65f), R(40f, 90f) }[i]; DialogueBox.ReadSeconds += 7f; Stat("seats", 1); } break;
+                case "beep": row.World += 14f; for (int i = 0; i < 3; i++) { do row.World += R(18f, 26f) + i * 4f; while (rng.NextDouble() < 0.2 + i * 0.1); DialogueBox.ReadSeconds += 8f; Stat("beep", 1); } break;
+                case "sunrise": row.World += R(22f, 34f); DialogueBox.ReadSeconds += 48f; GameState.Flags["why"] = 1 + rng.Next(3); GameState.Reputation += 5; Stat("sunrise", 1); break;
+                case "antenna": row.World += 14f; for (int i = 0; i < 3; i++) { row.World += R(11f, 22f) + i * 2f; DialogueBox.ReadSeconds += 9f; Stat("antenna", 1); } break;
+                case "pad": row.World += 20f; for (int i = 0; i < 5; i++) { row.World += R(8f, 18f); Stat("pad", 1); } break;
                 // v0.74 第 2 章
                 case "sign": row.World += 14f; for (int i = 0; i < 5; i++) { row.World += R(13f, 28f) + 5f; Stat("sign", 1); } break;
                 case "leakfix": for (int i = 0; i < 4; i++) { row.World += R(9f, 17f) + 5f; Stat("leakfix", 1); } break;
@@ -317,6 +327,7 @@ namespace MarsDiner
                 if (q.Chapter >= 6 && qk.StartsWith("got_") && ready) goal = 110;
                 if (qk.StartsWith("dish_") && q.Site != null && ready) goal = dishOther ? (GameState.Storage["pepper"] < 5 && qk == "dish_saltgrill" ? 122 : 60) : 100;
                 if ((qk == "got_q_scout" || qk == "got_q_icesample" || qk == "got_q_brace" || qk == "got_q_supply") && ready) goal = 60;
+                if (qk == "got_q_core" || qk == "got_q_bigrock") goal = 26; // v0.75
                 if (qk == "got_microbe" && ready) goal = 85;
                 if (qk == "got_q_spore" && ready) goal = 94;
                 if (qk == "got_q_lavarock" && ready) goal = 122;
@@ -366,6 +377,10 @@ namespace MarsDiner
                 if (ox > fight * 1.2f + hurt + reserve(m)) { pass(fight); ox -= hurt; Stat(boss == "guardian" ? "boss" : "boss_" + boss, 1); }
             }
             if (q != null && qk == "got_q_scout" && m >= 44) while (Story.Progress(q) < q.Target && ox > reserve(m) + 25f) { pass(R(9f, 20f)); ox -= 10f; Stat("got_q_scout", 1); }
+            // v0.75 岩心、大岩石（一次最多 3 個）、電擊網（3 次中 2 次）、插火把
+            if (q != null && (qk == "got_q_core" || qk == "got_q_bigrock") && m >= 12) for (int i = 0; i < 3 && Story.Progress(q) < q.Target && ox > reserve(m) + 20f; i++) { pass(R(14f, 28f)); Stat(qk, 1); }
+            if (q != null && qk == "netted") { if (Kitchen.Nets == 0) Kitchen.Nets += 3; while (Kitchen.Nets > 0 && Story.Progress(q) < q.Target && ox > reserve(m) + 14f) { pass(R(8f, 18f)); Kitchen.Nets--; if (rng.NextDouble() < 0.67) { Stat("netted", 1); give("meat"); give("meat"); } } }
+            if (q != null && qk == "torch_placed") { int n = Math.Min(q.Target, GameState.Torches); pass(n * 2f); GameState.Torches -= n; Stat("torch_placed", n); if (GameState.Torches < 10) { GameState.Torches += 10; GameState.Money -= Math.Min(GameState.Money, GameState.TorchPrice); } }
             // v0.74 冰樣（一層一份，一次最多 4 份）、支撐架（按住不放）、埋在石頭裡的補給箱
             if (q != null && qk == "got_q_icesample" && m >= 44) for (int i = 0; i < 4 && Story.Progress(q) < q.Target && ox > reserve(m) + 16f; i++) { pass(R(9f, 20f)); Stat("got_q_icesample", 1); }
             if (q != null && qk == "got_q_brace" && m >= 44) for (int i = 0; i < 2 && Story.Progress(q) < q.Target && ox > reserve(m) + 22f; i++) { do pass(R(11f, 22f)); while (rng.NextDouble() < 0.15); Stat("got_q_brace", 1); }
@@ -461,6 +476,7 @@ namespace MarsDiner
             bool special = Story.NightQuest() != null && Story.NightQuest().Goal == Goal.MaxStat;
             // v0.69 停電（發電機熄火約 3 秒搖得回來）、觀光團、菜色
             bool candle = DailyEvents.Is("night_blackout") || (q != null && (q.Id == "c1_blackout" || q.Id == "c2_coldnight")); float powerT = 16f, outT = 0; var kinds = new HashSet<string>(); int tour = 0, tourOk = 0; bool toured = false;
+            bool shift = q != null && q.Id == "c1_shift"; int ship = 0; float shipT = 4f; // v0.75 換班日：一船五個人，四趟
             while (left > 0)
             {
                 if (candle) { if (outT > 0) outT -= dt; else { powerT -= dt; if (powerT <= 0) { outT = R(2f, 4f); powerT = R(17f, 26f); } } }
@@ -472,6 +488,20 @@ namespace MarsDiner
                 }
                 left -= dt; spawnT -= dt; clickCd -= dt;
                 if (cs.All(c => c.State == 3) && !stock.Any(kv => kv.Value > 0)) row.Idle += dt;
+                if (shift && ship < 4)
+                {
+                    spawnT = 6f; shipT -= dt;
+                    if (ship > 0 && shipT > 10f && cs.All(c => c.State == 3)) shipT = 10f;
+                    if (shipT <= 0)
+                    {
+                        ship++; shipT = Math.Max(18f, (left - 22f) / (4 - ship + 1));
+                        for (int i = 0; i < 5 && cs.Count(c => c.State < 3) < GameState.Seats; i++)
+                        {
+                            var opt = new List<string>(); foreach (var kv in stock) for (int k = 0; k < kv.Value - cs.Count(c => c.State < 2 && c.Dish == kv.Key); k++) opt.Add(kv.Key);
+                            if (opt.Count > 0) cs.Add(new C { Dish = opt[rng.Next(opt.Count)], Pat = 32f * GameState.PatienceMult, Max = 32f * GameState.PatienceMult, T = R(2f, 4.2f) + i * 0.5f, Tip = 1.5f });
+                        }
+                    }
+                }
                 if (spawnT <= 0)
                 {
                     spawnT = R(Pacing.SpawnMin, Pacing.SpawnMax) * Pacing.RushMult(1f - left / nightLen) * Pacing.RepSpawn(GameState.Reputation) * GameState.SpawnMult * (special ? 0.8f : 1f);

@@ -111,9 +111,10 @@ namespace MarsDiner
             {
                 case Goal.Stat: return Stat(q.Key) - GameState.Flag("qb");
                 case Goal.MaxStat:
+                    if (q.Key == "gear") return GameState.Levels.Values.Sum(); // v0.75 升級過幾次裝備
                     if (q.Key == "beacondeep") return Elevator.Deepest >= BeaconDeep || Elevator.Count >= Elevator.Max ? 1 : 0; // v0.73（四座都架滿了也算）
                     return Stat(q.Key);
-                case Goal.Rep: return GameState.Reputation;
+                case Goal.Rep: return GameState.Reputation - GameState.Flag("qb");
                 case Goal.Money: return GameState.Money;
                 case Goal.Build: return GameState.Has(q.Key) ? 1 : 0;
                 case Goal.Have: return HaveCount(q.Key);
@@ -141,7 +142,7 @@ namespace MarsDiner
             if ((q.Key == "duel1" || q.Key == "duel2") && !DuelTonight) return null; // v0.72：今晚沒有應戰
             return q.Night != null || q.NightServed || (q.Goal == Goal.MaxStat && NightKeys.Contains(q.Key)) ? q : null;
         }
-        static readonly string[] NightKeys = { "duel1", "duel2", "fest", "banquet", "heartfest", "party", "crystaldinner", "vip", "candle", "helpnight", "calmnight", "sweetnight", "coldnight" };
+        static readonly string[] NightKeys = { "duel1", "duel2", "fest", "banquet", "heartfest", "party", "crystaldinner", "vip", "candle", "helpnight", "calmnight", "sweetnight", "coldnight", "shiftnight" };
 
 
 
@@ -183,7 +184,7 @@ namespace MarsDiner
             switch (q.Goal)
             {
                 case Goal.Build: return p >= 1 ? "已完成" : "尚未建造";
-                case Goal.Rep: return "★" + p + " / ★" + q.Target;
+                case Goal.Rep: return "聲望 +" + Mathf.Max(0, p) + " / +" + q.Target;
                 case Goal.Money: return "$" + p + " / $" + q.Target;
                 case Goal.Have: return (q.Key == "money" ? "$" + p + " / $" + q.Target : p + " / " + q.Target);
                 case Goal.MaxStat:
@@ -250,9 +251,11 @@ namespace MarsDiner
                 ChapterScenes.AddStart(lines, q.Chapter); // v0.43 章節開頭過場（卡片＋大頭像劇情）
             if (q.Intro != null) lines.AddRange(q.Intro);
             lines.Add(new Line { Text = "【新任務】" + Ui.Y(q.Title) + "\n" + q.Desc + "\n<color=#8a93a8>獎勵：" + RewardText(q) + "</color>" });
-            Set("qb", q.Goal == Goal.Stat ? Stat(q.Key) : 0);
+            Set("qb", Base(q));
             Set("qstate", 1);
         }
+        /// <summary>接任務時記下的起點（從這裡開始算）。</summary>
+        static int Base(QuestDef q) { return q.Goal == Goal.Stat ? Stat(q.Key) : q.Goal == Goal.Rep ? GameState.Reputation : 0; }
 
         // ---------------------------------------------------------------- 找 NPC 對話（開放世界）
 
@@ -416,13 +419,13 @@ namespace MarsDiner
         /// <summary>除錯用：直接接下一個特別夜的任務（依序輪流），晚上開店就能測。</summary>
         public static string DebugNextSpecialNight()
         {
-            string[] ids = { "c1_serve", "c1_blackout", "c2_coldnight", "c2_party", "c3_dinner", "c4_secret", "c4_vip", "c5_sweet", "c5_feast", "c6_duel", "c7_fest", "c8_duel", "c9_victor", "c9_relief", "c10_banquet" };
+            string[] ids = { "c1_shift", "c1_serve", "c1_blackout", "c2_coldnight", "c2_party", "c3_dinner", "c4_secret", "c4_vip", "c5_sweet", "c5_feast", "c6_duel", "c7_fest", "c8_duel", "c9_victor", "c9_relief", "c10_banquet" };
             string id = ids[debugNight++ % ids.Length];
             int i = Array.FindIndex(Quests, x => x.Id == id);
             Set("opening", 1);
             Set("quest", i);
             var nq = Quests[i];
-            Set("qb", nq.Goal == Goal.Stat ? Stat(nq.Key) : 0);
+            Set("qb", Base(nq));
             Set("qstate", 1);
             Set("duel_wait", 0);
             return nq.Title;
@@ -449,7 +452,7 @@ namespace MarsDiner
             if (i < 0) return false;
             Set("opening", 1);
             Set("quest", i);
-            Set("qb", Quests[i].Goal == Goal.Stat ? Stat(Quests[i].Key) : 0);
+            Set("qb", Base(Quests[i]));
             Set("qstate", 1);
             return true;
         }

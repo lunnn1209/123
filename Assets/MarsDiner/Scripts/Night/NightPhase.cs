@@ -69,6 +69,7 @@ namespace MarsDiner
             {
                 case "c1_blackout": rate = 0.7f; return SURVEY;
                 case "c1_serve": rate = 0.7f; return SURVEY;
+                case "c1_shift": rate = 1f; return SURVEY; // v0.75
                 case "c2_coldnight": rate = 0.65f; return SETTLER; // v0.74
                 case "c2_party": return SETTLER;
                 case "c3_dinner": return GUROO_FAMILY;
@@ -371,7 +372,7 @@ namespace MarsDiner
             tAnim += dt;
             timeLeft -= dt;
             if (timeLeft <= 0) { End(); return; }
-            if (!rushSaid && Pacing.IsRush(1f - timeLeft / nightLength))
+            if (!rushSaid && !shift && Pacing.IsRush(1f - timeLeft / nightLength))
             {
                 rushSaid = true; // v0.68 尖峰時段：中段客人變多
                 Sfx.Play("goal", 0.8f);
@@ -405,7 +406,8 @@ namespace MarsDiner
             chef.transform.localPosition = new Vector3(chefX, 0.3f + (cooking != "" ? Mathf.Abs(Mathf.Sin(tAnim * 10f)) * 0.05f : 0f), COUNTER_Z + 0.85f);
 
             spawnT -= dt;
-            if (spawnT <= 0)
+            if (UpdateShift(dt)) { } // v0.75 換班日：一船一船來
+            else if (spawnT <= 0)
             {
                 TrySpawn();
                 spawnT = UnityEngine.Random.Range(Pacing.SpawnMin, Pacing.SpawnMax) * Pacing.RushMult(1f - timeLeft / nightLength) * Pacing.RepSpawn(GameState.Reputation) * GameState.SpawnMult * (Story.NightQuest() != null && Story.NightQuest().Goal == Goal.MaxStat ? 0.8f : 1f);
