@@ -209,7 +209,7 @@ namespace MarsDiner
                 DialogueBox.Play(new[]
                 {
                     new Line { Speaker = "kettle", Text = "主廚！殖民地的頻道每天都會推一道「今晚熱門菜」" + (t != null ? "，今天是" + Ui.Y(t.Name) : "") + "。放進菜單的話售價 ×1.5，沒放的話客人會失望喔。" },
-                    new Line { Speaker = "kettle", Text = "地底按 " + Ui.Key("Q") + " 丟電擊網，可以活捉甲殼蟲！活捉的是" + Ui.Y("極品★") + "食材，做成的菜也是 ×1.5。收成時也有機會收到極品。" },
+                    new Line { Speaker = "kettle", Text = "地底按 " + Ui.Key("Q") + " 丟電擊網，可以活捉生物！活捉的是" + Ui.Y("極品★") + "食材，做成的菜也是 ×1.5。收成時也有機會收到極品。" },
                     new Line { Speaker = "kettle", Text = "還有，家裡牆上的" + Ui.Y("開墾紀錄牆") + "：把收成和礦物交上去，就能拿到加工機、多一格菜單之類的好東西！" },
                 }, null);
             }
@@ -232,7 +232,16 @@ namespace MarsDiner
                 GameState.Flags["tip_v44"] = 1;
                 DialogueBox.Play(new[]
                 {
-                    new Line { Speaker = "kettle", Text = "主廚！小鍋做了一本" + Ui.Y("行事曆") + "，按 " + Ui.Key("C") + " 就能看。每一季都有一個節慶，還有大家登陸火星的紀念日！" },
+                    new Line { Speaker = "kettle", Text = "主廚！小鍋做了一本" + Ui.Y("行事曆") + "，按 " + Ui.Key("C") + " 就能看。每一季都有一個節慶！" },
+                }, null);
+            }
+            // v0.76：有居民搬來以後才教請客
+            if (GameState.Flag("tip_gift") == 0 && Colony.Arrived("farmer") && !DialogueBox.Active)
+            {
+                GameState.Flags["tip_gift"] = 1;
+                DialogueBox.Play(new[]
+                {
+                    new Line { Speaker = "kettle", Text = "主廚！有鄰居了！行事曆（" + Ui.Key("C") + "）上，小鍋把大家登陸火星的紀念日都記好了！" },
                     new Line { Speaker = "kettle", Text = "走到居民旁邊按 " + Ui.Key("Q") + " 可以" + Ui.Y("請他吃一道菜") + "。每個人都想念地球的家鄉菜，做對了信任會大增，登陸紀念日還會加倍喔！" },
                 }, null);
             }
@@ -721,7 +730,7 @@ namespace MarsDiner
             DialogueBox.Play(new[]
             {
                 new Line { Text = "<size=34>" + fes.Name + "</size>\n\n" + fes.Desc },
-                new Line { Speaker = "kettle", Text = fes.Id == "sowing" && !Colony.Arrived("lia") ? "嗶嗶！今天是「地球連線日」！軌道站把天線借給我們，可以跟地球的家人視訊。地球也寄來了種子：種子攤半價，小鍋還幫你領了一包當季種子！" : fes.Morning }, // v0.75 第 1 章還沒有別人
+                new Line { Speaker = "kettle", Text = Colony.Arrived("lia") ? fes.Morning : fes.Alone ?? fes.Morning }, // v0.75 第 1 章還沒有別人
             }, null);
         }
 

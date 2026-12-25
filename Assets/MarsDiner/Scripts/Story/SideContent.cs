@@ -29,7 +29,11 @@ namespace MarsDiner
         // ================================================================ 季節
         public const int SeasonLen = 14;
         public static readonly string[] SeasonNames = { "春分季", "盛夏季", "沙暴季", "寒霜季" };
-        public static int Season { get { return ((GameState.Day - 1) / SeasonLen) % 4; } }
+        /// <summary>v0.76：你在沙暴季降落（第 1 章的第一場沙塵暴、第 2 章的寒流才對得上季節）。</summary>
+        public const int FirstSeason = 2;
+        /// <summary>第 day 天是哪一季。</summary>
+        public static int SeasonOf(int day) { return ((day - 1) / SeasonLen + FirstSeason) % 4; }
+        public static int Season { get { return SeasonOf(GameState.Day); } }
         public static int DayInSeason { get { return (GameState.Day - 1) % SeasonLen + 1; } }
         public static string SeasonText { get { return SeasonNames[Season] + " 第 " + DayInSeason + " 天"; } }
 
@@ -37,7 +41,6 @@ namespace MarsDiner
         static readonly Dictionary<string, int[]> CropSeasons = new Dictionary<string, int[]>
         {
             { "wheat", new[] { 0, 2 } },
-            { "potato", new[] { 0, 1, 2 } },
             { "tomato", new[] { 1, 2 } },
             { "strawberry", new[] { 3, 0 } },
             { "iceberry", new[] { 0, 1, 2, 3 } }, // v0.70：耐寒，一年四季都能種
@@ -45,8 +48,19 @@ namespace MarsDiner
         public static bool InSeason(string crop)
         {
             int[] s;
-            if (!Story.AllDone && Story.State == 1 && Story.Current.Goal == Goal.Have && Story.Current.Key == crop) return true; // v0.69：主線要交的作物，不管季節都買得到種子
+            if (QuestNeeds(crop)) return true; // v0.69：主線要用的作物，不管季節都買得到種子
             return !CropSeasons.TryGetValue(crop, out s) || s.Contains(Season);
+        }
+        /// <summary>現在的主線任務要用這種作物（交貨、出指定的菜、小小客人之夜的甜點）。</summary>
+        static bool QuestNeeds(string crop)
+        {
+            if (Story.AllDone || Story.State != 1) return false;
+            var q = Story.Current;
+            if (q.Goal == Goal.Have) return q.Key == crop;
+            if (q.Key == "sweetnight") return crop == "strawberry";
+            if (!q.Key.StartsWith("dish_")) return false;
+            var r = GameState.Recipe(q.Key.Substring(5));
+            return r != null && r.Needs.ContainsKey(crop);
         }
         public static string CropSeasonText(string crop)
         {

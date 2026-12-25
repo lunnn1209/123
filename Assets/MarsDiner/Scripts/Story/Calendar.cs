@@ -8,7 +8,7 @@ namespace MarsDiner
 {
     public class FestivalDef
     {
-        public string Id, Name, Desc, Morning;
+        public string Id, Name, Desc, Morning, Alone; // Alone：第 1 章只有你和小鍋的時候講的
         public int Season, Day;
     }
 
@@ -34,20 +34,32 @@ namespace MarsDiner
         {
             new FestivalDef { Id = "sowing", Name = "地球連線日", Season = 0, Day = 8,
                 Desc = "種子攤半價，早上送一包當季種子；晚上客人多 25%。",
-                Morning = "嗶嗶！今天是「地球連線日」！大家會跟地球的家人視訊。地球也寄來了種子：種子攤半價，小鍋還幫你領了一包當季種子！" },
+                Morning = "嗶嗶！今天是「地球連線日」！大家會跟地球的家人視訊。地球也寄來了種子：種子攤半價，小鍋還幫你領了一包當季種子！",
+                Alone = "嗶嗶！今天是「地球連線日」！軌道站把天線借給我們，可以跟地球的家人視訊。地球也寄來了種子：種子攤半價，小鍋還幫你領了一包當季種子！" },
             new FestivalDef { Id = "feast", Name = "火星年慶典", Season = 1, Day = 10,
                 Desc = "晚上小費 ×1.5、客人多 30%。",
-                Morning = "嗶嗶！今天是一年一度的「火星年慶典」！全殖民地都在慶祝又撐過了一個火星年。晚上客人會變多，小費也特別大方。主廚，火力全開吧！" },
-            new FestivalDef { Id = "lantern", Name = "沙塵暴祭", Season = 2, Day = 7,
+                Morning = "嗶嗶！今天是一年一度的「火星年慶典」！全殖民地都在慶祝，這個火星年快要平安過完了。晚上客人會變多，小費也特別大方。主廚，火力全開吧！" },
+            new FestivalDef { Id = "lantern", Name = "沙塵暴祭", Season = 2, Day = 13,
                 Desc = "早上送 5 支火把；晚上菜價 ×1.3。",
-                Morning = "嗶……今天是「沙塵暴祭」。大家會在窗邊點燈，祈求沙暴早點過去，晚上再一起吃頓熱的。小鍋幫你領了 5 支火把！" },
+                Morning = "嗶……今天是「沙塵暴祭」。大家會在窗邊點燈，祈求沙暴早點過去，晚上再一起吃頓熱的。小鍋幫你領了 5 支火把！",
+                Alone = "嗶……今天是「沙塵暴祭」。勘測隊說，軌道站每年這一天都會在窗邊點燈，祈求沙暴早點過去。小鍋也在餐館的窗邊點了一盞！還幫你領了 5 支火把！" },
             new FestivalDef { Id = "icelight", Name = "雙月夜", Season = 3, Day = 12,
                 Desc = "早上送 6 個冰晶；晚上小費 ×1.3。",
-                Morning = "嗶嗶！今天是「雙月夜」！火衛一和火衛二會一起掛在天上，大家會用冰晶做燈籠來賞月。小鍋領到 6 個冰晶，晚上客人的小費也會比較多喔！" },
+                Morning = "嗶嗶！今天是「雙月夜」！火衛一和火衛二會一起掛在天上，大家會用冰晶做燈籠來賞月。小鍋領到 6 個冰晶，晚上客人的小費也會比較多喔！",
+                Alone = "嗶嗶！今天是「雙月夜」！火衛一和火衛二會一起掛在天上。勘測隊說晚上要來餐館賞月，小鍋領到 6 個冰晶做燈籠，今晚的小費也會比較多喔！" },
         };
 
         public static FestivalDef FestivalOn(int season, int day) { return Festivals.FirstOrDefault(f => f.Season == season && f.Day == day); }
-        public static FestivalDef Today { get { return FestivalOn(SideContent.Season, SideContent.DayInSeason); } }
+        public static FestivalDef Today
+        {
+            get
+            {
+                var f = FestivalOn(SideContent.Season, SideContent.DayInSeason);
+                return f != null && Held(f) ? f : null;
+            }
+        }
+        /// <summary>v0.76：現在辦不辦這個節慶。大沙暴的時候都停辦；還沒遇過第一場沙塵暴，就沒有沙塵暴祭。</summary>
+        public static bool Held(FestivalDef f) { return !Story.Storm && (f.Id != "lantern" || Colony.Legacy || Story.Reached("c1_panels")); }
         public static bool Is(string id) { var f = Today; return f != null && f.Id == id; }
 
         // ---- 節慶效果（DailyEvents 的倍率會乘上這些）
@@ -146,7 +158,7 @@ namespace MarsDiner
             int d = GameState.Flag("arr_day_" + id);
             GiftTaste t;
             if (d > 0) return d;
-            return Tastes.TryGetValue(id, out t) ? t.Season * SideContent.SeasonLen + t.Day : 0;
+            return Tastes.TryGetValue(id, out t) ? (t.Season - SideContent.FirstSeason + 4) % 4 * SideContent.SeasonLen + t.Day : 0;
         }
 
         /// <summary>登陸紀念日：搬來之後，每個火星年的同一天。搬來的當天不算。</summary>
@@ -162,7 +174,7 @@ namespace MarsDiner
         public static string BirthdayText(string id)
         {
             int d = LandingDay(id) - 1;
-            return d < 0 ? "" : SideContent.SeasonNames[d / SideContent.SeasonLen % 4] + " 第 " + (d % SideContent.SeasonLen + 1) + " 天";
+            return d < 0 ? "" : SideContent.SeasonNames[SideContent.SeasonOf(d + 1)] + " 第 " + (d % SideContent.SeasonLen + 1) + " 天";
         }
 
         public static string[] BirthdaysOn(int season, int day)
@@ -364,7 +376,8 @@ namespace MarsDiner
                     cl.childForceExpandHeight = false;
                     Ui.Label(cell.transform, d == today ? "<color=#ffd24a>" + d + "　今天</color>" : (d < today ? "<color=#8a93a8>" + d + "</color>" : d + ""), 18);
                     string body = "";
-                    if (f != null) body += "<color=#ffd24a>" + f.Name + "</color>\n";
+                    if (f != null && (Calendar.Held(f) || d > today && !Story.Storm)) body += "<color=#ffd24a>" + f.Name + "</color>\n";
+                    else if (f != null && Story.Storm) body += "<color=#8a93a8>" + f.Name + "\n沙暴停辦</color>\n";
                     foreach (var id in bd) body += "<color=#ff8ab0>" + TownsfolkData.Get(id).Name + "登陸日</color>\n";
                     Ui.Label(cell.transform, "<size=14>" + body.TrimEnd('\n') + "</size>", 14);
                 }
@@ -373,7 +386,7 @@ namespace MarsDiner
             Ui.Label(v.transform, "四季節慶", 22, Ui.Yellow);
             foreach (var f in Calendar.Festivals)
                 Ui.Label(v.transform, SideContent.SeasonNames[f.Season] + " 第 " + f.Day + " 天　" + Ui.Y(f.Name) + "　<size=16>" + f.Desc + "</size>", 18);
-            Ui.Label(v.transform, "居民的登陸紀念日與口味（靠近居民按 " + Ui.Key("Q") + " 請他吃一道菜，登陸紀念日當天信任加倍）", 22, Ui.Yellow);
+            if (TownsfolkData.All.Any(d => Colony.Arrived(d.Id))) Ui.Label(v.transform, "居民的登陸紀念日與口味（靠近居民按 " + Ui.Key("Q") + " 請他吃一道菜，登陸紀念日當天信任加倍）", 22, Ui.Yellow);
             foreach (var d in TownsfolkData.All)
             {
                 if (!Colony.Arrived(d.Id)) continue;

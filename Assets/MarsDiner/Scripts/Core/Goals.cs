@@ -123,7 +123,7 @@ namespace MarsDiner
             new Daily { Stat = "served", Text = "出餐 {0} 份", Min = 10, Max = 34, Ok = () => Diner },
             new Daily { Stat = "trend", Text = "賣出 {0} 份今晚熱門菜", Min = 3, Max = 10, Ok = () => Diner && Kitchen.Trend != null },
             new Daily { Stat = "prime_served", Text = "端出 {0} 份極品★料理", Min = 2, Max = 4, Ok = () => Diner },
-            new Daily { Stat = "netted", Text = "用電擊網活捉 {0} 隻甲殼蟲", Min = 1, Max = 3, Ok = () => Kitchen.Nets > 0 },
+            new Daily { Stat = "netted", Text = "用電擊網活捉 {0} 隻生物", Min = 1, Max = 3, Ok = () => Kitchen.Nets > 0 },
             new Daily { Stat = "harvested", Text = "收成 {0} 個作物", Min = 6, Max = 24, Ok = () => Farm },
             new Daily { Stat = "ore", Text = "帶回 {0} 個礦物", Min = 8, Max = 26, Ok = () => true },
             new Daily { Stat = "got_ice", Text = "帶回 {0} 個冰晶", Min = 3, Max = 6, Ok = () => true },

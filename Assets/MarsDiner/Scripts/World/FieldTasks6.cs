@@ -104,7 +104,7 @@ namespace MarsDiner
                     break;
                 case FieldSpot.Kind.Seats:
                     SeatPanel.Open(transform, i, () => DoneV73(f, "seats", true, i == 0
-                        ? new[] { L("kettle", "第一桌好了！隊長說，他們在軌道站都是飄著吃飯。已經四個月，沒有好好坐在椅子上了。") }
+                        ? new[] { L("kettle", "第一桌好了！隊長說，他們在軌道站都是飄著吃飯。所以每天下來，第一件事就是找一張椅子，好好坐下。") }
                         : i == 1 ? new[] { L("kettle", "第二桌好了！小鍋去問了老丁那個企鵝的笑話。"), L("kettle", "……小鍋現在懂阿嵐了。") }
                         : new[] { N("最後一桌也排好了。小鍋把椅子數了一遍，又去搬了一張過來。"), L("kettle", "多一張，放旁邊。萬一，還有人要來呢？") }));
                     break;
