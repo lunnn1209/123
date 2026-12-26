@@ -22,12 +22,8 @@ namespace MarsDiner
             GameManager.I.SetAmbient(GameState.Hex("#3a4468"));
             // 大暖爐：左邊兩張桌子中間的後面，不擋招牌
             float x = (TABLE_X[0] + TABLE_X[1]) / 2f, z = TABLE_Z + 2.1f;
-            var iron = Art.Solid(GameState.Hex("#4a4e5c"), 0.35f);
-            Art.Cylinder(world, new Vector3(x, 0.95f, z), new Vector3(1.3f, 0.95f, 1.3f), iron, "heater");
-            Art.Cylinder(world, new Vector3(x, 2.3f, z), new Vector3(0.34f, 0.5f, 0.34f), iron, "chimney");
-            Art.Box(world, new Vector3(x, 2.75f, z + 0.6f), new Vector3(0.34f, 0.34f, 1.5f), iron, "chimney_wall"); // 接到後面的牆
-            Art.Box(world, new Vector3(x, 0.95f, z - 0.62f), new Vector3(0.78f, 0.62f, 0.12f), Art.Solid(GameState.Hex("#23252e"), 0.2f), "door");
-            heaterFire = Art.Box(world, new Vector3(x, 0.95f, z - 0.69f), new Vector3(0.6f, 0.44f, 0.06f), Art.Glow(null, GameState.Hex("#ff8a3a"), 3.2f, false), "fire");
+            Art.Stand("n_heater_off", world, new Vector3(x, 0, z));
+            heaterFire = Art.Stand("n_heater_on", world, new Vector3(x, 0, z - 0.02f), 1.2f).gameObject; // 有電的時候蓋在熄火的圖上面
             heaterLight = Art.PointLight(world, new Vector3(x, 1.7f, z - 1.6f), GameState.Hex("#ff9a4a"), 11f, 3.2f, false);
             // 結霜：從畫面四周往中間長（熄火越久越厚）
             frost = Ui.Image(canvas.transform, "frost_frame", Color.clear, false);

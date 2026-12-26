@@ -88,10 +88,7 @@ namespace MarsDiner
             var st = new GameObject("beacon_" + i).transform;
             st.SetParent(world, false);
             st.localPosition = new Vector3(x0 + Elevator.W / 2f, -r, 0);
-            Art.Box(st, new Vector3(0, 1.4f, 0.9f), new Vector3(1.2f, 1.6f, 0.1f), Art.Solid(GameState.Hex("#3a3f4c"), 0.5f, 0.6f), "panel");
-            Art.Box(st, new Vector3(0, 1.6f, 0.84f), new Vector3(0.8f, 0.5f, 0.05f), Art.Glow(null, col, 2.4f, false), "screen");
-            Art.Box(st, new Vector3(0, 2.8f, 0.9f), new Vector3(0.12f, 0.9f, 0.12f), Art.Solid(GameState.Hex("#7c8394"), 0.45f, 0.5f), "mast");
-            Art.Box(st, new Vector3(0, 3.25f, 0.9f), new Vector3(0.3f, 0.3f, 0.3f), Art.Glow(null, col, 3f, false), "lamp");
+            Art.Stand("d_beacon", st, new Vector3(0, 0, 0.9f));
             stationLights.Add(Art.PointLight(st, new Vector3(0, 2.2f, -0.8f), col, 5f, 1.2f));
         }
 

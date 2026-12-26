@@ -79,10 +79,17 @@ namespace MarsDiner
         {
             Open = true;
             opened = Time.unscaledTime;
+            Sharp(FilterMode.Point);
             StartCoroutine(Play());
         }
 
-        void OnDestroy() { Open = false; }
+        void OnDestroy() { Open = false; Sharp(FilterMode.Bilinear); }
+
+        /// <summary>v0.80：特寫會把圖放很大，這段時間改用銳利的放大，像素邊緣才不會糊。</summary>
+        void Sharp(FilterMode m)
+        {
+            foreach (var n in new[] { Dish.Icon, CustSprite }) if (!string.IsNullOrEmpty(n) && Art.Ppu(n) > Art.PPU) Art.Tex(n).filterMode = m;
+        }
 
         IEnumerator Play()
         {

@@ -18,21 +18,21 @@ def head(c, skin, cy=21, rx=13, ry=12.5):
     for sx in (-1, 1): c.fill(ell(24 + sx * (rx - .4), cy + 2.5, 2.4, 3), skin, depth=2)
     return c.fill(ell(24, cy, rx, ry), skin, depth=12, gain=.62)
 def face(c, cy=21, eye='#2a1c2c', brow=None, mouth='smile', blush=True, glasses=None, wide=5.2):
-    for sx in (-1, 1):
-        x = 24 + sx * wide - .5
-        for dy in range(4): c.dot(x, cy + 1 + dy, eye); c.dot(x + 1, cy + 1 + dy, eye)
-        c.dot(x, cy + 1, '#ffffff')
-        if brow: c.seg(x - 1, cy - 2.2, x + 2, cy - 2.2, brow)
-        if blush: c.dot(x + sx * 3, cy + 6, '#f0907e'); c.dot(x + sx * 3 + 1, cy + 6, '#f0907e')
+    """五官：一格一格點上去的。中間的分界線是 X，左右對稱。"""
+    X, Y = c.at(24, cy + 1.4); d = max(1, int(wide * c.k)); f = c.k / .5
+    P = lambda i, y, k: (c.pix(X + i, y, k), c.pix(X - 1 - i, y, k))
+    for y in range(max(2, round(2 * f))): P(d, Y + y, eye)
+    n = max(2, round(2 * f))
+    if brow: P(d, Y - 2, brow); P(d + 1, Y - 2, brow)
+    if blush: P(d + 1, Y + n, '#f0907e')
     if glasses:
-        for sx in (-1, 1):
-            x = 24 + sx * wide; R = 3.6
-            for a in range(0, 360, 14): c.dot(x + R * 1.1 * math.cos(math.radians(a)), cy + 2.8 + R * math.sin(math.radians(a)), glasses)
-        c.seg(23, cy + 2, 25, cy + 2, glasses)
-    m = '#a04a44'
-    if mouth == 'smile': c.dot(22, cy + 7, m); c.seg(23, cy + 8, 25, cy + 8, m); c.dot(26, cy + 7, m)
-    elif mouth == 'flat': c.seg(22, cy + 7.5, 26, cy + 7.5, m)
-    elif mouth == 'grin': c.flat(rrect(21, cy + 6.5, 27, cy + 9.4, 1), '#ffffff'); c.seg(21, cy + 6, 27, cy + 6, m)
+        for y in (0, 1): P(d + 1, Y + y, '#d8f0fa'); P(d - 1, Y + y, glasses); P(d + 2, Y + y, glasses)
+        for i in (d, d + 1): P(i, Y - 1, glasses); P(i, Y + 2, glasses)
+        c.pix(X, Y, glasses); c.pix(X - 1, Y, glasses)
+    m = '#a04a44'; M = Y + n + 1
+    if mouth == 'smile': P(0, M, m); P(1, M - 1, m)
+    elif mouth == 'flat': P(0, M, m)
+    elif mouth == 'grin': P(0, M - 1, m); P(1, M - 1, m); P(0, M, '#ffffff'); P(1, M, '#ffffff')
 
 def lia(c, st=0):
     H = '#6b3f2c'; U = '#2f4f8f'
@@ -93,11 +93,16 @@ def folk(c, st=0, body='#7fd060', cloak='#6a4a9a', tip='#d8ffb0', trim='#f2c14e'
         c.fill([(x - w / 2, y + 2), (x - w / 2 + l * .55, y - hh * .55), (x + l, y - hh), (x + w / 2 + l * .6, y - hh * .5), (x + w / 2, y + 3)], tip, depth=2.6)
         c.seg(x + l * .3, y - hh * .1, x + l * .85, y - hh * .75, '#ffffff')
     c.fill(smooth([(10, 21), (12, 12), (24, 7.5), (36, 12), (38, 21), (34.5, 30), (24, 35.5), (13.5, 30)]), body, depth=11)
-    for sx in (-1, 1):
-        x = 24 + sx * 6.4; c.fill(ell(x, 22, 4.2, 5.4, sx * 14), '#1f1838', depth=2.5, line=False)
-        for a, b in ((-2, -3), (-1, -3), (-2, -2), (-1, -2)): c.dot(x + a, 22 + b, '#ffffff')
-        c.dot(x + 1, 25, '#9a86f0'); c.dot(x + 2, 24, '#9a86f0')
-    c.seg(22, 30.5, 25, 30.5, mix(body, INK, .6)); c.dot(21, 29.7, mix(body, INK, .6)); c.dot(26, 29.7, mix(body, INK, .6))
+    X, Y = c.at(24, 21.4); w, h = max(2, round(6 * c.k)), max(3, round(8.6 * c.k)); d = max(1, round(3.4 * c.k)); D = '#1f1838'
+    for sx in (-1, 1):                                                  # 大眼睛：左上亮點、下面紫光，圓角
+        for i in range(w):
+            for j in range(h):
+                if i in (0, w - 1) and j in (0, h - 1) and w > 2 and not (i == (0 if sx > 0 else w - 1) and j == h - 1): continue
+                c.pix(X + (d + i if sx > 0 else -1 - d - i), Y - h // 2 + j, D)
+        x0 = X + (d if sx > 0 else -d - w); y0 = Y - h // 2
+        c.pix(x0 + (1 if w > 2 else 0), y0 + (1 if h > 3 else 0), '#ffffff'); c.pix(x0 + w - 2 + (w == 2), y0 + h - 2 + (h == 3), '#a08cf4')
+        if w > 3: c.pix(x0 + 1, y0 + 2, '#ffffff'); c.pix(x0 + 2, y0 + h - 2, '#a08cf4')
+    m = mix(body, INK, .6); q = Y - h // 2 + h; [c.pix(X + i, q + 1, m) for i in (-1, 0)]
     if old: c.fill(smooth([(17, 30), (24, 32), (31, 30), (28, 41), (24, 47), (20, 41)]), '#eef2f8', depth=4); c.fill([limb([(43, 24), (43, 72)], 2.4)], '#8a5c3c', depth=2); c.fill([(43, 11), (47, 19), (43, 26), (39, 19)], '#ff9ac8', depth=4)
 
 def player(c, st=0):
@@ -248,7 +253,15 @@ def alien(c, st=0, body='#6ac85a', suit='#3f5fb0', eyes=2, spots='#a8f07a'):
     c.fill(smooth([(8, 20), (12, 9), (24, 6), (36, 9), (40, 20), (35, 30), (24, 34), (13, 30)]), body, depth=12)
     for x, y, r in ((14, 12.6, 1.7), (33.6, 11.6, 2), (37, 18, 1.4), (11.6, 21, 1.3)): c.fill(ell(x, y, r), spots, depth=1.5, line=False)
     xs = {1: (24,), 2: (17, 31), 3: (14.6, 24, 33.4)}[eyes]
-    for x in xs: r = 6.2 if eyes == 1 else 5 if eyes == 2 else 4; c.fill(ell(x, 20, r, r * 1.08), '#ffffff', depth=5); c.fill(ell(x + .6, 20.6, r * .5, r * .62), '#2a1c4a', shade='flat', line=False); c.dot(x - 1, 18, '#ffffff'); c.dot(x, 18, '#ffffff')
+    for x in xs:
+        X, Y = c.at(x, 20); r = 3 if eyes < 3 else 2
+        for p in range(-r, r):
+            for q in range(-r, r):
+                if r == 3 and p in (-3, 2) and q in (-3, 2): continue
+                c.pix(X + p, Y + q, '#ffffff')
+        for p in (-1, 0):
+            for q in ((-1, 0, 1) if r == 3 else (-1, 0)): c.pix(X + p, Y + q, '#2a1c4a')
+        c.pix(X - 1, Y - 1, '#8a7ac8')
     c.path(smooth([(18, 28), (24, 30.4), (30, 28)], False, 5), mix(body, INK, .65))
 def deleg1(c, st=0):
     U = '#7c8294'; legs(c, '#3c4256', '#22222c', st=st); arms(c, U, SK['pale'], st=st, cuff='#e8c060'); torso(c, U); c.fill([(20, 33), (28, 33), (24, 41)], '#f4f4f8', depth=1.5); c.fill([(23, 35), (25, 35), (25.6, 41), (24, 43), (22.4, 41)], '#34508a', depth=1.5); c.fill(ell(16.6, 41, 2.8), '#59b0f0', depth=2); c.dot(16, 40, '#6ac86a'); c.dot(17, 42, '#6ac86a')
@@ -284,7 +297,7 @@ def player_side(c, st=0, gun=False, jet=False, back=True):
 
 FOLK = {'咕嚕': dict(body='#7fd060', cloak='#6a4a9a', tip='#d8ffb0'), '長老': dict(body='#a8c4e0', cloak='#2f6a64', tip='#e8f8ff', old=True), 'lulu': dict(body='#f08ab0', cloak='#3a8a8a', tip='#ffe0f0'), 'shi': dict(body='#7f98b8', cloak='#7a5a40', tip='#d8e8ff', old=True), 'mimi': dict(body='#f0d870', cloak='#b8506a', tip='#fff8c8'), 'ayin': dict(body='#b090f0', cloak='#3f5fb0', tip='#f0e4ff'), 'hui': dict(body='#9ab0a8', cloak='#55505e', tip='#e0f4ec'), 'guang': dict(body='#8ae0f0', cloak='#d89a3c', tip='#f0ffff'), 'stone': dict(body='#a8d0a0', cloak='#5a6a88', tip='#ecffe0')}
 def make(fn, st=0, w=48, h=74, k=1., extra=None, dx=0, dy=0, **kw):
-    c = Px(w, h, k, dx, dy); fn(c, st, **kw)
+    c = Px(w, h, k, dx, dy, pad=True); fn(c, st, **kw)
     if extra: extra(c)
     return c.image()
 def build():

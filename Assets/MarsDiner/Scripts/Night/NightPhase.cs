@@ -181,7 +181,7 @@ namespace MarsDiner
             cam.transform.position = new Vector3(0, 6.0f, -10.5f);
             cam.transform.rotation = Quaternion.Euler(21f, 0, 0);
             GameManager.I.Sun.intensity = 0.15f;
-            GameManager.I.SetAmbient(GameState.Hex("#3a3448"));
+            GameManager.I.SetAmbient(GameState.Hex("#4c4660"));
 
             int nt = GameState.Tables;
             TABLE_X = nt >= 5 ? new[] { -8f, -4f, 0f, 4f, 8f } : (nt == 4 ? new[] { -7.2f, -2.4f, 2.4f, 7.2f } : new[] { -6f, 0f, 6f });
@@ -225,7 +225,7 @@ namespace MarsDiner
             // 地板、後牆、天花板燈條
             Plane("floor", new Vector3(0, 0, 1f), new Vector3(90, 0, 0), 22f, 11f, Tiled("floor_checker", new Vector2(14, 7)));
             Plane("wall", new Vector3(0, 3.5f, 6f), Vector3.zero, 22f, 7f, Tiled("wall_panel", new Vector2(11, 3.5f)));
-            Art.Box(world, new Vector3(0, 0.45f, 5.9f), new Vector3(22f, 0.9f, 0.2f), Art.Solid(GameState.Hex("#8f3d36"), 0.3f), "wainscot");
+            Plane("wainscot", new Vector3(0, 0.45f, 5.85f), Vector3.zero, 22f, 0.92f, Tiled("n_wains", new Vector2(22, 1)));
             Art.Box(world, new Vector3(0, 6.7f, 5.8f), new Vector3(22f, 0.08f, 0.08f), Art.Glow(null, Ui.Cyan, 3.5f, false), "neon_strip");
             Plane("side_left", new Vector3(-11f, 3.5f, 1f), new Vector3(0, -90, 0), 10f, 7f, Tiled("wall_panel", new Vector2(5, 3.5f)));
 
@@ -241,59 +241,40 @@ namespace MarsDiner
             Art.PointLight(world, new Vector3(0, 3.6f, 4.8f), GameState.Hex("#ff6a9a"), 6f, 2.2f);
 
             // 門
-            Art.Box(world, new Vector3(DOOR_X + 0.4f, 1.6f, 1.2f), new Vector3(0.2f, 3.2f, 1.8f), Art.Solid(GameState.Hex("#3a3f4c"), 0.4f, 0.5f), "door");
-            Art.Box(world, new Vector3(DOOR_X + 0.3f, 3.3f, 1.2f), new Vector3(0.1f, 0.12f, 1.8f), Art.Glow(null, Ui.Cyan, 3f, false), "door_neon");
+            Plane("door", new Vector3(DOOR_X + 0.4f, 1.6f, 1.2f), new Vector3(0, 90, 0), 1.83f, 3.2f, Art.Lit("n_door"));
 
-            // 卡座與桌子
-            var red = Art.Solid(GameState.Hex("#c43a40"), 0.45f);
-            var redDark = Art.Solid(GameState.Hex("#9a2a30"), 0.3f);
-            var tableTop = Art.Solid(GameState.Hex("#e3e6ee"), 0.6f);
-            var steel = Art.Solid(GameState.Hex("#7c8394"), 0.5f, 0.6f);
+            // v0.80：卡座、桌子、吊燈都是像素圖
             foreach (var tx in TABLE_X)
             {
-                Art.Box(world, new Vector3(tx, 0.95f, TABLE_Z), new Vector3(1.5f, 0.1f, 1.2f), tableTop, "table_top");
-                Art.Cylinder(world, new Vector3(tx, 0.45f, TABLE_Z), new Vector3(0.18f, 0.45f, 0.18f), steel, "table_leg");
-                foreach (var side in new[] { -1, 1 })
-                {
-                    float sx = tx + side * 1.45f;
-                    Art.Box(world, new Vector3(sx, 0.22f, TABLE_Z), new Vector3(0.95f, 0.44f, 1.15f), red, "seat");
-                    Art.Box(world, new Vector3(sx + side * 0.58f, 0.75f, TABLE_Z), new Vector3(0.22f, 1.5f, 1.15f), redDark, "backrest");
-                }
-                // 吊燈
-                Art.Cylinder(world, new Vector3(tx, 5.9f, TABLE_Z), new Vector3(0.03f, 0.8f, 0.03f), steel, "cord");
-                Art.Cylinder(world, new Vector3(tx, 5.05f, TABLE_Z), new Vector3(0.7f, 0.12f, 0.7f), Art.Solid(GameState.Hex("#3a3f4c"), 0.5f, 0.5f), "lamp");
-                Art.Cylinder(world, new Vector3(tx, 4.96f, TABLE_Z), new Vector3(0.5f, 0.02f, 0.5f), Art.Glow(null, GameState.Hex("#ffe9a8"), 3f, false), "bulb");
-                Art.PointLight(world, new Vector3(tx, 4.6f, TABLE_Z), GameState.Hex("#ffd9a0"), 7f, 2.6f, false);
+                foreach (var side in new[] { -1, 1 }) Art.Stand("n_booth", world, new Vector3(tx + side * 1.45f, 0, TABLE_Z + 0.25f));
+                Art.Stand("n_table", world, new Vector3(tx, 0, TABLE_Z - 0.1f));
+                Art.Stand("n_lamp", world, new Vector3(tx, 4.85f, TABLE_Z), 1.3f);
+                Art.PointLight(world, new Vector3(tx, 4.2f, TABLE_Z - 1.6f), GameState.Hex("#ffd9a0"), 7f, 2.8f, false);
             }
 
             // 廚房前檯（靠近鏡頭）
-            var counterGo = Art.Box(world, new Vector3(0, COUNTER_TOP / 2, COUNTER_Z), new Vector3(22f, COUNTER_TOP, 1.0f), steel, "counter");
-            counterGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Art.Box(world, new Vector3(0, COUNTER_TOP + 0.04f, COUNTER_Z), new Vector3(22f, 0.08f, 1.05f), tableTop, "counter_top");
-            Art.Box(world, new Vector3(0, 0.15f, COUNTER_Z - 0.52f), new Vector3(22f, 0.06f, 0.04f), Art.Glow(null, Ui.Cyan, 3f, false), "counter_neon");
-            Art.Box(world, new Vector3(-5f, COUNTER_TOP + 0.1f, COUNTER_Z), new Vector3(1.4f, 0.06f, 0.7f), Art.Solid(GameState.Hex("#c99a5a"), 0.2f), "board");
-            Art.Box(world, new Vector3(PASS_X + 1.6f, COUNTER_TOP + 0.09f, COUNTER_Z), new Vector3(4.4f, 0.04f, 0.9f), Art.Glow(null, GameState.Hex("#9fd8ff"), 0.9f, false), "pass");
+            Plane("counter", new Vector3(0, COUNTER_TOP / 2, COUNTER_Z - 0.52f), Vector3.zero, 22f, COUNTER_TOP, Tiled("n_counter", new Vector2(11, 1)));
+            Plane("counter_top", new Vector3(0, COUNTER_TOP + 0.04f, COUNTER_Z), new Vector3(90, 0, 0), 22f, 1.05f, Tiled("n_ctop", new Vector2(11, 1)));
+            Art.Box(world, new Vector3(0, 0.15f, COUNTER_Z - 0.54f), new Vector3(22f, 0.06f, 0.04f), Art.Glow(null, Ui.Cyan, 3f, false), "counter_neon");
+            Plane("board", new Vector3(-5f, COUNTER_TOP + 0.06f, COUNTER_Z), new Vector3(90, 0, 0), 1.42f, 0.71f, Art.Lit("n_board"));
+            Plane("pass", new Vector3(PASS_X + 1.6f, COUNTER_TOP + 0.06f, COUNTER_Z), new Vector3(90, 0, 0), 4.4f, 0.92f, Art.Glow("n_pass", Color.white, 0.95f, false));
             foreach (var px in POT_X)
             {
-                Art.Cylinder(world, new Vector3(px, COUNTER_TOP + 0.1f, COUNTER_Z), new Vector3(0.75f, 0.03f, 0.75f), Art.Glow(null, GameState.Hex("#ff6a2a"), 2f, false), "burner");
-                Art.Cylinder(world, new Vector3(px, COUNTER_TOP + 0.38f, COUNTER_Z), new Vector3(0.62f, 0.28f, 0.62f), Art.Solid(GameState.Hex("#b9bdca"), 0.7f, 0.8f), "pot");
-                Art.Cylinder(world, new Vector3(px, COUNTER_TOP + 0.665f, COUNTER_Z), new Vector3(0.56f, 0.01f, 0.56f), Art.Solid(GameState.Hex("#f2c44a"), 0.6f), "soup");
+                Art.Stand("n_pot", world, new Vector3(px, COUNTER_TOP + 0.14f, COUNTER_Z - 0.02f));
+                Art.Stand("n_burner", world, new Vector3(px, COUNTER_TOP + 0.02f, COUNTER_Z - 0.04f), 1.4f);
             }
-            Art.Box(world, new Vector3(0, 0.15f, COUNTER_Z + 0.9f), new Vector3(22f, 0.3f, 0.7f), Art.Solid(GameState.Hex("#2c303c"), 0.2f), "chef_step");
+            Art.PointLight(world, new Vector3(-1.2f, 3.4f, COUNTER_Z - 2.6f), GameState.Hex("#ffe6c0"), 7.5f, 3.4f, false); // 照亮廚師和鍋子
+            foreach (var x in new[] { -7f, 0f, 7f }) Art.PointLight(world, new Vector3(x, 3.6f, 2.8f), GameState.Hex("#ffe2c4"), 8f, 1.5f, false); // 照亮後牆，像素紋路才看得清楚
             chef = Art.SpriteQuad("chef", world);
             BuildDecor();
         }
 
-        /// <summary>補給站買的裝潢（簡單的立體幾何體）。</summary>
+        /// <summary>補給站買的裝潢（v0.80：都是像素圖）。</summary>
         void BuildDecor()
         {
             if (GameState.OwnsDecor("plant"))
                 foreach (var x in new[] { -10.2f, 9.6f })
-                {
-                    Art.Cylinder(world, new Vector3(x, 0.35f, 5.2f), new Vector3(0.6f, 0.35f, 0.6f), Art.Solid(GameState.Hex("#b5653a"), 0.3f), "planter");
-                    Art.Cylinder(world, new Vector3(x, 1.3f, 5.2f), new Vector3(0.8f, 0.6f, 0.8f), Art.Solid(GameState.Hex("#3fae5a"), 0.2f), "leaves");
-                    Art.Cylinder(world, new Vector3(x, 1.9f, 5.2f), new Vector3(0.45f, 0.3f, 0.45f), Art.Glow(null, GameState.Hex("#8cff7a"), 1.2f, false), "bloom");
-                }
+                    Art.Stand("n_plant", world, new Vector3(x, 0, 5.2f), 0.8f);
             if (GameState.OwnsDecor("lamp"))
             {
                 Art.Box(world, new Vector3(0, 6.2f, 5.8f), new Vector3(22f, 0.06f, 0.06f), Art.Glow(null, GameState.Hex("#ff6ad5"), 3f, false), "neon_pink");
@@ -301,37 +282,25 @@ namespace MarsDiner
                 Art.PointLight(world, new Vector3(-6f, 5.5f, 4.5f), GameState.Hex("#ff6ad5"), 6f, 1.4f, false);
             }
             if (GameState.OwnsDecor("mural"))
-            {
-                Art.Box(world, new Vector3(-0.2f, 5.6f, 5.95f), new Vector3(5.5f, 0.9f, 0.05f), Art.Glow(null, GameState.Hex("#4a5cff"), 1.1f, false), "mural");
-                for (int i = 0; i < 9; i++)
-                    Art.Box(world, new Vector3(-2.6f + i * 0.6f, 5.4f + (i % 3) * 0.2f, 5.9f), new Vector3(0.07f, 0.07f, 0.02f), Art.Glow(null, Color.white, 3f, false), "star");
-            }
+                Art.Stand("n_mural", world, new Vector3(-0.2f, 5.15f, 5.9f), 1f);
             if (GameState.OwnsDecor("chandelier"))
                 foreach (var x in new[] { -5f, 5f })
                 {
-                    Art.Box(world, new Vector3(x, 6.0f, 2.6f), new Vector3(0.04f, 0.8f, 0.04f), Art.Solid(GameState.Hex("#c8c8d8"), 0.6f), "chain");
-                    Art.Cylinder(world, new Vector3(x, 5.5f, 2.6f), new Vector3(0.9f, 0.25f, 0.9f), Art.Glow(null, GameState.Hex("#bfe8ff"), 2.2f, false), "crystal");
+                    Art.Stand("n_chandelier", world, new Vector3(x, 4.7f, 2.7f), 1.5f);
                     Art.PointLight(world, new Vector3(x, 5.2f, 2.6f), GameState.Hex("#bfe8ff"), 5f, 1.2f, false);
                 }
             if (GameState.OwnsDecor("aquarium"))
-            {
-                Art.Box(world, new Vector3(-10.3f, 1.6f, 3.2f), new Vector3(0.7f, 2.2f, 2.6f), Art.Glow(null, GameState.Hex("#2a8cff"), 1.2f, false), "aquarium");
-                for (int i = 0; i < 4; i++)
-                    Art.Box(world, new Vector3(-9.9f, 1.0f + i * 0.45f, 2.4f + i * 0.5f), new Vector3(0.05f, 0.14f, 0.3f), Art.Glow(null, GameState.Hex("#ffb24a"), 2f, false), "fish");
-            }
+                Art.Stand("n_aquarium", world, new Vector3(-8.7f, 0, 5.3f), 1f);
             if (GameState.OwnsDecor("pearlbar"))
-                Art.Box(world, new Vector3(-PASS_X - 2.5f, COUNTER_TOP + 0.03f, COUNTER_Z), new Vector3(3.2f, 0.06f, 1.0f), Art.Glow(null, GameState.Hex("#c896ff"), 1.8f, false), "pearl_top");
+                Plane("pearl_top", new Vector3(-PASS_X - 2.5f, COUNTER_TOP + 0.05f, COUNTER_Z), new Vector3(90, 0, 0), 3.2f, 1.0f, Art.Glow("n_pearl", Color.white, 1f, false));
             if (GameState.OwnsDecor("stage"))
             {
-                Art.Box(world, new Vector3(0, 0.15f, 5.4f), new Vector3(5f, 0.3f, 1.1f), Art.Solid(GameState.Hex("#3a2a5a"), 0.5f), "stage");
+                Art.Stand("n_stage", world, new Vector3(0, 0, 5f), 1f);
                 foreach (var x in new[] { -2.2f, 0f, 2.2f })
                     Art.PointLight(world, new Vector3(x, 3.5f, 5f), GameState.Hex(x == 0 ? "#ffd24a" : "#ff6ad5"), 4f, 1.3f, false);
             }
             if (GameState.OwnsDecor("jukebox"))
-            {
-                Art.Box(world, new Vector3(10.0f, 1.0f, 4.8f), new Vector3(1.1f, 2f, 0.8f), Art.Solid(GameState.Hex("#7a2a8a"), 0.5f), "jukebox");
-                Art.Box(world, new Vector3(10.0f, 1.4f, 4.38f), new Vector3(0.8f, 0.8f, 0.05f), Art.Glow(null, GameState.Hex("#ffd24a"), 2f, false), "jukebox_glow");
-            }
+                Art.Stand("n_jukebox", world, new Vector3(10.0f, 0, 4.8f), 1.1f);
         }
 
         void BuildUi()

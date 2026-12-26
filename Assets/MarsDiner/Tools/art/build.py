@@ -3,7 +3,7 @@
 每一批自己記得哪些圖是 高解析度，寫進 Resources/art_hd.txt，遊戲照那份清單換算大小。"""
 import sys, os
 import px
-ALL = ['people', 'portraits', 'food', 'beasts', 'tiles', 'props', 'town', 'misc', 'scenes']
+ALL = ['people', 'portraits', 'food', 'beasts', 'tiles', 'props', 'town', 'misc', 'rooms', 'scenes']
 def main(names):
     p = os.path.join(px.RES, 'art_hd.txt'); keep = set(open(p, encoding='utf8').read().split()) if os.path.exists(p) and names else set()
     for n in names or ALL:

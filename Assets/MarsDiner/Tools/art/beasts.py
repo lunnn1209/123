@@ -168,8 +168,8 @@ def pair(fn, w, h, **kw):
     big = 200; b = None; ims = []
     for st in (0, 1):
         q = Px(big, big, 1, 50, 60); fn(q, st, **kw); x = q.image().getbbox(); b = x if b is None else (min(b[0], x[0]), min(b[1], x[1]), max(b[2], x[2]), max(b[3], x[3]))
-    k = min((w - 2.5) / (b[2] - b[0] - 2), (h - 2.5) / (b[3] - b[1] - 2)); W = math.ceil((b[2] - b[0] - 2) * k) + 3; H = math.ceil((b[3] - b[1] - 2) * k) + 2
-    for st in (0, 1): c = Px(W, H, k, 1.4 / k - (b[0] + 1 - 50), 1 / k - (b[1] + 1 - 60)); fn(c, st, **kw); ims.append(c.image())
+    O = Z; k = min((w - 2.5 * O) / (b[2] - b[0] - 2 * O), (h - 2.5 * O) / (b[3] - b[1] - 2 * O)); W = -(-math.ceil((b[2] - b[0] - 2 * O) * k + 3 * O) // Z) * Z; H = -(-math.ceil((b[3] - b[1] - 2 * O) * k + 2 * O) // Z) * Z
+    for st in (0, 1): c = Px(W, H, k, 1.4 * O / k - (b[0] + O - 50), (H - O) / k - (b[3] - O - 60)); fn(c, st, **kw); ims.append(c.image())
     return ims
 def build():
     for n, (w, h) in SMALL.items():

@@ -78,7 +78,7 @@ def ore(col, gem=False, lock=False, base=None):
     if lock:
         a = np.array(im).astype(float); a[..., :3] = a[..., :3] * .46 + np.array([16, 12, 26]); im = Image.fromarray(a.astype(np.uint8), 'RGBA'); c = Px(N, N); q = c.mask(rrect(15, 9, 33, 34, 9)) & ~c.mask(rrect(19.6, 13.6, 28.4, 34, 4.4)); c.fill(q, '#c8d2e4', depth=2); c.fill(rrect(11, 22, 37, 41, 3), '#ffc83a', depth=5); c.fill(ell(24, 29.4, 3), '#4a3010', shade='flat', line=False); c.fill(rrect(22.8, 30, 25.2, 36), '#4a3010', shade='flat', line=False); im.alpha_composite(c.image())
     return im
-def icetile(): im = soil(1, 0); c = Px(N, N); F.crystal(c); im.alpha_composite(auto(F.crystal, 42, 42), (3, 5)); return im
+def icetile(): im = soil(1, 0); c = Px(N, N); F.crystal(c); im.alpha_composite(auto(F.crystal, 40, 42), (4, 4)); return im
 def metal():
     c = Px(N, N); c.fill(rrect(0, 0, N, N), '#a8b4c8', depth=4, line=False); c.fill(rrect(5, 5, 43, 43, 3), '#a8b4c8', depth=3); [c.fill(ell(x, y, 2.2), '#6a7590', depth=2) for x in (10, 38) for y in (10, 38)]; [c.fill([(x, 46), (x + 6, 46), (x + 12, 40), (x + 6, 40)], '#e8a82c', shade='flat', line=False, ao=False, clip=rrect(14, 40, 34, 44)) for x in range(4, 40, 12)]; return c.image(False)
 def bedrock(): i, g = stones(66, 0, 3, R=5.4); a = np.array(ramp('#3a3240', .8))[i]; a[g] = hx('#120c18'); return Image.fromarray(a.astype(np.uint8)).convert('RGBA')

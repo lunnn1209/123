@@ -13,16 +13,16 @@ def spr(n, s=1.):
     """畫一個角色、擺設或建築，s＝倍率。"""
     k = (n, s)
     if k in _c: return _c[k]
-    if n in CH: fn, kw, w = CH[n]; c = Px(math.ceil(w * s) + 2, math.ceil(76 * s) + 1, s, (w - 48) / 2 + .5, 1); fn(c, 0, **kw)
-    elif n in KID: c = Px(math.ceil(36 * s) + 2, math.ceil(56 * s), .73 * s, .6, 1); P.folk(c, 0, **KID[n])
-    elif n == 'kid': c = Px(math.ceil(44 * s), math.ceil(62 * s), .8 * s, 3, 2); P.kid(c, 0)
+    if n in CH: fn, kw, w = CH[n]; c = Px(math.ceil(w * s) + 4, math.ceil(78 * s) // 2 * 2, s, (w - 48) / 2 + 1, 2); fn(c, 0, **kw)
+    elif n in KID: c = Px(math.ceil(36 * s) + 2, math.ceil(56 * s) // 2 * 2, .73 * s, .6, 1, pad=True); P.folk(c, 0, **KID[n])
+    elif n == 'kid': c = Px(math.ceil(44 * s), math.ceil(62 * s) // 2 * 2, .8 * s, 3, 2, pad=True); P.kid(c, 0)
     elif n == 'bot': im = P.bot(); _c[k] = im; return im
-    elif n in OBJ: fn, w, h, _ = OBJ[n]; c = Px(math.ceil(w * s), math.ceil(h * s), s); fn(c)
-    elif n in town.B: fn, w, h = town.B[n]; c = Px(math.ceil(w * s), math.ceil(h * s), s); fn(c)
+    elif n in OBJ: fn, w, h, _ = OBJ[n]; c = Px(math.ceil(w * s), math.ceil(h * s), s, pad=True); fn(c)
+    elif n in town.B: fn, w, h = town.B[n]; c = Px(math.ceil(w * s), math.ceil(h * s), s, pad=True); fn(c)
     else: im = auto(F.DISH[n], round(34 * s), round(32 * s), grow=3); _c[k] = im; return im
     _c[k] = c.image(); return _c[k]
 def paste(bg, im, x, y):
-    x, y = int(x), int(y); x0, y0, x1, y1 = max(0, x), max(0, y), min(bg.width, x + im.width), min(bg.height, y + im.height)
+    x, y = int(round(x / Z)) * Z, int(round(y / Z)) * Z; x0, y0, x1, y1 = max(0, x), max(0, y), min(bg.width, x + im.width), min(bg.height, y + im.height)
     if x1 > x0 and y1 > y0: bg.alpha_composite(im.crop((x0 - x, y0 - y, x1 - x, y1 - y)), (x0, y0))
 def tint(im, k): a = np.array(im).astype(float); a[..., :3] = np.clip(a[..., :3] * np.array(k), 0, 255); return Image.fromarray(a.astype(np.uint8), 'RGBA')
 def put(bg, n, x, y, s=1., flip=False, t=None):
@@ -109,9 +109,9 @@ def passport():
     begin(0); w = T.planks('#7a4e3a'); bg = Image.new('RGBA', (SW, SH)); [bg.paste(w, (i * 48, j * 48)) for i in range(14) for j in range(8)]; c = Px(SW, SH); box(c, 52, 14, 296, 262, '#28406e', 10, 6); c.fill(c.mask(rrect(59, 21, 289, 255, 8)) & ~c.mask(rrect(61.6, 23.6, 286.4, 252.4, 7)), '#e8c060', shade='flat', line=False); c.fill(ell(174, 92, 50), '#e8743a', depth=34); [c.fill(ell(x, y, a, a * .7), '#c0542c', depth=3, line=False) for x, y, a in ((206, 78, 7), (148, 118, 9), (200, 116, 5))]; c.fill([limb([(174, 74), (174, 128)], 7)], '#fff0c8', depth=3); c.fill(ell(174, 66, 12, 15), '#fff0c8', depth=8); c.text(174, 172, '火星護照', 33, '#f0cc80'); c.text(174, 208, 'MARS PASSPORT', 22, '#c8a860')
     L = lambda p, k: c.fill([limb(p, 3.4, 3.4, False)], k, depth=1, line=False); L([(84, 50), (98, 36)], '#7fd0ff'); ring(c, 252, 44, 9, 9, 3, '#ff9ac0', line=False); L([(78, 230), (98, 238), (114, 228)], '#8fe08a')      # 小豆的塗鴉
     box(c, 312, 14, 600, 262, '#f6ecd4', 8, 5); c.fill(rrect(313, 15, 322, 261), '#dccfa8', shade='cyl', line=False); [c.seg(328, y, 592, y, '#e8dcbc') for y in range(28, 258, 14)]; box(c, 332, 30, 436, 134, '#b8a47c', 2, 3)
-    bg.alpha_composite(c.image()); bg.alpha_composite(PO.p_you(), (336, 34)); im = bg; d = ImageDraw.Draw(im); d.fontmode = '1'; f = lambda s: ImageFont.truetype(os.path.join(RES, 'Fonts', 'Cubic11.ttf'), s); K = (74, 58, 52, 255)
-    [d.text((x, y), t, font=f(s), fill=q) for x, y, t, s, q in ((450, 34, '編號 0001', 22, (176, 64, 48, 255)), (450, 68, '姓名 主廚', 22, K), (450, 102, '國籍 火星', 22, K), (338, 144, '職業　主廚', 33, K), (338, 192, '居住地　赤岩', 22, K), (338, 222, '請準時開飯', 22, K))]
-    s = Image.new('RGBA', (120, 120)); q = ImageDraw.Draw(s); q.fontmode = '1'; R = (192, 64, 48, 255); q.ellipse((14, 14, 106, 106), outline=R, width=4); q.text((60, 48), '赤岩', font=f(33), fill=R, anchor='mm'); q.text((60, 78), '殖民地', font=f(22), fill=R, anchor='mm'); s = s.rotate(14, resample=Image.NEAREST); paste(im, s, 492, 142); vign(im, 80); done(im, 'end_passport')
+    bg.alpha_composite(c.image()); bg.alpha_composite(PO.p_you(), (336, 34)); im = bg; f = lambda s: ImageFont.truetype(os.path.join(RES, 'Fonts', 'Cubic11.ttf'), s); K = (74, 58, 52, 255); lay = Image.new('RGBA', (SW // 2, SH // 2)); d = ImageDraw.Draw(lay); d.fontmode = '1'      # 字先用一半大小寫，再放大成粗像素
+    [d.text((x // 2, y // 2), t, font=f(s), fill=q) for x, y, t, s, q in ((450, 34, '編號 0001', 11, (176, 64, 48, 255)), (450, 68, '姓名 主廚', 11, K), (450, 102, '國籍 火星', 11, K), (338, 132, "職業 主廚", 22, K), (338, 194, '居住地　赤岩', 11, K), (338, 224, '請準時開飯', 11, K))]
+    im.alpha_composite(lay.resize((SW, SH), 0)); s = Image.new('RGBA', (60, 60)); q = ImageDraw.Draw(s); q.fontmode = '1'; R = (192, 64, 48, 255); q.ellipse((5, 5, 54, 54), outline=R, width=2); q.text((30, 23), '赤岩', font=f(11), fill=R, anchor='mm'); q.text((30, 37), '殖民地', font=f(11), fill=R, anchor='mm'); s = s.resize((120, 120), 0); paste(im, s, 484, 152); vign(im, 80); done(im, 'end_passport')
 def cradle():
     begin(0); bg = M.sky(SW, SH, [(0, '#1e1234'), (.6, '#442858'), (1, '#2c183e')], 10); glow(bg, 320, 130, 240, '#ffb0e0', 56, 6); c = Px(SW, SH); B = '#6a7ab0'; c.fill(ell(320, 264, 262, 26), '#1e1230', shade='flat', line=False)
     for x in (170, 470): c.fill([limb(smooth([(x - 66, 236), (x - 36, 262), (x, 270), (x + 36, 262), (x + 66, 236)], False), 13, 13, False)], '#46548a', depth=6)

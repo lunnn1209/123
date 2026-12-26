@@ -10,6 +10,8 @@ from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, '..', '..', 'Resources')
 S = 4                                   # 遮罩用 4 倍大畫，邊緣才準
+Z = 2                                   # 一個像素佔幾格座標。座標永遠是 1 格＝48，Z＝2 就是 1 格 24 個像素；Z 越大像素越粗
+G = 1. / Z
 INK = np.array([22, 16, 30.])           # 最深的描邊色
 
 # ---------------------------------------------------------------- 顏色
@@ -78,8 +80,11 @@ def mirror(pts, cx): return [(2 * cx - x, y) for x, y in pts]
 
 class Px:
     LIGHT = np.array([-.52, -.68, .60]); LIGHT = LIGHT / np.linalg.norm(LIGHT)
-    def __init__(s, w, h, k=1., dx=0, dy=0):
-        s.w, s.h, s.k = w, h, k; s.rid = -np.ones((h, w), int); s.idx = np.zeros((h, w), int); s.ramps = []; s.ov = {}; s.dx, s.dy = dx, dy
+    def __init__(s, w, h, k=1., dx=0, dy=0, pad=False):
+        """pad：東西畫到離邊 1 格的時候，縮一點點讓描邊放得下（貼齊下緣）。"""
+        s.W, s.H = w, h; w, h = -int(-w * G // 1), -int(-h * G // 1); s.w, s.h, s.k = w, h, k * G; s.ox = s.oy = 0.
+        if pad and Z > 1: f = min((w - 2) / (s.W - 2), (h - 2) / (s.H - 2)) / G; s.k *= f; s.ox = w / 2 - s.W / 2 * G * f; s.oy = h - 1 - (s.H - 1) * G * f
+        s.rid = -np.ones((h, w), int); s.idx = np.zeros((h, w), int); s.ramps = []; s.ov = {}; s.dx, s.dy = dx, dy
         s.noline = np.zeros((h, w), bool)
     # ---- 遮罩
     def mask(s, shp):
@@ -87,13 +92,13 @@ class Px:
         if isinstance(shp, np.ndarray): return shp
         im = Image.new('L', (s.w * S, s.h * S)); d = ImageDraw.Draw(im); s._draw(d, shp); return np.array(im) > 0
     def _draw(s, d, shp):
-        f = lambda x, y: ((x + s.dx) * s.k * S - .5, (y + s.dy) * s.k * S - .5)
+        f = lambda x, y: (((x + s.dx) * s.k + s.ox) * S - .5, ((y + s.dy) * s.k + s.oy) * S - .5)
         if isinstance(shp, tuple) and shp[0] == 'limb':
             q = shp[1]
             for i, (x, y, r) in enumerate(q):
-                X, Y = f(x, y); R = r * s.k * S; d.ellipse((X - R, Y - R, X + R, Y + R), fill=255)
+                X, Y = f(x, y); R = max(r * s.k, .56 if Z > 1 else 0) * S; d.ellipse((X - R, Y - R, X + R, Y + R), fill=255)
                 if i:
-                    x0, y0, r0 = q[i - 1]; a = math.atan2(y - y0, x - x0) + math.pi / 2; c_, s_ = math.cos(a), math.sin(a)
+                    x0, y0, r0 = q[i - 1]; a = math.atan2(y - y0, x - x0) + math.pi / 2; c_, s_ = math.cos(a), math.sin(a); mn = .56 / s.k if Z > 1 else 0; r0, r = max(r0, mn), max(r, mn)
                     d.polygon([f(x0 + c_ * r0, y0 + s_ * r0), f(x + c_ * r, y + s_ * r), f(x - c_ * r, y - s_ * r), f(x0 - c_ * r0, y0 - s_ * r0)], fill=255)
         elif shp and isinstance(shp[0], (int, float)): d.ellipse([v for p in (f(shp[0] - shp[2], shp[1] - shp[3]), f(shp[0] + shp[2], shp[1] + shp[3])) for v in p], fill=255)
         elif shp and isinstance(shp[0], tuple) and isinstance(shp[0][0], (int, float)): d.polygon([f(*p) for p in shp], fill=255)
@@ -102,7 +107,7 @@ class Px:
     @staticmethod
     def cover(m): h, w = m.shape; return m.reshape(h // S, S, w // S, S).mean((1, 3))
     # ---- 上色
-    def fill(s, shp, base, shade='round', depth=6., bias=0., line=True, ao=True, clip=None, span=1., lo=0, hi=5, soft=.8, thr=.5, gain=1.):
+    def fill(s, shp, base, shade='round', depth=6., bias=0., line=True, ao=True, clip=None, span=1., lo=0, hi=5, soft=.8, thr=.5 if Z == 1 else .44, gain=1.):
         """shade：round 鼓起來、flat 平的、v 上亮下暗、cyl 直的圓柱、hcyl 橫的圓柱。bias＋1＝整塊亮一階。clip＝只畫在這個形狀裡面。"""
         m = s.mask(shp)
         if clip is not None: m = m & s.mask(clip)
@@ -145,13 +150,17 @@ class Px:
         for p in [p for p in s.ov if M[p[1], p[0]]]: del s.ov[p]
     def dot(s, x, y, color, a=255):
         c = hx(color) if isinstance(color, str) else color
-        if s.k == 1: xs, ys = [int(math.floor(x + s.dx))], [int(math.floor(y + s.dy))]
+        if s.k == 1 and not s.ox: xs, ys = [int(math.floor(x + s.dx))], [int(math.floor(y + s.dy))]
         else:                                    # 放大縮小時一格對應到幾格，才不會斷線
-            f = lambda v, d: (lambda a, b: range(a, max(b, a + 1)))(int(math.floor((math.floor(v) + d) * s.k + .5)), int(math.floor((math.floor(v) + 1 + d) * s.k + .5)))
-            xs, ys = f(x, s.dx), f(y, s.dy)
+            f = lambda v, d, o: (lambda a, b: range(a, max(b, a + 1)))(int(math.floor((math.floor(v) + d) * s.k + o + (.5 if s.k > 1 else 0))), int(math.floor((math.floor(v) + 1 + d) * s.k + o + (.5 if s.k > 1 else 0))))
+            xs, ys = f(x, s.dx, s.ox), f(y, s.dy, s.oy)
         for X in xs:
             for Y in ys:
                 if 0 <= X < s.w and 0 <= Y < s.h: s.ov[(X, Y)] = (c, a)
+    def at(s, x, y): return int(math.floor((x + s.dx) * s.k + s.ox + .5)), int(math.floor((y + s.dy) * s.k + s.oy + .5))
+    def pix(s, x, y, color):
+        """直接點一個大像素（x、y 是像素編號，不是座標）。"""
+        if 0 <= x < s.w and 0 <= y < s.h: s.ov[(x, y)] = (hx(color) if isinstance(color, str) else color, 255)
     def seg(s, x0, y0, x1, y1, color):
         n = int(max(abs(x1 - x0), abs(y1 - y0)) * max(1, s.k)) + 1
         for i in range(n): t = i / max(1, n - 1); s.dot(x0 + (x1 - x0) * t + .001, y0 + (y1 - y0) * t + .001, color)
@@ -161,7 +170,7 @@ class Px:
         """像素字（Cubic11，11 的倍數最清楚）。x、y＝字的中心。"""
         from PIL import ImageFont
         size = max(11, round(size * s.k / 11) * 11); f = ImageFont.truetype(os.path.join(RES, 'Fonts', 'Cubic11.ttf'), size); b = f.getbbox(t); im = Image.new('1', (b[2] + 2, b[3] + 2)); ImageDraw.Draw(im).text((0, 0), t, font=f, fill=1); a = np.array(im); ys, xs = np.nonzero(a); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-        x, y = (x + s.dx) * s.k, (y + s.dy) * s.k
+        x, y = (x + s.dx) * s.k + s.ox, (y + s.dy) * s.k + s.oy; up = max(1, round(up * G))
         for o, k in (((up, up), shadow), ((0, 0), color)):
             if k:
                 for q, p in zip(*np.nonzero(a)):
@@ -185,29 +194,38 @@ class Px:
             E = ~F & (n > 0)
             P = (acc[E] / n[E][:, None]).round(-1); u, inv = np.unique(P, axis=0, return_inverse=True)
             if len(u): o[E, :3] = np.array([mix(q, INK, .78) for q in u])[inv.ravel()]; o[E, 3] = 255
-        return Image.fromarray(np.clip(o, 0, 255).astype(np.uint8), 'RGBA')
+        im = Image.fromarray(np.clip(o, 0, 255).astype(np.uint8), 'RGBA')
+        return im if Z == 1 else im.resize((s.w * Z, s.h * Z), 0).crop((0, 0, s.W, s.H))
 
 # 遊戲裡一格會顯示成 64、96… 個螢幕像素，不一定是 48 的整數倍。圖先用最近點放大 2 倍再存，
 # 遊戲端用雙線性縮小：每個像素還是方方正正的，不會有的寬有的窄。
 UP = 2
 def up2(im): return im.resize((im.width * UP, im.height * UP), Image.NEAREST)
-def art(im, name): HD.append(name); return save(up2(im), 'Art', name)      # 高解析度的圖（名字記進 art_hd.txt）
+def art(im, name): HD.append(name); return save(up2(snap(im)), 'Art', name, fine=True)      # 高解析度的圖（名字記進 art_hd.txt）
 def obj(im, name): return save(im, 'World', 'Objects', name)
 HD = []
-def save(im, *path):
+def snap(im):
+    """把整張圖對齊到 Z×Z 的大像素：每一塊取最多的顏色，一樣多就取最深的（線才不會斷）。"""
+    if Z == 1: return im
+    W, H = im.size; w, h = -(-W // Z), -(-H // Z); a = np.array(im.convert('RGBA')); a = np.pad(a, ((0, h * Z - H), (0, w * Z - W), (0, 0)), mode='edge'); b = a.reshape(h, Z, w, Z, 4).transpose(0, 2, 1, 3, 4).reshape(h, w, Z * Z, 4).astype(int)
+    key = (b * np.array([1, 256, 65536, 16777216])).sum(-1); cnt = (key[..., None] == key[..., None, :]).sum(-1); lum = b[..., :3] @ np.array([3, 6, 1]); score = cnt * 100000 - lum - (b[..., 3] < 128) * 50000; i = score.argmax(-1); o = np.take_along_axis(b, i[..., None, None], 2)[:, :, 0].astype(np.uint8)
+    return Image.fromarray(o, 'RGBA').resize((w * Z, h * Z), 0).crop((0, 0, W, H))
+def raw(im, *path): return save(im, *path, fine=True)         # 介面：本來就是粗像素，不用再對齊
+def save(im, *path, fine=False):
+    if not fine: im = snap(im)
     if path[0] == 'World' and path[1] != 'Maps': im = up2(im)
     p = os.path.join(RES, *path) + '.png'; os.makedirs(os.path.dirname(p), exist_ok=True); im.save(p); return im
 def fit(im, w, h, bottom=True):
     """裁掉空白，放進 w×h 的畫布（貼齊下緣、左右置中）。"""
     b = im.getbbox(); im = im.crop(b)
     if im.width > w or im.height > h: raise ValueError('太大 %s > %s' % (im.size, (w, h)))
-    o = Image.new('RGBA', (w, h)); o.alpha_composite(im, ((w - im.width) // 2, h - im.height if bottom else (h - im.height) // 2)); return o
+    o = Image.new('RGBA', (w, h)); o.alpha_composite(im, ((w - im.width) // 2 // Z * Z, (h - im.height if bottom else (h - im.height) // 2) // Z * Z)); return o
 def auto(fn, w, h, *a, pad=1, big=96, bottom=True, outline=True, grow=9, **kw):
     """先畫一次量大小，再用剛好塞滿 w×h 的倍率重畫一次（線永遠是一個像素粗，不是把圖拉大）。"""
-    q = Px(big, big, 1, 24, 24); fn(q, *a, **kw); b = q.image(outline).getbbox(); bw, bh = b[2] - b[0] - 2 * outline, b[3] - b[1] - 2 * outline
-    e = 2 * outline; k = min((w - e) / bw, (h - e) / bh, grow)
+    q = Px(big, big, 1, 24, 24); fn(q, *a, **kw); b = q.image(outline).getbbox(); O = outline * Z; bw, bh = b[2] - b[0] - 2 * O, b[3] - b[1] - 2 * O
+    e = 2 * O; k = min((w - e) / bw, (h - e) / bh, grow)
     for _ in range(12):
-        x0, y0 = b[0] + outline - 24, b[1] + outline - 24; c = Px(w + 8, h + 8, k, (w + 8) / 2 / k - x0 - bw / 2, 4 / k - y0); fn(c, *a, **kw); im = c.image(outline); g = im.getbbox()
+        x0, y0 = b[0] + O - 24, b[1] + O - 24; c = Px(w + 8, h + 8, k, (w + 8) / 2 / k - x0 - bw / 2, 4 / k - y0); fn(c, *a, **kw); im = c.image(outline); g = im.getbbox()
         if g[2] - g[0] <= w and g[3] - g[1] <= h: return fit(im, w, h, bottom)
         k *= .985
     raise ValueError(fn)

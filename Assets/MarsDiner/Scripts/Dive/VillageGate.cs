@@ -50,26 +50,12 @@ namespace MarsDiner
                 pickups.RemoveAt(i);
             }
 
-            Color mint = GameState.Hex("#7dffe0"), stone = GameState.Hex("#4a5686");
+            Color mint = GameState.Hex("#7dffe0");
             var g = new GameObject("village_gate").transform;
             g.SetParent(world, false);
             g.localPosition = new Vector3(x0 + GATE_W / 2f, -r, 0);
-            var sm = Art.Solid(stone, 0.35f, 0.1f);
-            var gm = Art.Glow(null, mint, 2.6f, false);
-            Art.Box(g, new Vector3(-1.35f, 1.35f, 0.75f), new Vector3(0.6f, 2.7f, 0.5f), sm, "pillar_l");
-            Art.Box(g, new Vector3(1.35f, 1.35f, 0.75f), new Vector3(0.6f, 2.7f, 0.5f), sm, "pillar_r");
-            Art.Box(g, new Vector3(0, 2.95f, 0.75f), new Vector3(3.7f, 0.55f, 0.55f), sm, "lintel");
-            gateDoor = Art.Box(g, new Vector3(0, 1.33f, 0.92f), new Vector3(2.1f, 2.66f, 0.05f), Art.Glow(null, GameState.Hex("#3fd8c0"), 1.5f, false), "door").transform;
-            for (int i = -2; i <= 2; i++) // 門楣上的結晶
-            {
-                var c = Art.Box(g, new Vector3(i * 0.62f, 3.4f - Mathf.Abs(i) * 0.12f, 0.75f), new Vector3(0.24f, 0.75f - Mathf.Abs(i) * 0.16f, 0.24f), gm, "crystal");
-                c.transform.localRotation = Quaternion.Euler(0, 0, -i * 11f);
-            }
-            for (int s = -1; s <= 1; s += 2)
-            {
-                var c = Art.Box(g, new Vector3(s * 2.3f, 0.5f, 0.8f), new Vector3(0.3f, 1.1f, 0.3f), gm, "crystal");
-                c.transform.localRotation = Quaternion.Euler(0, 0, -s * 14f);
-            }
+            Art.Stand("d_gate", g, new Vector3(0, 0, 0.75f));
+            gateDoor = Art.Stand("d_gate_door", g, new Vector3(0, 0, 0.92f), 1.2f).transform;
             stationLights.Add(Art.PointLight(g, new Vector3(0, 1.8f, -0.8f), mint, 8f, 1.6f));
             glowSources.Add(new GlowSource { Cell = new Vector2Int(x0 + GATE_W / 2, r - 2), Obj = g.gameObject, Power = 0.95f });
         }
@@ -84,7 +70,7 @@ namespace MarsDiner
         void UpdateGate()
         {
             if (gateX < 0) return;
-            if (gateDoor != null) gateDoor.localScale = new Vector3(2.1f * (0.97f + 0.03f * Mathf.Sin(time * 2f)), 2.66f, 0.05f);
+            if (gateDoor != null) gateDoor.localScale = new Vector3(0.97f + 0.03f * Mathf.Sin(time * 2f), 1f, 1f);
             bool seek = Village.Seeking;
             if (seek && gatePanel == null)
             {

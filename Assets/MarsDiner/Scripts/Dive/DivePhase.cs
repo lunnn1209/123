@@ -672,8 +672,7 @@ namespace MarsDiner
             var root = new GameObject("crate");
             root.transform.SetParent(world, false);
             root.transform.localPosition = new Vector3(x + 0.5f, -(y + 1), ZC + 0.3f);
-            Art.Box(root.transform, new Vector3(0, 0.3f, 0), new Vector3(0.8f, 0.6f, 0.6f), Art.Solid(GameState.Hex("#6b7b8c"), 0.4f, 0.5f), "crate_body");
-            Art.Box(root.transform, new Vector3(0, 0.3f, -0.31f), new Vector3(0.82f, 0.12f, 0.02f), Art.Glow(null, GameState.Hex("#ffcc4a"), 2.2f, false), "crate_stripe");
+            Art.Stand("d_crate", root.transform, Vector3.zero);
             p.Obj = root;
             pickups.Add(p);
         }
@@ -743,67 +742,58 @@ namespace MarsDiner
             var bg = new GameObject("backdrop").transform;
             bg.SetParent(world, false);
             Layer(bg, "sky_bg", 60f + (COLS - 64), 220f, 110f, -SURF - 30f, false);
-            Layer(bg, "mesa_0", 45f + (COLS - 64), 180f, 90f, -SURF - 24f, true);
-            Layer(bg, "mesa_1", 30f + (COLS - 64), 140f, 70f, -SURF - 16f, true);
-            Layer(bg, "mesa_2", 16f + (COLS - 64), 110f, 55f, -SURF - 9f, true);
+            Layer(bg, "mesa_0", 45f + (COLS - 64), 180f, 90f, -SURF - 22.5f, true);
+            Layer(bg, "mesa_1", 30f + (COLS - 64), 140f, 70f, -SURF - 12f, true);
+            Layer(bg, "mesa_2", 16f + (COLS - 64), 110f, 55f, -SURF - 5f, true);
         }
 
         void Layer(Transform parent, string tex, float z, float w, float h, float bottom, bool cutout)
         {
-            var go = new GameObject(tex);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = new Vector3(COLS / 2f, bottom, z);
-            go.AddComponent<MeshFilter>().sharedMesh = Art.Quad(w, h, false);
-            var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = Art.Glow(tex, Color.white, 1f, cutout);
-            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            mr.receiveShadows = false;
+            for (int i = -1; i <= 1; i++) // v0.80：左右各接一張鏡射的，飛高、走到最邊邊才不會看到山被切掉
+            {
+                var go = new GameObject(tex);
+                go.transform.SetParent(parent, false);
+                go.transform.localPosition = new Vector3(COLS / 2f + i * w, bottom, z);
+                go.AddComponent<MeshFilter>().sharedMesh = Art.Quad(w, h, i != 0);
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = Art.Glow(tex, Color.white, 1f, cutout);
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+            }
         }
 
-        /// <summary>3D 居住艙（白色圓筒艙＋太陽能板），跟像素角色混搭出 2.5D 感。</summary>
+        /// <summary>地表的居住艙、太陽能板（v0.80：改成像素圖）。</summary>
         void BuildHabitat()
         {
             var h = new GameObject("habitat").transform;
             h.SetParent(world, false);
             h.localPosition = new Vector3(0, -SURF, 1.35f);
-            var white = Art.Solid(GameState.Hex("#e6e9f0"), 0.55f);
-            var gray = Art.Solid(GameState.Hex("#7c8394"), 0.4f, 0.5f);
-            var orange = Art.Solid(GameState.Hex("#e0622a"), 0.3f);
-            var dark = Art.Solid(GameState.Hex("#2b2d36"), 0.3f);
-            var win = Art.Glow(null, GameState.Hex("#7fd0ff"), 1.6f, false);
-
-            var a = Art.Cylinder(h, new Vector3(3.0f, 1.35f, 0), new Vector3(1.7f, 1.6f, 1.7f), white, "moduleA");
-            a.transform.localRotation = Quaternion.Euler(0, 0, 90);
-            var b = Art.Cylinder(h, new Vector3(6.4f, 1.2f, 0), new Vector3(1.4f, 1.5f, 1.4f), white, "moduleB");
-            b.transform.localRotation = Quaternion.Euler(0, 0, 90);
-            var ring = Art.Cylinder(h, new Vector3(3.0f, 1.35f, 0), new Vector3(1.75f, 0.12f, 1.75f), orange, "ring");
-            ring.transform.localRotation = Quaternion.Euler(0, 0, 90);
-            Art.Box(h, new Vector3(8.0f, 1.05f, -0.2f), new Vector3(0.12f, 1.1f, 0.9f), dark, "door");
-            Art.Box(h, new Vector3(2.2f, 1.5f, -0.86f), new Vector3(0.5f, 0.5f, 0.05f), win, "win1");
-            Art.Box(h, new Vector3(3.6f, 1.5f, -0.86f), new Vector3(0.5f, 0.5f, 0.05f), win, "win2");
-            Art.Box(h, new Vector3(6.4f, 1.3f, -0.71f), new Vector3(0.45f, 0.45f, 0.05f), win, "win3");
-            foreach (var x in new[] { 1.8f, 4.2f, 5.5f, 7.3f }) Art.Box(h, new Vector3(x, 0.25f, 0), new Vector3(0.15f, 0.5f, 0.15f), gray, "leg");
-            Art.Cylinder(h, new Vector3(2.4f, 2.7f, 0), new Vector3(0.05f, 0.6f, 0.05f), gray, "antenna");
-            var tip = Art.Cylinder(h, new Vector3(2.4f, 3.35f, 0), new Vector3(0.14f, 0.07f, 0.14f), Art.Glow(null, GameState.Hex("#ff4a3a"), 4f, false), "tip");
-            tip.AddComponent<Blinker>();
-            for (int i = 0; i < 2; i++)
-            {
-                var panel = Art.Box(h, new Vector3(8.9f + i * 1.1f, 0.9f, 0.3f), new Vector3(0.9f, 0.05f, 1.2f), Art.Solid(GameState.Hex("#2f4f9a"), 0.8f, 0.3f), "solar");
-                panel.transform.localRotation = Quaternion.Euler(-35, 0, 0);
-                Art.Box(h, new Vector3(8.9f + i * 1.1f, 0.4f, 0.3f), new Vector3(0.08f, 0.8f, 0.08f), gray, "pole");
-            }
+            Art.Stand("d_hab", h, new Vector3(4.78f, 0, 0));
+            Art.Stand("d_lamp", h, new Vector3(2.45f, 2.6f, -0.02f), 2.6f).gameObject.AddComponent<Blinker>();
+            for (int i = 0; i < 2; i++) Art.Stand("d_solar", h, new Vector3(9.1f + i * 1.15f, 0, 0.2f));
         }
 
         /// <summary>
         /// 地表後方的平原與殖民地建築（補給站蓋好的才會出現；沒蓋的顯示成空建地）。
-        /// 建築都是 3D 幾何體，放在地形後面，形成 2.5D 的景深。
+        /// 建築是像素圖（v0.80），放在地形後面，形成 2.5D 的景深。
         /// </summary>
         void BuildColony()
         {
             var col = new GameObject("colony").transform;
             col.SetParent(world, false);
-            Art.Box(col, new Vector3(COLS / 2f, -SURF - 0.5f, TerrainChunk.BACK + 7f), new Vector3(COLS + 60f, 1f, 14f),
+            float deep = COLS - 64 + 16f; // 平原一路鋪到最近的山腳，中間不留縫
+            Art.Box(col, new Vector3(COLS / 2f, -SURF - 0.5f, TerrainChunk.BACK + deep / 2f), new Vector3(COLS + 220f, 1f, deep),
                 Art.Solid(GameState.Hex("#b5653c"), 0.1f), "plain");
+            float wide = COLS + 220f; // 上面鋪一層沙地的像素紋路（一張圖 4 格）
+            var sand = new Material(Art.Lit("d_plain", false, true));
+            sand.SetTextureScale("_BaseMap", new Vector2(wide / 4f, deep / 4f));
+            sand.mainTextureScale = new Vector2(wide / 4f, deep / 4f);
+            var top = new GameObject("plain_top");
+            top.transform.SetParent(col, false);
+            top.transform.localPosition = new Vector3(COLS / 2f, -SURF + 0.01f, TerrainChunk.BACK + deep / 2f);
+            top.transform.localRotation = Quaternion.Euler(90, 0, 0);
+            top.AddComponent<MeshFilter>().sharedMesh = Art.Quad(wide, deep, false, 0.5f);
+            top.AddComponent<MeshRenderer>().sharedMaterial = sand;
             string[] order = { "greenhouse", "icemaker", "o2plant", "refinery", "expand", "tower" };
             for (int i = 0; i < order.Length; i++)
             {
@@ -811,60 +801,14 @@ namespace MarsDiner
                 site.SetParent(col, false);
                 site.localPosition = new Vector3(19f + i * 7f, -SURF, 6f);
                 if (GameState.Has(order[i])) BuildBuilding(order[i], site);
-                else Art.Box(site, new Vector3(0, 0.03f, 0), new Vector3(3.2f, 0.06f, 2.6f), Art.Solid(GameState.Hex("#7a3a24"), 0.05f), "empty_plot");
+                else Art.Stand("d_plot", site, Vector3.zero);
             }
         }
 
         void BuildBuilding(string id, Transform s)
         {
-            var white = Art.Solid(GameState.Hex("#e6e9f0"), 0.55f);
-            var gray = Art.Solid(GameState.Hex("#7c8394"), 0.45f, 0.5f);
-            var dark = Art.Solid(GameState.Hex("#2b2d36"), 0.3f);
-            switch (id)
-            {
-                case "greenhouse":
-                    Art.Box(s, new Vector3(0, 0.25f, 0), new Vector3(3.2f, 0.5f, 2.4f), white, "base");
-                    var dome = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    Destroy(dome.GetComponent<Collider>());
-                    dome.transform.SetParent(s, false);
-                    dome.transform.localPosition = new Vector3(0, 0.5f, 0);
-                    dome.transform.localScale = new Vector3(3f, 2.4f, 2.2f);
-                    dome.GetComponent<MeshRenderer>().sharedMaterial = Art.Solid(GameState.Hex("#8fe8b0"), 0.95f, 0.1f);
-                    Art.PointLight(s, new Vector3(0, 1.2f, -1.6f), GameState.Hex("#9dffb8"), 4f, 1.2f);
-                    break;
-                case "icemaker":
-                    Art.Box(s, new Vector3(0, 0.9f, 0), new Vector3(2.6f, 1.8f, 2.2f), gray, "body");
-                    Art.Box(s, new Vector3(0, 1.0f, -1.12f), new Vector3(1.4f, 0.6f, 0.05f), Art.Glow(null, GameState.Hex("#7fe6ff"), 2.2f, false), "window");
-                    Art.Cylinder(s, new Vector3(1.6f, 0.7f, 0), new Vector3(0.3f, 0.7f, 0.3f), white, "pipe");
-                    Art.Box(s, new Vector3(0, 2.05f, 0), new Vector3(0.6f, 0.5f, 0.6f), Art.Glow(null, GameState.Hex("#bff4ff"), 1.6f, false), "ice_block");
-                    break;
-                case "o2plant":
-                    for (int k = 0; k < 3; k++)
-                    {
-                        Art.Cylinder(s, new Vector3(-1.1f + k * 1.1f, 1.0f, 0), new Vector3(0.85f, 1.0f, 0.85f), white, "tank");
-                        Art.Cylinder(s, new Vector3(-1.1f + k * 1.1f, 1.3f, 0), new Vector3(0.9f, 0.08f, 0.9f), Art.Solid(GameState.Hex("#3f8fe0"), 0.4f), "ring");
-                    }
-                    Art.Box(s, new Vector3(0, 0.25f, 0), new Vector3(3.4f, 0.5f, 1.2f), gray, "base");
-                    break;
-                case "refinery":
-                    Art.Box(s, new Vector3(0, 0.8f, 0), new Vector3(3f, 1.6f, 2.4f), dark, "body");
-                    Art.Box(s, new Vector3(-0.6f, 0.9f, -1.22f), new Vector3(1.2f, 0.4f, 0.05f), Art.Glow(null, GameState.Hex("#ff8a3a"), 2.6f, false), "furnace");
-                    Art.Cylinder(s, new Vector3(1.0f, 2.2f, 0.3f), new Vector3(0.45f, 0.9f, 0.45f), gray, "chimney");
-                    break;
-                case "expand":
-                    Art.Box(s, new Vector3(0, 0.75f, 0), new Vector3(3.2f, 1.5f, 2.2f), Art.Solid(GameState.Hex("#c43a40"), 0.4f), "diner");
-                    Art.Box(s, new Vector3(0, 1.65f, -1.12f), new Vector3(2.8f, 0.12f, 0.05f), Art.Glow(null, GameState.Hex("#ff6a9a"), 3.5f, false), "neon");
-                    Art.Box(s, new Vector3(0, 0.7f, -1.12f), new Vector3(1.6f, 0.6f, 0.05f), Art.Glow(null, GameState.Hex("#ffe9a8"), 1.6f, false), "window");
-                    break;
-                case "tower":
-                    Art.Cylinder(s, new Vector3(0, 2.2f, 0), new Vector3(0.18f, 2.2f, 0.18f), gray, "mast");
-                    Art.Box(s, new Vector3(0, 0.2f, 0), new Vector3(1.4f, 0.4f, 1.4f), white, "base");
-                    var dish = Art.Cylinder(s, new Vector3(0.5f, 3.4f, -0.2f), new Vector3(1.4f, 0.06f, 1.4f), white, "dish");
-                    dish.transform.localRotation = Quaternion.Euler(-55f, 0, 25f);
-                    var tip = Art.Cylinder(s, new Vector3(0, 4.5f, 0), new Vector3(0.2f, 0.1f, 0.2f), Art.Glow(null, GameState.Hex("#ff4a3a"), 4f, false), "tip");
-                    tip.AddComponent<Blinker>();
-                    break;
-            }
+            Art.Stand("d_" + id, s, Vector3.zero);
+            if (id == "greenhouse") Art.PointLight(s, new Vector3(0, 1.2f, -1.6f), GameState.Hex("#9dffb8"), 4f, 1.2f);
         }
 
         // ================================================================ 格子物理
@@ -1727,9 +1671,11 @@ namespace MarsDiner
             if (dir.magnitude > Kitchen.NetRange) m = c + dir.normalized * Kitchen.NetRange;
             Kitchen.Nets -= 1;
             Sfx.Play("net");
-            var fx = Art.Box(world, new Vector3(m.x, -m.y, ZC - 0.3f), new Vector3(Kitchen.NetRadius * Skills.NetMult * 2f, Kitchen.NetRadius * Skills.NetMult * 2f, 0.04f),
-                             Art.Glow(null, GameState.Hex("#3aa8ff"), 1.1f, false), "netfx");
-            fx.AddComponent<NetFlash>();
+            var fx = new GameObject("netfx");
+            fx.transform.SetParent(world, false);
+            fx.transform.localPosition = new Vector3(m.x, -m.y, ZC - 0.3f);
+            Art.Stand("d_net", fx.transform, new Vector3(0, -1.33f, 0), 1.6f);
+            fx.AddComponent<NetFlash>().Max = Skills.NetMult;
             int caught = 0;
             Species firstNet = null, lastNet = null;
             foreach (var cr in crawlers.ToArray())
@@ -1800,9 +1746,8 @@ namespace MarsDiner
             var root = new GameObject("torch");
             root.transform.SetParent(world, false);
             root.transform.localPosition = new Vector3(cell.x + 0.5f, -(cell.y + 1), ZC + 0.25f);
-            Art.Box(root.transform, new Vector3(0, 0.28f, 0), new Vector3(0.08f, 0.5f, 0.08f), Art.Solid(GameState.Hex("#6a4a32"), 0.1f), "stick");
-            var flame = Art.Box(root.transform, new Vector3(0, 0.6f, 0), new Vector3(0.18f, 0.22f, 0.18f), Art.Glow(null, GameState.Hex("#ffb347"), 4f, false), "flame");
-            flame.AddComponent<TorchFlicker>();
+            Art.Stand("d_torch", root.transform, Vector3.zero);
+            Art.Stand("d_flame", root.transform, new Vector3(0, 0.46f, -0.02f), 2.2f).gameObject.AddComponent<TorchFlicker>();
             return root;
         }
 
@@ -1964,11 +1909,12 @@ namespace MarsDiner
     /// <summary>電擊網的閃光：放大後消失。</summary>
     public class NetFlash : MonoBehaviour
     {
+        public float Max = 1f; // 圖的半徑就是電擊網的範圍，張到最大剛好等於抓得到的範圍
         float t;
         void Update()
         {
             t += Time.deltaTime;
-            float k = 0.6f + t * 2.2f;
+            float k = Max * Mathf.Min(1f, 0.45f + t * 3.5f);
             transform.localScale = new Vector3(k, k, 1f);
             if (t > 0.3f) Destroy(gameObject);
         }
@@ -1982,7 +1928,7 @@ namespace MarsDiner
         void Update()
         {
             float k = 1f + Mathf.Sin(Time.time * 11f + seed) * 0.08f + Mathf.Sin(Time.time * 17f + seed * 2f) * 0.06f;
-            transform.localScale = new Vector3(0.18f, 0.22f * k, 0.18f);
+            transform.localScale = new Vector3(1f, k, 1f);
         }
     }
 }

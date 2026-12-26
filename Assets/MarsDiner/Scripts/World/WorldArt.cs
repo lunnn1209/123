@@ -34,6 +34,7 @@ namespace MarsDiner
                     s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), tile ? new Vector2(0.5f, 0.5f) : new Vector2(0.5f, 0f), SpritePPU);
                 }
             }
+            if (s != null && path.StartsWith("Portraits/")) s.texture.filterMode = FilterMode.Point; // v0.80：頭像只會放大，用銳利的
             sprites[path] = s;
             return s;
         }

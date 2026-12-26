@@ -22,7 +22,7 @@ def drop(c, *P): [c.fill(smooth([(x, y - 3.4), (x + 2.2, y + 1), (x, y + 3), (x 
 def ring(c, cx, cy, rx, ry, w, col, **k): q = c.mask(ell(cx, cy, rx, ry)) & ~c.mask(ell(cx, cy, rx - w, ry - w * ry / rx)); c.fill(q, col, depth=3, **k)
 
 @O('airdrop', 104, 80)
-def _(c): c.fill(smooth([(3, 32), (8, 10), (34, 2), (60, 12), (66, 30), (50, 40), (24, 44)]), '#f4ead8', depth=14); [c.fill(p, '#e8703a', depth=8, clip=smooth([(3, 32), (8, 10), (34, 2), (60, 12), (66, 30), (50, 40), (24, 44)])) for p in ([(16, 0), (28, 0), (28, 50), (10, 50)], [(44, 0), (56, 0), (62, 50), (42, 50)])]; [c.path([(a, 38), (72, 34)], '#e8dcc0') for a in (20, 40, 58)]; box(c, 50, 30, 94, 70, '#7f8ba6', 4, 7); box(c, 48, 27, 96, 38, '#aab6cc', 3, 4); [box(c, x, 28, x + 5, 70, '#5c667e', 1, 2) for x in (58, 81)]; box(c, 66, 44, 78, 56, '#ffc83a', 1, 2); c.text(72, 50, '補', 11, '#7a3a1c'); mound(c, 66, 72, 36, 6)
+def _(c): c.fill(smooth([(3, 32), (8, 10), (34, 2), (60, 12), (66, 30), (50, 40), (24, 44)]), '#f4ead8', depth=14); [c.fill(p, '#e8703a', depth=8, clip=smooth([(3, 32), (8, 10), (34, 2), (60, 12), (66, 30), (50, 40), (24, 44)])) for p in ([(16, 0), (28, 0), (28, 50), (10, 50)], [(44, 0), (56, 0), (62, 50), (42, 50)])]; [c.path([(a, 38), (72, 34)], '#e8dcc0') for a in (20, 40, 58)]; box(c, 50, 30, 94, 70, '#7f8ba6', 4, 7); box(c, 48, 27, 96, 38, '#aab6cc', 3, 4); [box(c, x, 28, x + 5, 70, '#5c667e', 1, 2) for x in (58, 81)]; box(c, 59, 40, 85, 65, '#ffc83a', 1, 2); c.text(72, 52, '補', 22, '#7a3a1c'); mound(c, 66, 72, 36, 6)
 def antenna(on):
     def f(c):
         [c.fill([limb([(46, 58), (x, 104)], 4)], DS, depth=2) for x in (28, 46, 64)]; c.seg(35, 86, 57, 86, '#8f9ab4'); box(c, 22, 100, 70, 106, DS, 2, 3)
@@ -201,13 +201,13 @@ def _(c): [c.fill(ell(x, y, 9, 4.6, r), k, depth=3) for x, y, r, k in ((8, 24, 3
 @O('planter', 96, 54)
 def _(c): [(c.fill([limb([(x, 30), (x, 14)], 2)], '#4aa04a', depth=1), c.fill(ell(x + 4, 22, 4, 2, -25), '#6cc85e', depth=1.5), [c.fill(ell(x + a * 3.4, 10 + b * 3.4, 3), k, depth=2, line=False) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))], c.fill(ell(x, 10, 2), '#ffe08a', depth=1, line=False)) for x, k in zip(range(9, 92, 13), ('#ff7ab0', '#ffc83a', '#6ac8ff', '#c08aff', '#ff9a4a', '#7af08a', '#ff7ab0'))]; box(c, 2, 28, 94, 53, '#9aa6c0', 3, 6); box(c, 4, 25, 92, 32, '#5a3428', 2, 3); [box(c, x, 38, x + 12, 46, '#7f8ba6', 2, 2) for x in (12, 42, 72)]
 @O('plot_empty', 100, 99)
-def _(c): box(c, 4, 44, 96, 96, WOOD, 3, 8); c.fill(smooth([(3, 48), (7, 30), (50, 23), (93, 30), (97, 48)], False), '#c08450', depth=10); [c.seg(6, y, 94, y, '#7a4a2c') for y in (60, 72, 84)]; [box(c, x, 26, x + 8, 96, '#e0a848', 1, 3) for x in (12, 80)]; box(c, 3, 45, 97, 51, '#e0a848', 1, 3); box(c, 42, 42, 58, 62, '#aab6cc', 2, 4); c.fill(ell(50, 52, 2.4), '#2a2030', depth=1); c.fill(smooth([(30, 26), (30, 8), (68, 6), (70, 24)]), '#eef2fa', depth=4); [c.path(p, '#5a8ac8') for p in ([(36, 20), (36, 12), (46, 12), (46, 20)], [(52, 20), (52, 14), (62, 11)], [(36, 16), (46, 16)])]
+def _(c): box(c, 4, 44, 96, 96, WOOD, 3, 8); c.fill(smooth([(3, 48), (7, 30), (50, 23), (93, 30), (97, 48)], False), '#c08450', depth=10); [c.seg(6, y, 94, y, '#7a4a2c') for y in (60, 72, 84)]; [box(c, x, 26, x + 8, 96, '#e0a848', 1, 3) for x in (12, 80)]; box(c, 3, 45, 97, 51, '#e0a848', 1, 3); box(c, 42, 42, 58, 62, '#aab6cc', 2, 4); c.fill(ell(50, 52, 2.4), '#2a2030', depth=1); c.fill([(28, 27), (28, 3), (72, 3), (72, 27)], '#4f86cc', depth=2, span=.6); [c.seg(*p, '#eef4ff') for p in ((40, 14, 50, 7), (50, 7, 60, 14), (42, 14, 42, 23), (58, 14, 58, 23), (50, 18, 50, 23))]
 @O('print_end', 68, 36)
 def _(c): c.fill([limb([(8, 22), (46, 22)], 15)], '#d8a058', depth=7); [c.path(smooth([(x, 15), (x + 2, 22), (x, 29)], False), '#8a5a2c') for x in (14, 24, 34)]; [c.dot(x, y, '#8a5a2c') for x, y in ((10, 20), (20, 24), (30, 19), (40, 23))]; c.fill([(48, 22), (57, 6), (66, 20), (60, 33)], '#8af8d8', depth=5, span=1.2)
 @O('print_glow', 76, 64)
 def _(c): [(c.fill(ell(x, y, 7, 9), '#7af4d4', depth=5, line=False), [c.fill(ell(x + a, y - 13, 1.8, 2.2), '#7af4d4', depth=1, line=False) for a in (-5, 0, 5)]) for x, y in ((25, 42), (50, 22))]
 def halfburied(fn):
-    def f(c): fn(c); w = c.w; mound(c, w / 2, c.h - 9, w / 2 - 3, 7)
+    def f(c): fn(c); w = c.W; mound(c, w / 2, c.H - 9, w / 2 - 3, 7)
     return f
 OBJ['probe_0'] = (halfburied(lambda c: (c.fill([limb([(30, 24), (30, 42)], 5)], DS, depth=2), c.fill(smooth([(3, 12), (12, 26), (30, 32), (46, 24), (44, 14), (22, 20)]), '#c8d2e4', depth=6), c.fill([limb([(28, 20), (36, 6)], 2.4)], DS, depth=1), c.fill(ell(37, 6, 4), '#ff7a3a', depth=3))), 56, 52, {})
 OBJ['probe_1'] = (halfburied(lambda c: (c.fill([(14, 4), (62, 8), (54, 36), (6, 32)], '#3a5aa0', depth=4), [c.path(p, '#8ab0ec') for p in ([(30, 5), (22, 33)], [(46, 7), (38, 35)], [(10, 18), (58, 22)])], c.path([(32, 8), (28, 16), (36, 20), (31, 30)], '#ffffff'))), 64, 48, {})
@@ -385,10 +385,10 @@ def _(c): legs(c, (8, 80), 28, 53, 9, DW); box(c, 1, 8, 95, 34, WOOD, 2, 5); box
 @O('wrench_spot', 48, 40)
 def _(c): c.fill([limb([(18, 32), (32, 14)], 7)], '#b8c4d8', depth=3); q = c.mask(ell(35, 10, 9)) & ~c.mask([(34, 11), (46, 6), (40, -4)]); c.fill(q, '#b8c4d8', depth=4); mound(c, 24, 32, 22, 6)
 def vil_glow():
-    y, x = np.mgrid[0:192, 0:192]; d = np.hypot(x - 95.5, y - 95.5) / 96; a = np.clip(1 - d, 0, 1) ** 1.6; b = np.array([[0, 2], [3, 1]])[np.ix_(np.arange(192) // 2 % 2, np.arange(192) // 2 % 2)] / 4.; q = np.floor(a * 9 + b * .9) / 9 * 210; o = np.zeros((192, 192, 4), np.uint8); o[..., :3] = 255; o[..., 3] = np.clip(q, 0, 255); return Image.fromarray(o, 'RGBA')
+    y, x = np.mgrid[0:96, 0:96]; d = np.hypot(x - 47.5, y - 47.5) / 48; q = np.floor(np.clip(1 - d, 0, 1) ** 1.5 * 12) / 12 * 200; o = np.zeros((96, 96, 4), np.uint8); o[..., :3] = 255; o[..., 3] = q; return Image.fromarray(o, 'RGBA').resize((192, 192), 0)      # 一圈一圈的光，不用網點（放大會變棋盤格）
 def cone():
     W, H = 306, 264; y, x = np.mgrid[0:H, 0:W]; d = np.hypot(x - 152.5, y - H + 1); an = np.degrees(np.arctan2(x - 152.5, H - 1 - y)); m = (np.abs(an) < 30) & (d < H - 2); s = np.floor(np.clip(1 - d / H, 0, 1) * 8) / 8; o = np.zeros((H, W, 4), np.uint8); o[..., :3] = 255; o[..., 3] = np.where(m, 60 + s * 170, 0); return Image.fromarray(o, 'RGBA')
 def build():
-    for n, (fn, w, h, kw) in OBJ.items(): c = Px(w, h); fn(c); obj(c.image(), n)
+    for n, (fn, w, h, kw) in OBJ.items(): c = Px(w, h, pad=True); fn(c); obj(c.image(), n)
     obj(vil_glow(), 'vil_glow'); obj(cone(), 'vision_cone')
 if __name__ == '__main__': build()

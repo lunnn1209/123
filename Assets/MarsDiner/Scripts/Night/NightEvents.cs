@@ -51,8 +51,8 @@ namespace MarsDiner
             GameManager.I.SetAmbient(GameState.Hex("#1c1a2a"));
             foreach (var tx in TABLE_X)
             {
-                Art.Cylinder(world, new Vector3(tx, 1.12f, TABLE_Z + 0.35f), new Vector3(0.12f, 0.13f, 0.12f), Art.Solid(GameState.Hex("#f4ead8"), 0.3f), "candle");
-                Art.Box(world, new Vector3(tx, 1.32f, TABLE_Z + 0.35f), new Vector3(0.07f, 0.13f, 0.07f), Art.Glow(null, GameState.Hex("#ffb04a"), 3.4f, false), "flame");
+                Art.Stand("n_candle", world, new Vector3(tx, 1.02f, TABLE_Z - 0.15f), 0.8f);
+                Art.Stand("d_flame", world, new Vector3(tx, 1.36f, TABLE_Z - 0.16f), 2.2f).transform.localScale = new Vector3(0.7f, 0.7f, 1f);
                 flames.Add(Art.PointLight(world, new Vector3(tx, 1.9f, TABLE_Z - 0.4f), GameState.Hex("#ffb060"), 5.5f, 2.4f, false));
             }
             dark = Ui.Image(canvas.transform, "ui_white", new Color(0.01f, 0.02f, 0.06f, 0.25f));

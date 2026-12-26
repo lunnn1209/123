@@ -61,7 +61,7 @@ namespace MarsDiner
                 }
                 else
                 {
-                    t.filterMode = IsHd(name) ? FilterMode.Bilinear : FilterMode.Point;
+                    t.filterMode = IsHd(name) && !name.StartsWith("portrait_") ? FilterMode.Bilinear : FilterMode.Point; // 頭像只會放大，用銳利的
                     t.wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 }
                 textures[name] = t;
@@ -209,6 +209,15 @@ namespace MarsDiner
             var sq = go.AddComponent<SpriteQuad>();
             sq.Init(tex, castShadow);
             return sq;
+        }
+
+        /// <summary>v0.80：把一張圖立在場景裡（腳底在 pos）。glow &gt; 0 的不受光照，暗的地方也看得清楚。</summary>
+        public static SpriteQuad Stand(string tex, Transform parent, Vector3 pos, float glow = 0f)
+        {
+            var s = SpriteQuad(tex, parent, false);
+            s.transform.localPosition = pos;
+            if (glow > 0f) s.SetMaterial(Glow(tex, Color.white, glow));
+            return s;
         }
 
         public static GameObject Box(Transform parent, Vector3 center, Vector3 size, Material mat, string name = "box")

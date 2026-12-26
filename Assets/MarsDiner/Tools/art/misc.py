@@ -103,7 +103,7 @@ def _(c): c.fill(ell(30, 42, 27, 10), '#3a8ac8', depth=5); c.fill(ell(29, 41, 18
 def _(c): mound(c, 21, 64, 17, 5, '#7a5444'); c.fill([(20, 9), (44, 18), (20, 28)], '#4aa8f0', depth=4); box(c, 16, 4, 21, 64, '#c8d2e4', 1, 3); drop(c, (28, 18))
 def vent(k):
     def f(c):
-        H = c.h
+        H = c.H
         if k == 'b': [c.fill(smooth([(30 - w, y), (30 - w * .7, y - 11), (30, y - 14), (30 + w * .7, y - 11), (30 + w, y), (30, y + 5)]), q_, depth=7) for y, w, q_ in ((20, 26, '#c8a078'), (36, 21, '#d8ac7c'), (51, 17, '#e8b070'), (65, 13, '#f8b45a'), (76, 9, '#ffc85a'))]
         c.fill([(4, H - 2), (22, H - 24), (38, H - 24), (56, H - 2)], '#6a3428', depth=9); c.fill(ell(30, H - 23, 9, 4), '#ffb03a', depth=3, span=1.3)
         if k == 'ok': box(c, 14, H - 44, 46, H - 22, '#8f9ab4', 4, 5); screen(c, 19, H - 40, 41, H - 28, '#6af0a0'); c.fill([limb([(30, H - 44), (30, H - 54)], 3)], DS, depth=1); c.fill(ell(30, H - 57, 5), '#6af08a', depth=4)
@@ -177,7 +177,7 @@ def sun(c, x, y, r, k='#fff6dc'): c.fill(ell(x, y, r), k, shade='flat', line=Fal
 DAY = [(0, '#c06a44'), (.45, '#e09a62'), (.8, '#f2c48a'), (1, '#f6d4a0')]
 def scenery():
     # 下潛時地表後面的四層遠景（貼在很大的平面上，所以圖要夠大）
-    im = sky(1200, 600, DAY, 16, 3); c = Px(1200, 600); ring(c, 780, 210, 34, 34, 2.4, '#ffe8c0', line=False); c.fill(ell(780, 210, 23), '#fff8e4', shade='flat', line=False); im.alpha_composite(c.image(False)); save(im, 'Art', 'sky_bg')
+    im = sky(1200, 600, DAY, 16, 4); c = Px(1200, 600); ring(c, 780, 210, 34, 34, 2.4, '#ffe8c0', line=False); c.fill(ell(780, 210, 23), '#fff8e4', shade='flat', line=False); im.alpha_composite(c.image(False)); save(im, 'Art', 'sky_bg')
     for i, (k, y0, hm, st) in enumerate((('#d08a5e', 450, 150, 90), ('#b86c42', 498, 120, 100), ('#96492c', 546, 84, 110))): save(mesa(1200, 600, y0, hm, k, 21 + i * 6, st), 'Art', 'mesa_%d' % i)
     im = titlebg(False).crop((60, 0, 700, 360)); save(im, 'Art', 'canyon_bg')            # 探勘結束、建地選單的背景
 
@@ -187,10 +187,10 @@ BOT = ('#5ab8f0', '#e8703c', '#6ad07a', '#ffc83a', '#d85a8a', '#a87af0')
 def shelves(c): c.fill(rrect(-2, -2, 194, 88), '#2c3448', shade='flat', line=False); [c.seg(0, y, 191, y, '#262d40') for y in (20, 62)]; [(bottle(c, 9 + i * 13.4, 35, BOT[(i * 5) % 6], 17 + i * 3 % 7), None) for i in range(14)]; box(c, -3, 35, 195, 42, '#8a94ac', 1, 3); [c.fill([(x - 5, 66), (x + 5, 66), (x + 3.4, 77), (x - 3.4, 77)], k, depth=3) for x, k in [(10 + i * 14, ('#eef2f8', '#eef2f8', '#ffc83a', '#c8d2e4')[i % 4]) for i in range(10)]]; [c.fill(ell(166, 76 - i * 4, 12, 3), '#eef2f8', depth=2) for i in range(5)]; box(c, -3, 77, 195, 86, '#8a94ac', 1, 3)
 def porthole():
     """舷窗：看出去是火星的峽谷。"""
-    c = Px(134, 130); c.fill(rrect(1, 1, 133, 129, 22), '#8f9ab4', depth=8); c.fill(rrect(9, 9, 125, 121, 16), '#5c667e', depth=4); im = c.image(); v = sky(112, 108, DAY, 9, 2); v.alpha_composite(mesa(112, 108, 74, 46, '#c07a50', 5, 34)); v.alpha_composite(mesa(112, 108, 88, 30, '#9a5230', 12, 40)); m = Px(112, 108); m.fill(rrect(0, 0, 112, 108, 13), '#ffffff', shade='flat'); a = np.array(v); a[..., 3] = np.array(m.image(False))[..., 3]; im.alpha_composite(Image.fromarray(a), (11, 11)); c = Px(134, 130); c.fill([(24, 13), (40, 13), (20, 50), (13, 50), (13, 32)], '#ffe8c8', shade='flat'); [c.fill(ell(x, y, 3), '#5c667e', depth=2) for x, y in ((67, 5), (67, 125), (5, 65), (129, 65))]; im.alpha_composite(c.image(False)); return im
+    c = Px(134, 130); c.fill(rrect(1, 1, 133, 129, 22), '#8f9ab4', depth=8); c.fill(rrect(9, 9, 125, 121, 16), '#5c667e', depth=4); im = c.image(); v = sky(114, 110, DAY, 9, 2); v.alpha_composite(mesa(114, 110, 74, 46, '#c07a50', 5, 34)); v.alpha_composite(mesa(114, 110, 88, 30, '#9a5230', 12, 40)); m = Px(114, 110); m.fill(rrect(0, 0, 114, 110, 13), '#ffffff', shade='flat'); a = np.array(v); a[..., 3] = np.array(m.image(False))[..., 3]; im.alpha_composite(Image.fromarray(a), (10, 10)); c = Px(134, 130); c.fill([(24, 13), (40, 13), (20, 50), (13, 50), (13, 32)], '#ffe8c8', shade='flat'); [c.fill(ell(x, y, 3), '#5c667e', depth=2) for x, y in ((67, 5), (67, 125), (5, 65), (129, 65))]; im.alpha_composite(c.image(False)); return im
 def signframe(c): box(c, 1, 1, 297, 98, '#4a3a5c', 12, 6); box(c, 7, 7, 291, 92, '#1c1226', 9, 3); [c.fill(ell(x, y, 3), '#8f9ab4', depth=2) for x in (14, 284) for y in (14, 85)]
 def signglow():
-    c = Px(298, 99); k = lambda m, col: c.fill(m, col, shade='flat', line=False, ao=False); k(c.mask(rrect(10, 10, 288, 89, 9)) & ~c.mask(rrect(12.6, 12.6, 285.4, 86.4, 7)), '#ff6aa8'); k(c.mask(rrect(15.6, 15.6, 282.4, 83.4, 6)) & ~c.mask(rrect(16.8, 16.8, 281.2, 82.2, 5)), '#5ae8ff'); c.text(149, 41, '火星餐館', 33, '#ffcf5a'); c.text(149, 71, 'MARS DINER', 11, '#5ae8ff')
+    c = Px(298, 99); k = lambda m, col: c.fill(m, col, shade='flat', line=False, ao=False); k(c.mask(rrect(10, 10, 288, 89, 9)) & ~c.mask(rrect(12.6, 12.6, 285.4, 86.4, 7)), '#ff6aa8'); k(c.mask(rrect(15.6, 15.6, 282.4, 83.4, 6)) & ~c.mask(rrect(16.8, 16.8, 281.2, 82.2, 5)), '#5ae8ff'); c.text(149, 40, '火星餐館', 33, '#ffcf5a'); c.text(149, 74, 'MARS DINER', 22, '#5ae8ff')
     [k(star(x, 41, 8, 3.4), '#ff6aa8') for x in (46, 252)]; return c.image(False)
 def dinerbg():
     """餐館室內大圖：準備和打烊畫面的背景。"""
@@ -270,7 +270,7 @@ def panel(n, b):
         for y in (0, n - b): d.rectangle((x + 1, y + 1, x + b - 2, y + b - 2), fill=C4('#120e1a')); d.rectangle((x + 2, y + 2, x + b - 3, y + b - 3), fill=C4('#e8743a')); d.line([(x + 2, y + b - 3), (x + 2, y + 2), (x + b - 3, y + 2)], fill=C4('#ffb070')); d.line([(x + 3, y + b - 3), (x + b - 3, y + b - 3), (x + b - 3, y + 3)], fill=C4('#a8442c')); d.rectangle((x + b // 2 - 1, y + b // 2 - 1, x + b // 2, y + b // 2), fill=C4('#ffe8c0'))
     return im
 def ui():
-    S = lambda im, n: save(im, 'Art', n); N, L, D = '#33487c', '#7a9ae0', '#1c2850'
+    S = lambda im, n: raw(im, 'Art', n); N, L, D = '#33487c', '#7a9ae0', '#1c2850'
     for p in ('ui_btn', 'title_btn'): S(button(N, L, D), p); S(button('#4a68b0', '#ffe08a', '#2c3f78'), p + '_hover'); S(button('#22305c', '#1a2448', '#4a62a4'), p + '_pressed')
     S(button('#2c2a38', '#4a4858', '#201e2a'), 'ui_btn_disabled'); S(button('#c85a2c', '#ffb878', '#7a2c1c'), 'title_btn_main')
     for p in ('ui_btn_danger', 'title_btn_red'): S(danger('#8a2430', '#f07a68', '#4a101c', '#b83c3c'), p); S(danger('#b03440', '#ffe08a', '#6a1824', '#d85450'), p + '_hover')
@@ -292,18 +292,18 @@ def titlebg(people=True):
     for _ in range(26): x, y = r.randrange(0, 372), r.randrange(292, 356); s = r.randrange(9, 20); c.fill(smooth([(x - s, y), (x - s * .5, y - s * .6), (x + s * .6, y - s * .5), (x + s, y + 2), (x, y + s * .5)]), '#a85238', depth=5, clip=smooth([(-10, 372), (-10, 280), (120, 272), (300, 276), (370, 294), (388, 326), (382, 372)], True, 6))
     for x, y, s in ((36, 344, 1), (140, 330, 1.2), (244, 348, .9), (330, 336, 1.1)): crystals(c, y, ((x - 9 * s, 5 * s, 18 * s, -3), (x + 10 * s, 5 * s, 20 * s, 3), (x, 7 * s, 32 * s, 0)), '#5ac8f4')
     im.alpha_composite(c.image(False)); d = Px(261, 179); town.diner(d); im.alpha_composite(d.image(), (56, 96)); from props import OBJ
-    def put(n, x, y): f, w, h, _ = OBJ[n]; q_ = Px(w, h); f(q_); im.alpha_composite(q_.image(), (int(x - w / 2), int(y - h)))
+    def put(n, x, y): f, w, h, _ = OBJ[n]; q_ = Px(w, h); f(q_); im.alpha_composite(q_.image(), (int(x - w / 2) // 2 * 2, int(y - h) // 2 * 2))
     put('lamp', 34, 280); put('lamp', 330, 280); put('solar', 358, 284); put('crate', 40, 286); import people as P
     if not people: return im.convert('RGB').convert('RGBA')
     for f, x, kw in ((P.make(P.player, 0), 236, {}), (P.make(P.kettle, 0), 276, {})): im.alpha_composite(f, (x - 24, 282 - 74))
     q_ = Px(48, 74); P.lia(q_); im.alpha_composite(q_.image(), (88, 208)); return im.convert('RGB').convert('RGBA')
 
 def build():
-    for n, (fn, w, h) in Q.items(): c = Px(w, h); fn(c); art(c.image(), n)
+    for n, (fn, w, h) in Q.items(): c = Px(w, h, pad=True); fn(c); art(c.image(), n)
     art(auto(q_ancient, 40, 38), 'q_ancient'); art(auto(q_relic, 38, 40), 'q_relic')
-    for n, f, w, h in (('upg_bag', upg_bag, 64, 64), ('upg_drill', upg_drill, 64, 64), ('upg_suit', upg_suit, 64, 62), ('upg_tank', upg_tank, 62, 64), ('deco_crystal', deco_crystal, 96, 66), ('deco_icicle', deco_icicle, 96, 74), ('deco_kelp', deco_kelp, 48, 48), ('deco_lava', deco_lava, 96, 46), ('deco_spore', deco_spore, 96, 92)): c = Px(w, h); f(c); art(c.image(), n)
+    for n, f, w, h in (('upg_bag', upg_bag, 64, 64), ('upg_drill', upg_drill, 64, 64), ('upg_suit', upg_suit, 64, 62), ('upg_tank', upg_tank, 62, 64), ('deco_crystal', deco_crystal, 96, 66), ('deco_icicle', deco_icicle, 96, 74), ('deco_kelp', deco_kelp, 48, 48), ('deco_lava', deco_lava, 96, 46), ('deco_spore', deco_spore, 96, 92)): c = Px(w, h, pad=True); f(c); art(c.image(), n)
     art(auto(shot, 24, 24), 'shot_fire'); S = lambda im, n: save(im, 'Art', n); scenery()
     c = Px(192, 86); shelves(c); art(c.image(False), 'shelves'); art(porthole(), 'porthole'); c = Px(298, 99); signframe(c); art(c.image(), 'sign_frame'); art(signglow(), 'sign_glow'); S(dinerbg(), 'diner_bg')
     for i in range(3): S(rune(i), 'rune_%d' % i); save(mapimg(i), 'World', 'Maps', 'map_%d' % i)
-    S(ringimg(), 'rune_ring'); S(sonar(), 'fish_sonar'); S(frost(), 'frost_frame'); S(washdish('#e8703c', True), 'wash_bowl'); S(washdish('#4a9ae0', False), 'wash_plate'); S(auto(grime, 48, 40), 'wash_grime'); S(auto(sponge, 52, 40), 'wash_sponge'); S(lampw(), 'beep_lamp'); S(beepring(), 'beep_ring'); S(auto(earth, 48, 44), 'sky_earth'); S(auto(station, 48, 40), 'sky_station'); S(auto(unknown, 44, 44, outline=False), 'sky_unknown'); ui(); S(logo(), 'title_logo'); S(titlebg(), 'title_bg')
+    S(ringimg(), 'rune_ring'); S(sonar(), 'fish_sonar'); S(frost(), 'frost_frame'); S(washdish('#e8703c', True), 'wash_bowl'); S(washdish('#4a9ae0', False), 'wash_plate'); S(auto(grime, 48, 40), 'wash_grime'); S(auto(sponge, 52, 40), 'wash_sponge'); S(lampw(), 'beep_lamp'); S(beepring(), 'beep_ring'); S(auto(earth, 48, 44), 'sky_earth'); S(auto(station, 48, 40), 'sky_station'); S(auto(unknown, 44, 44, outline=False), 'sky_unknown'); ui(); raw(logo(), 'Art', 'title_logo'); S(titlebg(), 'title_bg')
 if __name__ == '__main__': build()
