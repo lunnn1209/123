@@ -138,11 +138,15 @@ namespace MarsDiner
     public class PhotoPanel : MiniPanel
     {
         const float WIDE = 600f, TALL = 300f, FW = 190f, FH = 150f;
-        static readonly string[] Name = { "第一天住的地方", "種東西的地方", "吃飯的地方", "什麼都沒有的外面" };
-        static readonly string[] Sky = { "#6a3a4a", "#5a4658", "#6a4038", "#8a4a3a" }, Sand = { "#a8583a", "#9a5236", "#a4563a", "#b86440" };
-        static readonly string[] Build2 = { "Objects/home", "Objects/greenhouse_a", "Objects/diner", null };
-        static readonly string[] Who = { "Chars/npc_lia_0", "Chars/town_farmer", "Chars/town_miner", "Chars/npc_gray_0" };
-        static readonly float[] Speed = { 70f, 95f, 120f, 150f };
+        static readonly string[] Name = { "第一天住的地方", "種東西的地方", "吃飯的地方", "什麼都沒有的外面", "工作坊前面的兩個人", "溫室裡的三個人", "餐館門口的所有人" }; // 4～6＝v0.78 第 10 章的合照
+        static readonly string[] Sky = { "#6a3a4a", "#5a4658", "#6a4038", "#8a4a3a", "#5a4048", "#48585a", "#6a3848" }, Sand = { "#a8583a", "#9a5236", "#a4563a", "#b86440", "#985038", "#8a5a3a", "#a4563a" };
+        static readonly string[] Build2 = { "Objects/home", "Objects/greenhouse_a", "Objects/diner", null, "Objects/workshop", "Objects/greenhouse_a", "Objects/diner" };
+        static readonly string[] Who = { "Chars/npc_lia_0", "Chars/town_farmer", "Chars/town_miner", "Chars/npc_gray_0", "Chars/town_mechanic", "Chars/town_kid", "Chars/npc_lia_0" };
+        /// <summary>v0.78 合照：跟在主角旁邊一起走的人。</summary>
+        static readonly string[][] With = { null, null, null, null, new[] { "Chars/npc_ade_0" }, new[] { "Chars/town_farmer", "Chars/npc_mira_0" }, new[] { "Chars/npc_kettle_0", "Chars/town_miner", "Chars/npc_elder_0", "Chars/town_alien" } };
+        static readonly float[] Off = { -42f, 42f, -84f, 84f };
+        RectTransform[] others = new RectTransform[0];
+        static readonly float[] Speed = { 70f, 95f, 120f, 150f, 110f, 165f, 130f };
 
         RectTransform man, frame;
         readonly Image[] edge = new Image[4];
@@ -151,13 +155,13 @@ namespace MarsDiner
         float mx, dir = 1f, idle, t, flash, msgT;
         string msg = "";
 
-        protected override string Title { get { return "報告裡的照片　" + (kind + 1) + "／4"; } }
+        protected override string Title { get { return kind >= 4 ? "還沒有拍過的照片　" + (kind - 3) + "／3" : "報告裡的照片　" + (kind + 1) + "／4"; } }
         protected override string Tip { get { return Name[kind] + "。等人走到框框中間，再按快門。"; } }
         protected override string KeysText { get { return Ui.Key("WASD") + " 移動框框　" + Ui.Key("空白鍵") + " 按快門"; } }
         protected override float Width { get { return 660f; } }
         protected override float AreaHeight { get { return TALL; } }
 
-        public static void Open(Transform parent, int kind, Action done) { Make<PhotoPanel>(parent, Mathf.Clamp(kind, 0, 3), done); }
+        public static void Open(Transform parent, int kind, Action done) { Make<PhotoPanel>(parent, Mathf.Clamp(kind, 0, 6), done); }
 
         Image World(string path, Vector2 feet, float scale)
         {
@@ -181,6 +185,7 @@ namespace MarsDiner
                 World(Build2[kind], new Vector2(20, -48), s == null ? 1f : Mathf.Min(1.05f, 340f / s.rect.width, 180f / s.rect.height));
             }
             else for (int i = 0; i < 3; i++) World("Objects/boulder", new Vector2(-220 + i * 190, -40 - i * 12), 0.8f);
+            if (With[kind] != null) { others = new RectTransform[With[kind].Length]; for (int i = 0; i < others.Length; i++) others[i] = World(With[kind][i], new Vector2(-200 + Off[i], -90), 1.2f).rectTransform; }
             man = World(Who[kind], new Vector2(-200, -96), 1.35f).rectTransform;
             frame = Ui.Rect(area, "frame");
             Ui.Place(frame, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), at, new Vector2(FW, FH));
@@ -211,6 +216,11 @@ namespace MarsDiner
             }
             man.anchoredPosition = new Vector2(mx, -96 + (idle > 0 ? 0 : Mathf.Abs(Mathf.Sin(t * 9f)) * 5f));
             man.localScale = new Vector3(dir < 0 ? -1 : 1, 1, 1);
+            for (int i = 0; i < others.Length; i++)
+            {
+                others[i].anchoredPosition = new Vector2(mx + Off[i], -90 + (idle > 0 ? 0 : Mathf.Abs(Mathf.Sin(t * 9f + 1f + i)) * 5f));
+                others[i].localScale = man.localScale;
+            }
             float v = 230f * dt;
             at += new Vector2((Keys.Right ? v : 0) - (Keys.Left ? v : 0), (Keys.Up ? v : 0) - (Keys.Down ? v : 0));
             at = new Vector2(Mathf.Clamp(at.x, -220, 220), Mathf.Clamp(at.y, -75, 75));

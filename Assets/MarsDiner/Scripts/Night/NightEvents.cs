@@ -40,8 +40,8 @@ namespace MarsDiner
             SetupGuest();
             SetupShift(); // v0.75
             var q = Story.NightQuest();
-            cold = q != null && q.Id == "c2_coldnight"; // v0.74
-            candle = !cold && (DailyEvents.Is("night_blackout") || (q != null && q.Id == "c1_blackout"));
+            cold = q != null && q.NightRule == "cold"; // v0.74
+            candle = !cold && (DailyEvents.Is("night_blackout") || (q != null && q.NightRule == "candle"));
             if (cold) { SetupCold(); return; }
             if (!candle) return;
             powerT = 16f;
@@ -165,7 +165,7 @@ namespace MarsDiner
             if (q.Key == "menu_kinds") return kinds.Count;
             if (q.Key == "best_night") return income;
             q = Story.NightQuest();
-            return q == null || q.Goal != Goal.MaxStat || q.Key == "vip" ? 0 : Story.NightScore(q, income, served, lost, sweet);
+            return q == null || q.Goal != Goal.MaxStat || q.NightRule == "vip" ? 0 : Story.NightScore(q, income, served, lost, sweet);
         }
 
         /// <summary>上方資訊列多顯示的今晚目標。</summary>
@@ -173,8 +173,8 @@ namespace MarsDiner
         {
             var q = Story.NightQuest();
             if (duel) return ""; // 計分板已經有了
-            if (q != null && q.Key == "calmnight") return "｜出餐 " + Ui.C(served + "／" + q.Target) + (lost > Story.CalmMiss ? "　<color=#ff8a7a>有人生氣走掉了</color>" : lost > 0 ? "　<color=#ffd24a>不能再讓人生氣了</color>" : "　沒有人生氣"); // v0.73
-            if (q != null && q.Key == "sweetnight") return "｜甜的菜 " + Ui.C(sweet + "／" + q.Target);
+            if (q != null && q.NightRule == "calm") return "｜出餐 " + Ui.C(served + "／" + q.Target) + (lost > Story.CalmMiss ? "　<color=#ff8a7a>有人生氣走掉了</color>" : lost > 0 ? "　<color=#ffd24a>不能再讓人生氣了</color>" : "　沒有人生氣"); // v0.73
+            if (q != null && q.NightRule == "sweet") return "｜甜的菜 " + Ui.C(sweet + "／" + q.Target);
             if (shift) return "｜出餐 " + Ui.C(served + "／" + q.Target) + ShiftInfo(); // v0.75
             if (q != null && q.NightServed) return "｜出餐 " + Ui.C(served + "／" + q.Target);
             if (!Story.AllDone && Story.State == 1 && Story.Current.Key == "menu_kinds") return "｜菜色 " + Ui.C(kinds.Count + "／" + Story.Current.Target + " 種");

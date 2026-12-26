@@ -257,9 +257,11 @@ namespace MarsDiner
         {
             var l = new List<string>();
             if (NightPhase.LastDuel != null) { l.Add(NightPhase.LastDuel); NightPhase.LastDuel = null; } // v0.70 料理對決
-            if (!Story.AllDone && Story.Current.Key == "calmnight") // v0.73
+            if (!Story.AllDone && Story.Current.Key == "calmnight") // v0.73（葛雷）
                 l.Add(lost > Story.CalmMiss ? "今晚有 " + lost + " 位客人等到生氣。小鍋：「葛雷先生不在裡面！……應該不在吧？」明天晚上可以再試一次。" : served < Story.Current.Target ? "沒有人皺著眉頭離開。可是客人還不夠多，明天晚上再試一次。" : "");
             if (l.Count > 0 && l[l.Count - 1] == "") l.RemoveAt(l.Count - 1);
+            if (!Story.AllDone && Story.Current.NightRule == "calm" && Story.Current.Key != "calmnight" && Story.State == 1) // v0.78
+                l.Add(lost > Story.CalmMiss ? "今晚有 " + lost + " 位客人等到生氣。小鍋：「沒關係！明天晚上再一次！」" : served < Story.Current.Target ? "沒有人皺著眉頭離開。可是客人還不夠多，明天晚上再試一次。" : "今晚，沒有人皺著眉頭離開。");
             if (DailyEvents.Is("zero_miss"))
             {
                 if (served >= 8 && lost == 0) { int m = Scale(90); GameState.Money += m; GameState.Reputation += 5; l.Add(Ui.Y("■ 零失誤挑戰成功！") + "小鍋的獎金 $" + m + "，聲望 +5"); }

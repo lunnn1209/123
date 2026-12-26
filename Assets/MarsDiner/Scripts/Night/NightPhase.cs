@@ -68,6 +68,15 @@ namespace MarsDiner
 
         // v0.73 小小客人之夜的小朋友（一定點甜的）、戴著假鬍子的葛雷
         static readonly CustType KID = new CustType { Name = "小小客人", Sprite = "cust_kid", Patience = 27f, Tip = 1.2f };
+        // v0.78
+        static readonly CustType HAT = new CustType { Name = "戴帽子的客人", Sprite = "cust_hat", Patience = 26f, Tip = 2.4f };
+        static readonly CustType STORMFOLK = new CustType { Name = "躲沙暴的人", Sprite = "cust_settler", Patience = 28f, Tip = 1.3f };
+        static readonly CustType[] ELDERS =
+        {
+            new CustType { Name = "石伯", Sprite = "cust_elder", Special = "vip", Patience = 32f, Tip = 2.0f },
+            new CustType { Name = "阿音的奶奶", Sprite = "cust_elder", Special = "vip", Patience = 32f, Tip = 2.0f },
+            new CustType { Name = "長老", Sprite = "cust_elder", Special = "vip", Patience = 34f, Tip = 2.0f },
+        };
         static readonly CustType MUSTACHE = new CustType { Name = "留鬍子的客人", Sprite = "cust_mustache", Patience = 26f, Tip = 2.2f };
 
         /// <summary>今晚的特別客人（依進行中的主線任務）與出現機率。</summary>
@@ -85,7 +94,11 @@ namespace MarsDiner
                 case "c2_coldnight": rate = 0.65f; return SETTLER; // v0.74
                 case "c2_party": return SETTLER;
                 case "c3_dinner": return GUROO_FAMILY;
-                case "c5_sweet": rate = 0.75f; return KID;
+                case "c5_sweet": case "c10_sweet": rate = 0.75f; return KID;
+                case "c4_ferry": case "c6_order": rate = 1f; return SURVEY; // v0.78
+                case "c7_elders": rate = 0.4f; return CRYSTAL;
+                case "c9_watch": rate = 0.65f; return STORMFOLK;
+                case "c10_rehearse": rate = 0.3f; return CRYSTAL;
                 case "c5_feast": case "c7_fest": return CRYSTAL;
             }
             return null;
@@ -473,7 +486,7 @@ namespace MarsDiner
                             int pen = c.Type.Special == "critic" || c.Type.Special == "vip" ? 4 : 1;
                             GameState.Reputation = Mathf.Max(0, GameState.Reputation - pen);
                             Sfx.Play("angry");
-                            Float(c.Pos + Vector3.up * 2.2f, (c.Type.Special == "vip" ? "葛雷皺著眉頭走了……這道沒分數。" : c.Type.Special == "critic" ? "評論家氣走了！" : "生氣離開！") + "聲望 -" + pen, GameState.Hex("#ff6a5a"));
+                            Float(c.Pos + Vector3.up * 2.2f, (c.Type.Special == "vip" ? c.Type == VIP ? "葛雷皺著眉頭走了……這道沒分數。" : c.Type.Name + "慢慢站起來，走了……" : c.Type.Special == "critic" ? "評論家氣走了！" : "生氣離開！") + "聲望 -" + pen, GameState.Hex("#ff6a5a"));
                         }
                         break;
                     case State.Eating:
@@ -624,10 +637,10 @@ namespace MarsDiner
             // v0.66 VIP 評鑑夜：葛雷分三次來，一次點一道（第 2、6、10 位客人左右）
             string vipOrder = null;
             var nq = Story.NightQuest();
-            if (nq != null && nq.Id == "c4_vip" && vipCount < 3 && spawnCount >= 2 + vipCount * 4
+            if (nq != null && nq.NightRule == "vip" && vipCount < 3 && spawnCount >= 2 + vipCount * 4
                 && !customers.Any(x => x.Type.Special == "vip" && x.State != State.Leaving))
             {
-                tp = VIP;
+                tp = nq.Id == "c7_elders" ? ELDERS[vipCount] : VIP;
                 vipCount++;
                 vipOrder = PickVipOrder(options);
             }
@@ -637,9 +650,12 @@ namespace MarsDiner
                 if (sweets.Count > 0) vipOrder = sweets[UnityEngine.Random.Range(0, sweets.Count)];
             }
             if (nq != null && nq.Id == "c4_secret" && spawnCount == 7) tp = MUSTACHE;
+            if (nq != null && nq.Id == "c8_mask" && spawnCount == 9) tp = HAT;
             // 礦工隊長一定點菜單上最貴的
             var c = AddCustomer(seat, tp, vipOrder ?? (tp.Special == "captain" ? options.OrderByDescending(o => GameState.DishPrice(GameState.Recipe(o))).First() : options[UnityEngine.Random.Range(0, options.Count)]), wanted);
-            if (tp == VIP) Float(c.Pos + Vector3.up * 2.6f, "葛雷（第 " + vipCount + "／3 道）：「今晚想吃點" + (vipFlavor != null ? "「" + vipFlavor + "」" : "特別") + "的。」", Ui.Cyan);
+            if (tp.Special == "vip" && tp != VIP) Float(c.Pos + Vector3.up * 2.6f, tp.Name + "：「" + (vipFlavor != null ? "我想吃「" + vipFlavor + "」的。" : "你決定。") + "」", Ui.Cyan); // v0.78
+            else if (tp == VIP) Float(c.Pos + Vector3.up * 2.6f, "葛雷（第 " + vipCount + "／3 道）：「今晚想吃點" + (vipFlavor != null ? "「" + vipFlavor + "」" : "特別") + "的。」", Ui.Cyan);
+            else if (tp == HAT) Float(c.Pos + Vector3.up * 2.6f, "「……隨便。你們最拿手的就好。」", Ui.Cyan);
             else if (tp == MUSTACHE) Float(c.Pos + Vector3.up * 2.6f, "「……靠門口的位子，謝謝。」", Ui.Cyan);
             else if (special) Float(c.Pos + Vector3.up * 2.6f, "特別客人：" + tp.Name + "！", Ui.Yellow);
             else if (wanted) Float(c.Pos + Vector3.up * 2.6f, "好想吃" + trend.Name + "……只好點別的", GameState.Hex("#ff9a7a"));
@@ -762,10 +778,15 @@ namespace MarsDiner
             {
                 vipServed++;
                 LastVipServed = vipServed;
-                Story.MaxStat("vip", vipServed);
+                var vq = Story.NightQuest();
+                Story.MaxStat(vq != null && vq.NightRule == "vip" ? vq.Key : "vip", vipServed);
                 Story.Tick();
+                if (c.Type != VIP) Float(c.Pos + Vector3.up * 2.7f, c.Type.Name + "：「" + (vipServed == 1 ? "……軟軟的。好。" : vipServed == 2 ? "舌頭，醒過來了。" : "再一碗。小孩子不要看。") + "」　" + vipServed + "／3", Ui.Cyan);
+                else
+                {
                 string[] says = { "嗯。這個口味，我記下了。", "……再來一道。", "好。我知道要怎麼寫了。" };
                 Float(c.Pos + Vector3.up * 2.7f, "葛雷：「" + says[Mathf.Clamp(vipServed - 1, 0, 2)] + "」評鑑 " + vipServed + "／3", Ui.Cyan);
+                }
             }
             if (GameState.Stars > starsBefore) Float(new Vector3(0, 4.5f, 3f), "餐館升到 " + GameState.StarText + "！", Ui.Yellow);
             else if (GameState.Fame > fameBefore) { Sfx.Play("levelup", 0.8f); Float(new Vector3(0, 4.5f, 3f), "升到「名店 " + GameState.Fame + " 級」！菜價 +" + GameState.FamePercent + "%", Ui.Yellow); }

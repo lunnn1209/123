@@ -227,14 +227,30 @@ namespace MarsDiner
     /// <summary>v0.75 糊掉的訂位表（第 1 章）：照每個人說過的話排座位。點兩張椅子就會換人坐。</summary>
     public class SeatPanel : MiniPanel
     {
-        public static readonly string[] Names = { "隊長", "阿嵐", "小伍", "老丁", "莎莎" };
+        // 0～2＝第 1 章的訂位表，3～5＝v0.78 第 10 章的晚宴座位
+        static readonly string[][] AllNames =
+        {
+            new[] { "隊長", "阿嵐", "小伍", "老丁", "莎莎" },
+            new[] { "蘇團長", "長老", "維克多", "小豆" },
+            new[] { "葛雷", "鍋巴", "露露", "韓副官", "石伯" },
+            new[] { "莉亞", "阿德", "芮塔", "布洛克", "咕嚕" },
+        };
+        static readonly string[][] AllPics =
+        {
+            null,
+            new[] { "World/Portraits/deleg", "portrait_elder", "portrait_victor", "World/Portraits/town_kid" },
+            new[] { "portrait_gray", "World/Portraits/town_chef", "World/Portraits/vil_lulu", "World/Portraits/town_officer", "World/Portraits/vil_shi" },
+            new[] { "portrait_lia", "portrait_ade", "World/Portraits/town_mechanic", "World/Portraits/town_miner", "World/Portraits/town_alien" },
+        };
+        string[] Names { get { return AllNames[kind < 3 ? 0 : kind - 2]; } }
+        string[] Pics { get { return AllPics[kind < 3 ? 0 : kind - 2]; } }
         static readonly string[] Tint = { "#ffffff", "#9fe6ff", "#ffe08a", "#ffb08a", "#e0b8ff" };
 
         /// <summary>一句話和它的條件（s[人]＝坐第幾張，0 是門口；n＝幾張椅子）。</summary>
         public class Clue { public int Who; public string Text; public Func<int[], int, bool> Ok; }
         static Clue C(int who, string text, Func<int[], int, bool> ok) { return new Clue { Who = who, Text = text, Ok = ok }; }
 
-        public static readonly int[] People = { 3, 4, 5 };
+        public static readonly int[] People = { 3, 4, 5, 4, 5, 5 };
         public static readonly Clue[][] Clues =
         {
             new[]
@@ -258,6 +274,31 @@ namespace MarsDiner
                 C(3, "我坐門口，先跟每個進來的人打招呼。", (s, n) => s[3] == 0),
                 C(0, "……剩下的那張給我。", (s, n) => true),
             },
+            // v0.78 晚宴
+            new[]
+            {
+                C(1, "我的眼睛，怕窗邊的光。", (s, n) => s[1] != n - 1),
+                C(3, "我要坐長老旁邊！我要幫長老吹湯！", (s, n) => Mathf.Abs(s[3] - s[1]) == 1),
+                C(0, "我坐能看見整間店的位子。門口就好。", (s, n) => s[0] == 0),
+                C(2, "不要排在團長旁邊。我以前，跟他報告過數字。", (s, n) => Mathf.Abs(s[2] - s[0]) > 1),
+                C(1, "那個廚師，坐我旁邊。他的手，在發抖。", (s, n) => Mathf.Abs(s[1] - s[2]) == 1),
+            },
+            new[]
+            {
+                C(1, "我要坐葛雷旁邊！我要看他寫什麼！", (s, n) => Mathf.Abs(s[1] - s[0]) == 1),
+                C(0, "……離廚房近一點。最靠窗的那張。", (s, n) => s[0] == n - 1),
+                C(4, "我走得慢。門口，不用走。", (s, n) => s[4] == 0),
+                C(2, "石伯的攤位費，還欠我。我坐他旁邊。", (s, n) => Mathf.Abs(s[2] - s[4]) == 1),
+                C(3, "依照守則，我坐哪裡都可以。……是我自己加的。", (s, n) => true),
+            },
+            new[]
+            {
+                C(2, "不要跟阿德坐一起。他會拿我的麵包。", (s, n) => Mathf.Abs(s[2] - s[1]) > 1),
+                C(1, "我要坐芮塔的……對面？沒有對面？那隔一個人就好。", (s, n) => Mathf.Abs(s[1] - s[2]) == 2),
+                C(3, "……最邊邊。哪一邊都行。", (s, n) => s[3] == 0 || s[3] == n - 1),
+                C(4, "咕嚕要坐正中間！兩邊的菜都聞得到！", (s, n) => s[4] == n / 2),
+                C(0, "我坐門口。有事的話，我先站起來。", (s, n) => s[0] == 0),
+            },
         };
 
         int n, cur, pick = -1;
@@ -266,13 +307,13 @@ namespace MarsDiner
         Image[] chair, body;
         Text[] label, clueText;
 
-        protected override string Title { get { return "糊掉的訂位表　第 " + (kind + 1) + " 桌"; } }
+        protected override string Title { get { return kind >= 3 ? "晚宴的座位　第 " + (kind - 2) + " 桌" : "糊掉的訂位表　第 " + (kind + 1) + " 桌"; } }
         protected override string Tip { get { return "左邊靠門口，右邊靠窗。照大家說的話，把座位換好。"; } }
         protected override string KeysText { get { return "點兩張椅子就換人坐，或用方向鍵選、" + Ui.Key("空白鍵") + " 拿起來／放下"; } }
         protected override float Width { get { return 760f; } }
-        protected override float AreaHeight { get { return 184f + People[Mathf.Clamp(kind, 0, 2)] * 32f; } }
+        protected override float AreaHeight { get { return 190f + Mathf.Max(People[Mathf.Clamp(kind, 0, 5)], Clues[Mathf.Clamp(kind, 0, 5)].Length) * 32f; } }
 
-        public static void Open(Transform parent, int kind, Action done) { Make<SeatPanel>(parent, Mathf.Clamp(kind, 0, 2), done); }
+        public static void Open(Transform parent, int kind, Action done) { Make<SeatPanel>(parent, Mathf.Clamp(kind, 0, 5), done); }
 
         /// <summary>椅子上的人 → 每個人坐第幾張。</summary>
         static int[] SeatOf(int[] who) { var s = new int[who.Length]; for (int i = 0; i < who.Length; i++) s[who[i]] = i; return s; }
@@ -302,7 +343,7 @@ namespace MarsDiner
                 at.Add(p);
                 chair[i] = Pic(area, "ui_white", p, new Vector2(118, 128), GameState.Hex("#22304e"), true);
                 OnClick(chair[i], () => { cur = k; Touch(k); });
-                body[i] = Pic(chair[i].transform, "cust_astro", new Vector2(0, 12), new Vector2(60, 90), Color.white);
+                body[i] = Pic(chair[i].transform, "cust_astro", new Vector2(0, 12), Pics == null ? new Vector2(60, 90) : new Vector2(84, 84), Color.white);
                 label[i] = Ui.Label(chair[i].transform, "", 20, Color.white, false, TextAnchor.MiddleCenter);
                 Ui.Place(label[i].rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 4), new Vector2(116, 26));
             }
@@ -326,7 +367,8 @@ namespace MarsDiner
             int ok = 0;
             for (int i = 0; i < n; i++)
             {
-                body[i].color = GameState.Hex(Tint[who[i]]);
+                if (Pics == null) body[i].color = GameState.Hex(Tint[who[i]]);
+                else Face(body[i], Pics[who[i]]);
                 label[i].text = Names[who[i]];
             }
             for (int i = 0; i < clueText.Length; i++)
@@ -338,6 +380,13 @@ namespace MarsDiner
             }
             info.text = ok + "／" + clueText.Length + " 個人滿意";
             if (ok == clueText.Length) Win("大家都坐好了！", 1.4f);
+        }
+
+        static void Face(Image img, string path)
+        {
+            var s = path.StartsWith("World/") ? WorldArt.Get(path.Substring(6)) : Art.IconSprite(path);
+            if (s != null) img.sprite = s;
+            img.preserveAspect = true;
         }
 
         void Touch(int i)

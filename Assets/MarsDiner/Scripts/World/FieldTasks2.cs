@@ -113,6 +113,17 @@ namespace MarsDiner
             return DoorSpot(new[] { "", "House_supply", "House_workshop", "House_diner", "WaterTank" }[n], n);
         }
 
+        /// <summary>v0.78 牆壁上的東西：貼著建築的門旁邊；那棟沒蓋就跟 DoorSpot 一樣放在廣場。</summary>
+        Vector2 WallSpot(string obj, int n)
+        {
+            var t = FindDeep(map.transform, obj);
+            var door = t != null && t.gameObject.activeInHierarchy ? t.GetComponentInChildren<DoorLink>(true) : null;
+            var front = DoorSpot(obj, n) + new Vector2(1.9f, 0.4f);
+            if (door == null) return NearestReach(front);
+            var stand = NearestReach(front); // 站得到的地方
+            return new Vector2(stand.x, Mathf.Min(door.Point.y - 0.25f, stand.y + 1.3f)); // 再往上貼到牆邊，手還搆得到
+        }
+
         Vector2 DoorSpot(string obj, int n)
         {
             var t = FindDeep(map.transform, obj);

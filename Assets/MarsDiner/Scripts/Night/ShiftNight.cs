@@ -9,7 +9,7 @@ namespace MarsDiner
     /// </summary>
     public partial class NightPhase
     {
-        const int SHIPS = 4, PER_SHIP = 5;
+        int SHIPS = 4, PER_SHIP = 5; // v0.78：後面的章節船更多、載更多人
         bool shift;
         int ship, shipLeft, shipTry;
         float shipT, exitT;
@@ -17,7 +17,8 @@ namespace MarsDiner
         void SetupShift()
         {
             var q = Story.NightQuest();
-            shift = q != null && q.Id == "c1_shift";
+            shift = q != null && q.NightRule == "ship";
+            if (shift && q.Id != "c1_shift") { SHIPS = q.Id == "c6_order" ? 5 : 4; PER_SHIP = Mathf.Min(q.Id == "c6_order" ? 7 : 6, Mathf.Max(5, seatX.Count - 1)); }
             shipT = 4f;
         }
 

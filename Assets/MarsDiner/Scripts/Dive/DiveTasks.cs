@@ -18,6 +18,12 @@ namespace MarsDiner
             public bool Float; // 漂在水中，不用貼著地面
             public bool Bands;  // v0.74：從上到下一層一份（第幾份就放在第幾層）
             public bool Buried; // v0.74：埋在石頭裡面，要挖過去
+            // v0.78：之後的任務物件直接寫在表裡（DiveTasks6）
+            public string Mode, Verb = "安裝", Ok, Name; // 玩法、按住 E 的動詞、裝好以後的圖、撿到時顯示的名字
+            public float Need = 2.4f;
+            public bool Lamp;     // 裝好以後會一直亮
+            public string[] Says; // 第幾個說哪一句
+            public string Hint;   // 任務框的「下一步」
         }
 
         static readonly TaskItem[] TASK_ITEMS =
@@ -41,7 +47,46 @@ namespace MarsDiner
             new TaskItem { Type = "q_lavarock", Site = "main", Track = "火山岩", Color = "#ffa060", PerDive = 1, Lo = 112, Hi = 134 },
             new TaskItem { Type = "q_reso", Site = "main", Track = "震得最大的地方", Color = "#d8a0ff", PerDive = 2, Lo = 142, Hi = 164 },
             new TaskItem { Type = "q_echo", Site = "core", Track = "心跳最清楚的地方", Color = "#e0a0ff", PerDive = 2, Lo = 40, Hi = 140 },
+            // v0.78 主線補到 40 小時（玩法看 Mode，見 DiveTasks6）
+            new TaskItem { Type = "q_vein", Site = "main", Track = "潮濕的地方", Color = "#8ad8ff", PerDive = 2, Lo = 10, Hi = 28, Mode = "hold", Verb = "插標記", Ok = "q_vein_ok", Name = "標記", Need = 2f,
+                Hint = "下潛到紅土層（10～28 公尺），照畫面上方的方向找潮濕的地方，按住 [E] 插標記",
+                Says = new[] { "標記插進去的時候，地底發出「啵」的一聲。", "手套上沾了一層很薄的霜，一下子就化掉了。", "把耳朵貼上去，聽得到很慢、很慢的滴水聲。", "最後一根插好了。下面吹上來的風，是冰的。" } },
+            new TaskItem { Type = "q_ear", Site = "main", Track = "會說話的岩壁", Color = "#ffd8a0", PerDive = 2, Lo = 74, Hi = 108, Mode = "still", Name = "聽完了", Need = 5.4f,
+                Hint = "下潛到菌洞層（74～108 公尺），照畫面上方的方向找岩壁；站到旁邊，不要動、不要開雷射，聽幾秒",
+                Says = new[] { "喀。……喀。很慢。布洛克說過，很慢就是沒事。", "喀、喀、喀。這裡的聲音很急。你在地圖上，畫了一個很大的叉。", "很安靜。安靜到，聽得到自己吞口水。", "岩壁裡有很細的水聲。喀的聲音，一次也沒有。" } },
+            new TaskItem { Type = "q_hum", Site = "main", Track = "走音的結晶", Color = "#d8a0ff", PerDive = 2, Lo = 142, Hi = 164, Mode = "hold", Verb = "慢慢轉", Ok = "q_hum_ok", Lamp = true, Name = "調好了", Need = 3f,
+                Hint = "到赤岩地底的深淵層（142～164 公尺），照畫面上方的方向找走音的結晶，站在地上按住 [E] 慢慢轉",
+                Says = new[] { "嗡——。結晶轉到一半，自己停住了。像是說：就是這裡。", "兩根結晶，隔著黑暗，發出一樣的聲音。", "第三個音加進來了。腳底下的石頭，跟著在震。", "四個音疊在一起，很像有人在很遠的地方，哼一首歌的開頭。" } },
+            new TaskItem { Type = "q_light", Site = "icelake", Track = "該有燈的地方", Color = "#a8f0ff", PerDive = 2, Lo = 92, Hi = 134, Float = true, Mode = "hold", Ok = "q_light_ok", Lamp = true, Name = "水中燈", Need = 2.4f,
+                Hint = "，游到 92 公尺以下的水裡，照畫面上方的方向找位置，游到旁邊按住 [E] 安裝",
+                Says = new[] { "燈亮了。氣泡經過光的前面，一顆一顆，像在排隊。", "一隻晶蝦游過來，碰了一下燈，又嚇得彈開。", "回頭看，上面那盞燈還在。原來，那邊才是上面。", "四盞都亮了。從這裡往上看，像一條有路燈的街。" } },
+            new TaskItem { Type = "q_glyph", Site = "temple", Track = "刻字的牆", Color = "#ffe0a0", PerDive = 2, Lo = 24, Hi = 104, Mode = "hold", Verb = "拓印", Ok = "q_glyph_ok", Name = "拓印", Need = 3f,
+                Hint = "，照畫面上方的方向找刻字的牆，站到旁邊按住 [E] 拓印",
+                Says = new[] { "炭筆擦過去，字一個一個浮上來。第一個字，看起來像一個鍋子。", "這面牆的字，下半部被摸得很光滑。有人常常回來看這一段。", "角落裡多了一行很小的字，跟其他的筆跡不一樣。像是後來的人，自己補上去的。", "最後一面。字的旁邊，刻了一個碗，碗上面有三條彎彎的線。熱的。" } },
+            new TaskItem { Type = "q_gpart", Site = "temple", Track = "古代合金", Color = "#ffd27a", PerDive = 2, Lo = 60, Hi = 128, Buried = true, Name = "零件",
+                Hint = "，60 公尺以下，零件埋在石頭裡面，照畫面上方的訊號挖過去",
+                Says = new[] { "是一個膝蓋的關節。磨得很薄，薄到快要透光了。", "另一邊的膝蓋。上面有一個小小的手印，像是有孩子扶著它走過路。", "最後一塊，是墊在關節中間的。它不是金屬，是一塊摺好的布。" } },
+            new TaskItem { Type = "q_wing", Site = "lavatube", Track = "金屬反應", Color = "#ff9a7a", PerDive = 2, Lo = 60, Hi = 122, Name = "機翼",
+                Hint = "，60 公尺以下，照畫面上方的金屬反應找機翼；小心噴氣口和熔岩",
+                Says = new[] { "第一片機翼。邊緣融掉了，可是看得到一個數字：0。", "第二片。數字是 4。翻過來，有人用指甲刮過，沒有刮掉。", "第三片。數字是 7。", "第四片。數字是 3。……0、4、7、3。" } },
+            new TaskItem { Type = "q_ember", Site = "lavatube", Track = "穩定的熱源", Color = "#ffb070", PerDive = 2, Lo = 50, Hi = 122, Mode = "hold", Verb = "敲下來", Name = "熱石", Need = 3f,
+                Hint = "，50 公尺以下，照畫面上方的方向找發紅的石頭，站到旁邊按住 [E] 敲下來",
+                Says = new[] { "石頭握在手裡，先是溫的。過了很久，才變熱。", "鍋子要的就是這種熱。不急，可是也不會停。", "你把石頭包進圍裙裡，圍裙慢慢變暖了。", "四塊都有了。背包暖得像背著一隻睡著的貓。" } },
+            new TaskItem { Type = "q_rain", Site = "canyon", Track = "聽雨的位子", Color = "#9ad0ff", PerDive = 2, Lo = 34, Hi = 132, Mode = "still", Name = "聽到了", Need = 5.4f,
+                Hint = "，34 公尺以下，照畫面上方的方向找石頭做的位子；坐到旁邊，不要動、不要開雷射，聽幾秒",
+                Says = new[] { "石頭的中間凹下去一塊。坐上去，剛剛好。", "這個位子有兩個凹痕，一個大，一個小。", "風經過這裡的時候，會變小聲。選位子的人，很懂。", "第四個位子前面，有一個接水的石碗。裡面是一碗沙。" } },
+            new TaskItem { Type = "q_wind", Site = "canyon", Track = "風最大的地方", Color = "#a8e8c8", PerDive = 2, Lo = 34, Hi = 132, Mode = "gust", Ok = "q_wind_ok", Name = "風車", Need = 5f,
+                Hint = "，34 公尺以下，照畫面上方的方向找位置；按住 [E] 安裝，提示起風的時候先放手",
+                Says = new[] { "風車轉了半圈，停住，然後呼的一聲轉了起來。", "葉片的背面，刻著很小的字：「阿德的底座，芮塔的葉片」。", "第三座轉得最快。你站在旁邊，頭髮都被吹到同一邊。", "四座風車一起轉。峽谷裡的風，聽起來不像在生氣了。" } },
+            new TaskItem { Type = "q_rope", Site = "core", Track = "適合打樁的岩壁", Color = "#ffc88a", PerDive = 2, Lo = 40, Hi = 140, Mode = "hold", Verb = "釘繩樁", Ok = "q_rope_ok", Name = "繩樁", Need = 3.2f,
+                Hint = "，40 公尺以下，照畫面上方的方向找岩壁，站到旁邊按住 [E] 釘繩樁",
+                Says = new[] { "鏘、鏘、鏘。繩樁進去了。你拉了一下，紋風不動。", "繩子繃緊的時候，上面傳來兩下輕輕的拉扯。有人在另一頭。", "你也拉了兩下。過了一會，又傳回來兩下。", "最後一個。繩子從這裡，一直通到有光的地方。" } },
+            new TaskItem { Type = "q_small", Site = "core", Track = "肚子餓的聲音", Color = "#c890ff", PerDive = 2, Lo = 60, Hi = 140, Mode = "follow", Name = "小影子",
+                Hint = "，60 公尺以下，照畫面上方的方向找小小的影子，靠近它就會跟著你；帶回氣閘才算，受傷會嚇到它們",
+                Says = new[] { "它聞了聞你的背包，慢慢地飄過來。", "它躲在你的影子裡。這樣，就分不出哪個是哪個了。", "它一直看著你手上的麵包屑。你分了一點給它。", "最後一個最小。它追不上，你走慢了一點。" } },
         };
+        /// <summary>QuestGuide 用：後來加的任務，下一步的文字寫在表裡。</summary>
+        public static string TaskHint(string type) { var t = TaskOf(type); return t == null || t.Hint == null ? null : t.Hint.Replace("[E]", Ui.Key("E")); }
         static TaskItem TaskOf(string type) { foreach (var t in TASK_ITEMS) if (t.Type == type) return t; return null; }
 
         /// <summary>目前的任務要在這個潛點放東西嗎？有放就回傳 true。</summary>
@@ -137,7 +182,10 @@ namespace MarsDiner
                 case "q_bigrock": Float(at, "炸開了" + n, Ui.Yellow); ShowMsg(RockSays[(got - 1) % RockSays.Length], 4.5f); break;
                 case "q_reso": Float(at, "共鳴器" + n, GameState.Hex("#d8a0ff")); ShowMsg(ResoSays[(got - 1) % ResoSays.Length], 5f); break;
                 case "q_echo": Float(at, "聽診器" + n, GameState.Hex("#e0a0ff")); ShowMsg(EchoSays[(got - 1) % EchoSays.Length], 5f); break;
-                default: Float(at, "感測器" + n, Ui.Yellow); ShowMsg(VentSays[(got - 1) % VentSays.Length], 4f); break;
+                default:
+                    var ti = TaskOf(id);
+                    if (ti.Says != null) { Float(at, ti.Name + n, GameState.Hex(ti.Color)); ShowMsg(ti.Says[(got - 1) % ti.Says.Length], 6f); break; } // v0.78
+                    Float(at, "感測器" + n, Ui.Yellow); ShowMsg(VentSays[(got - 1) % VentSays.Length], 4f); break;
             }
             return true;
         }
@@ -217,7 +265,7 @@ namespace MarsDiner
                 float d = Vector2.Distance(new Vector2(p.Cell.x + 0.5f, p.Cell.y + 0.5f), c);
                 if (d < bd) { bd = d; best = p; }
             }
-            string carry = babies.Count > 0 ? "孢子寶寶 " + babies.Count + " 隻跟著你　帶回氣閘" : Heavy ? "抱著火山岩　搬到中繼信標或氣閘　" + Ui.Key("X") + " 放下" : "";
+            string carry = babies.Count > 0 ? (babyType == "q_small" ? "小小的影子 " : "孢子寶寶 ") + babies.Count + " 隻跟著你　帶回氣閘" : Heavy ? "抱著火山岩　搬到中繼信標或氣閘　" + Ui.Key("X") + " 放下" : "";
             if (best == null && carry == "") { if (taskPanel != null) taskPanel.SetActive(false); return; }
             if (taskPanel == null)
             {
@@ -230,7 +278,7 @@ namespace MarsDiner
             if (best == null || Heavy) { taskLabel.color = Color.white; taskLabel.text = carry; return; } // v0.73
             var t = TaskOf(best.Type);
             taskLabel.color = GameState.Hex(t.Color);
-            if ((best.Type == "q_vent" || best.Type == "q_echo" || best.Type == "q_reso" || best.Type == "q_brace" || best.Type == "q_core" || best.Type == "q_bigrock") && ventHint != "") { taskLabel.text = ventHint; return; }
+            if ((best.Type == "q_vent" || best.Type == "q_echo" || best.Type == "q_reso" || best.Type == "q_brace" || best.Type == "q_core" || best.Type == "q_bigrock" || ModeItem(best.Type)) && ventHint != "") { taskLabel.text = ventHint; return; }
             int dx = best.Cell.x - Mathf.FloorToInt(c.x), dy = (best.Cell.y - Mathf.FloorToInt(pPos.y + P_SIZE.y - 0.1f)) * METERS_PER_TILE;
             taskLabel.text = t.Track + "　" + (Mathf.Abs(dx) <= 1 ? (Mathf.Abs(dy) <= 2 ? "就在旁邊" : "正" + (dy > 0 ? "下方" : "上方")) : (dx > 0 ? "→ 右邊 " : "← 左邊 ") + Mathf.Abs(dx) + " 格") +
                              (dy > 2 ? "　↓ 再往下 " + dy + " 公尺" : dy < -2 ? "　↑ 往上 " + -dy + " 公尺" : "") + (babies.Count > 0 ? "　　" + babies.Count + " 隻跟著你" : "");
@@ -247,7 +295,8 @@ namespace MarsDiner
                 for (int y = p.Cell.y - 1; y <= p.Cell.y; y++) { grid[y * COLS + x] = EMPTY; RemoveDecor(x, y); MarkDirty(x, y); }
             }
             leftBase = true;
-            pPos = new Vector2(p.Cell.x - 2.4f, p.Cell.y + 1 - P_SIZE.y - 0.01f);
+            pPos = new Vector2(p.Cell.x - (ModeItem(p.Type) && TaskOf(p.Type).Mode != "follow" ? 0f : 2.4f), // 要停下來做事的，直接站在旁邊
+                 p.Cell.y + 1 - P_SIZE.y - 0.01f);
             pVel = Vector2.zero;
         }
 

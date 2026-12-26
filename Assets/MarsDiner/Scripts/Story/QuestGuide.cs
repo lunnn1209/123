@@ -82,7 +82,7 @@ namespace MarsDiner
                 case "hearing": case "radio": return "council"; // v0.70、v0.71
                 case "fish": case "iceberry": return "farm";
                 case "invite": case "voice": return "people";
-                default: return "diner";
+                default: return MoreTalk.Get(q.Key) != null ? "people" : q.Key.StartsWith("got_q_") ? "dive" : "diner"; // v0.78
             }
         }
 
@@ -108,6 +108,29 @@ namespace MarsDiner
             return "備菜時排「" + r.Name + "」。還缺 " + string.Join("、", lack.ToArray()) + (q.Site != null ? "（" + DiveSite.Get(q.Site).Name + "找得到" + GameState.ItemName(DiveSite.Get(q.Site).Special) + "）" : "");
         }
 
+        /// <summary>v0.78 之後加的任務：居民、地底目標、特別夜。</summary>
+        static string MoreHint(QuestDef q)
+        {
+            if (MoreTalk.Get(q.Key) != null) return "找頭上有「!」的居民按 " + Ui.Key("E") + "（" + Ui.Key("M") + " 地圖上藍點是居民）";
+            if (q.Key.StartsWith("got_q_"))
+            {
+                var h = DivePhase.TaskHint(q.Key.Substring(4));
+                return h == null ? null : q.Site == null ? h : "到氣閘出發時選「" + DiveSite.Get(q.Site).Name + "」" + h;
+            }
+            switch (q.Rule)
+            {
+                case "ship": return "今晚照常開店；客人一船一船來，兩船中間的空檔，先按下面的菜把出餐台放滿";
+                case "candle": return "今晚照常開店；發電機熄火時連按 " + Ui.Key("E") + " 把它搖起來";
+                case "cold": return "今晚照常開店；大暖爐熄火時連按 " + Ui.Key("E") + " 重新點火";
+                case "calm": return "晚上開店，排煮得快的菜、食材多備一點；先點快要生氣的客人，最多只能讓 " + Story.CalmMiss + " 位生氣離開";
+                case "vip": return "晚上開店，菜單放辣、甜、海味、肉等不同口味的菜；三位長輩頭上會說想吃什麼，他們來了優先出餐";
+                case "sweet": int sw = Kitchen.SweetReady();
+                    return sw >= q.Target ? "甜的食材夠了（做得出 " + sw + " 份）！備菜時把甜的菜排滿 " + q.Target + " 份以上"
+                                          : "一晚要端出 " + q.Target + " 份甜的菜。現在的食材做得出 " + sw + " 份，草莓、冰莓和冰晶先存著，湊夠再一次上菜";
+            }
+            return null;
+        }
+
         /// <summary>任務框裡「下一步」那一行。</summary>
         public static string NextStep()
         {
@@ -122,6 +145,8 @@ namespace MarsDiner
             var q = Story.Current;
             if (q == null || Story.State != 1) return "";
             if (FieldTasks.ForQuest(q) != null) return FieldTasks.Hint(q); // v0.69 地表任務
+            var more = MoreHint(q);
+            if (more != null) return more;
             switch (q.Key)
             {
                 case "menu_kinds": return "備菜時排 4 種以上的菜，每種放 3 份左右；食材可以自己種，也可以去地底找";

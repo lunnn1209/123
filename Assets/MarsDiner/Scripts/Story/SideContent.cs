@@ -57,7 +57,7 @@ namespace MarsDiner
             if (Story.AllDone || Story.State != 1) return false;
             var q = Story.Current;
             if (q.Goal == Goal.Have) return q.Key == crop;
-            if (q.Key == "sweetnight") return crop == "strawberry";
+            if (q.NightRule == "sweet") return crop == "strawberry";
             if (!q.Key.StartsWith("dish_")) return false;
             var r = GameState.Recipe(q.Key.Substring(5));
             return r != null && r.Needs.ContainsKey(crop);

@@ -15,7 +15,7 @@ namespace MarsDiner
         const int N = 1, E = 2, S = 4, WW = 8; // 開口：上右下左
         static readonly int[] DX = { 0, 1, 0, -1 }, DY = { -1, 0, 1, 0 };
         /// <summary>0～2＝第 3 章的水管，3～6＝第 4 章的線（比較大），7～9＝v0.74 第 2 章的水管（最小）。</summary>
-        public static readonly int[] SizeW = { 5, 6, 6, 7, 7, 8, 8, 4, 4, 5 }, SizeH = { 3, 3, 4, 4, 4, 4, 5, 2, 3, 3 };
+        public static readonly int[] SizeW = { 5, 6, 6, 7, 7, 8, 8, 4, 4, 5, 6, 7, 7 }, SizeH = { 3, 3, 4, 4, 4, 4, 5, 2, 3, 3, 4, 4, 5 }; // 10～12＝v0.78 第 8 章被剪斷的線
 
         int w, h, inRow, outRow, cur;
         int[] mask;
@@ -26,15 +26,15 @@ namespace MarsDiner
         float[] want;
         readonly List<Vector2> at = new List<Vector2>();
         float cell;
-        bool Wire { get { return kind >= 3 && kind <= 6; } }
+        bool Wire { get { return (kind >= 3 && kind <= 6) || kind >= 10; } }
 
-        protected override string Title { get { return Wire ? "通到地球的線　" + (kind - 2) + "／4" : kind >= 7 ? "把水接回來　" + (kind - 6) + "／3" : "誰接的管線　" + (kind + 1) + "／3"; } }
-        protected override string Tip { get { return Wire ? "把線從左邊的指揮中心，一路接到右邊的通訊塔。" : kind >= 7 ? "轉一轉管子，讓冰脈的水從左邊流到右邊的水塔。" : "轉一轉管子，讓水從左邊流到右邊。"; } }
+        protected override string Title { get { return kind >= 10 ? "被剪斷的線　" + (kind - 9) + "／3" : Wire ? "通到地球的線　" + (kind - 2) + "／4" : kind >= 7 ? "把水接回來　" + (kind - 6) + "／3" : "誰接的管線　" + (kind + 1) + "／3"; } }
+        protected override string Tip { get { return kind >= 10 ? "剪斷的地方繞過去，讓電從左邊流到右邊的餐館。" : Wire ? "把線從左邊的指揮中心，一路接到右邊的通訊塔。" : kind >= 7 ? "轉一轉管子，讓冰脈的水從左邊流到右邊的水塔。" : "轉一轉管子，讓水從左邊流到右邊。"; } }
         protected override string KeysText { get { return "點管子轉方向，或用方向鍵選、" + Ui.Key("空白鍵") + " 轉"; } }
         protected override float Width { get { return 700f; } }
-        protected override float AreaHeight { get { return SizeH[Mathf.Clamp(kind, 0, 9)] * 74f + 26f; } }
+        protected override float AreaHeight { get { return SizeH[Mathf.Clamp(kind, 0, 12)] * 74f + 26f; } }
 
-        public static void Open(Transform parent, int kind, Action done) { Make<PipePanel>(parent, Mathf.Clamp(kind, 0, 9), done); }
+        public static void Open(Transform parent, int kind, Action done) { Make<PipePanel>(parent, Mathf.Clamp(kind, 0, 12), done); }
 
         static int Turn(int m) { return ((m << 1) | (m >> 3)) & 15; }
 

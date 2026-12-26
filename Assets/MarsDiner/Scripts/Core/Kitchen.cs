@@ -237,7 +237,7 @@ namespace MarsDiner
                 foreach (var kv in wr.Needs) rem[kv.Key] = Mathf.Max(0, rem[kv.Key] - kv.Value * (left - n));
             }
             // v0.73 小小客人之夜：甜的菜先排到夠（多備 3 份）
-            if (q != null && q.Key == "sweetnight")
+            if (q != null && q.NightRule == "sweet")
             {
                 int need = q.Target + 3;
                 if (SweetReady() < q.Target) // 還湊不到：甜的食材先存著，今晚賣別的

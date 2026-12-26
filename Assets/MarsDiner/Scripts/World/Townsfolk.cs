@@ -37,7 +37,7 @@ namespace MarsDiner
             {
                 if (def == null) return "";
                 if (Invite.Wanted(townId)) return "<color=#ffd24a>■</color> 把請帖交給" + def.Name; // v0.70
-                if (Voices.Wanted(townId)) return "<color=#ffd24a>■</color> 聽聽" + def.Name + "怎麼想"; // v0.71
+                if (Voices.Wanted(townId)) return "<color=#ffd24a>■</color> " + Voices.PromptFor(def.Name); // v0.71、v0.78
                 int h = TownsfolkData.Hearts(townId);
                 bool hasNews = HasSpecialTalk() || TownsfolkData.HeartDue(townId);
                 return (hasNews ? "<color=#ffd24a>■</color> " : "") + "和" + def.Name + "聊天　<size=16><color=#ff8ab0>信任 " + h + "/" + TownsfolkData.MaxHearts + "</color>" +
@@ -295,7 +295,7 @@ namespace MarsDiner
             string sp = "town_" + townId;
             if (Voices.Wanted(townId))
             {
-                DialogueBox.Play(new[] { new Line { Speaker = sp, Text = Voices.Says[townId] } }, () => Voices.Hear(townId));
+                DialogueBox.Play(new[] { new Line { Speaker = sp, Text = Voices.Table[townId] } }, () => Voices.Hear(townId));
                 return;
             }
             if (Invite.Wanted(townId))

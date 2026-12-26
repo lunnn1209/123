@@ -73,7 +73,7 @@ namespace MarsDiner
             new Def { Quest = "c5_map", Key = "jigsaw", Count = 3, Areas = new[] { Plaza } },
         };
 
-        public static Def ForQuest(QuestDef q) { return q == null ? null : All.FirstOrDefault(d => d.Quest == q.Id); }
+        public static Def ForQuest(QuestDef q) { return q == null ? null : All.FirstOrDefault(d => d.Quest == q.Id) ?? FieldScript.DefOf(q); }
         /// <summary>現在進行中的地表任務（沒有就 null）。</summary>
         public static Def Current { get { return Story.AllDone || Story.State != 1 || GameState.Flag("opening") == 0 ? null : ForQuest(Story.Current); } }
 
@@ -136,7 +136,8 @@ namespace MarsDiner
                 case "c5_map": return "到生物實驗室門口的桌子（" + Ui.Key("M") + " 地圖有標）按 " + Ui.Key("E") + "，把三層地圖拼好";
                 case "c10_guide": return "照 " + Ui.Key("M") + " 地圖上的星號走：先到接駁探測車接人，再去宿舍、溫室農場、餐館，每一站按 " + Ui.Key("E");
             }
-            return "";
+            var fs = FieldScript.Get(q.Key); // v0.78
+            return fs != null ? fs.Hint : "";
         }
         public const int RaceFlags = 8, RallyFlags = 10;
 
@@ -147,7 +148,7 @@ namespace MarsDiner
     /// <summary>地圖上可以互動的任務／事件物件。</summary>
     public class FieldSpot : Interactable
     {
-        public enum Kind { Probe, Panel, Settler, TourStop, Clue, Spy, StormLamp, Stranded, Pipe, Scope, Quake, Print, Pot, Taste, Guest, Shot, Hider, Sample, Jigsaw, Sign, WaterLeak, Heater, Cover, Letter, Wash, Crate, Flower, Seats, Beep, View, Antenna, Boulder, RaceStart, Airdrop, Leak, Gear, Trader, Thief }
+        public enum Kind { Probe, Panel, Settler, TourStop, Clue, Spy, StormLamp, Stranded, Pipe, Scope, Quake, Print, Pot, Taste, Guest, Shot, Hider, Sample, Jigsaw, Sign, WaterLeak, Heater, Cover, Letter, Wash, Crate, Flower, Seats, Beep, View, Antenna, Boulder, Script, RaceStart, Airdrop, Leak, Gear, Trader, Thief }
         public Kind kind;
         public int index;
         public bool done;         // 已經處理過（零件撿走、板子修好…）
@@ -196,6 +197,7 @@ namespace MarsDiner
                     case Kind.Beep: return "打開檢查器";
                     case Kind.View: return "坐下來看日出";
                     case Kind.Antenna: return "轉動天線";
+                    case Kind.Script: return FieldScript.PromptOf(index);
                     case Kind.Spy: return "抓住無人機！";
                     case Kind.RaceStart: return Story.Current == null ? "" : Story.Current.Key == "convoy" ? "開車去接人" : Story.Current.Key == "rally" ? "開始試駕探勘車" : "開始低重力賽跑";
                     case Kind.Airdrop: return "打開空投艙";
@@ -245,6 +247,7 @@ namespace MarsDiner
                     case Kind.Boulder: return index == 0 ? "★ 停機坪" : null;
                     case Kind.Cover: return null; // 在溫室農場裡，地圖標的是溫室
                     case Kind.Print: case Kind.Hider: return null; // 要自己找
+                    case Kind.Script: return FieldScript.Now == null ? null : "★ " + FieldScript.Now.Map;
                     case Kind.Spy: return "★ 無人機";
                     case Kind.RaceStart: return Story.Current != null && Story.Current.Key == "convoy" ? "★ 探勘車" : "★ 起點";
                     case Kind.Airdrop: return "空投艙";
@@ -525,11 +528,12 @@ namespace MarsDiner
             fieldQuest = id;
             EndV73();
             EndV75();
+            EndScript();
             foreach (var f in field.ToArray())
                 if (f != null && f.IsQuest && !f.done) { field.Remove(f); if (f.follower == null) Destroy(f.gameObject); }
             if (d == null) return;
             int seed = GameState.Slot * 7919 + d.Quest.Length * 31 + d.Key[0] * 7 + 3;
-            var ps = PlaceV75(d, seed) ?? PlaceV74(d, seed) ?? PlaceV73(d, seed) ?? (d.Key == "tour" || d.Key == "guide" ? Enumerable.Range(0, 4).Select(TourPoint).ToList() : d.Key == "clue" ? Enumerable.Range(0, d.Count).Select(CluePoint).ToList() : PickSpots(d.Count, seed, d.Key == "stormlamp" ? 13f : 10f, d.Areas));
+            var ps = PlaceScript(d, seed) ?? PlaceV75(d, seed) ?? PlaceV74(d, seed) ?? PlaceV73(d, seed) ?? (d.Key == "tour" || d.Key == "guide" ? Enumerable.Range(0, 4).Select(TourPoint).ToList() : d.Key == "clue" ? Enumerable.Range(0, d.Count).Select(CluePoint).ToList() : PickSpots(d.Count, seed, d.Key == "stormlamp" ? 13f : 10f, d.Areas));
             if (d.Key == "convoy") // 求救的人要離停車的地方遠一點，不然一上車就到了
             {
                 AddConvoyCar();
@@ -539,7 +543,7 @@ namespace MarsDiner
             for (int i = 0; i < d.Count; i++)
             {
                 if (FieldTasks.IsDone(d.Key, i)) continue;
-                if (i < ps.Count && (AddSpotV75(d.Key, i, ps[i]) || AddSpotV74(d.Key, i, ps[i]) || AddSpotV73(d.Key, i, ps[i]))) continue;
+                if (i < ps.Count && (AddScriptSpot(d.Key, i, ps[i]) || AddSpotV75(d.Key, i, ps[i]) || AddSpotV74(d.Key, i, ps[i]) || AddSpotV73(d.Key, i, ps[i]))) continue;
                 if (i >= ps.Count) { FieldTasks.MarkDone(d.Key, i); if (d.Key != "race" && d.Key != "rally") Story.AddStat(d.Key); continue; } // 地圖被改到放不下：直接算完成，不卡關
                 switch (d.Key)
                 {
@@ -603,6 +607,7 @@ namespace MarsDiner
         {
             string s = racing ? RaceText() : room == null && (StormQuest || driving) ? StormText() : room == null ? TextV73() : CoverText();
             if (s == "" && room == null) s = TextV75();
+            if (s == "" && room == null) s = TextScript(); // v0.78
             if (s == "" && room == null)
             {
                 var left = field.Where(f => f != null && f.IsQuest && !f.done && f.follower == null).ToList();
@@ -687,6 +692,7 @@ namespace MarsDiner
                 case FieldSpot.Kind.Shot: case FieldSpot.Kind.Sample: case FieldSpot.Kind.Jigsaw: UseV73(f); break;
                 case FieldSpot.Kind.Sign: case FieldSpot.Kind.WaterLeak: case FieldSpot.Kind.Heater: case FieldSpot.Kind.Cover: case FieldSpot.Kind.Letter: UseV74(f); break;
                 case FieldSpot.Kind.Wash: case FieldSpot.Kind.Crate: case FieldSpot.Kind.Flower: case FieldSpot.Kind.Seats: case FieldSpot.Kind.Beep: case FieldSpot.Kind.View: case FieldSpot.Kind.Antenna: UseV75(f); break;
+                case FieldSpot.Kind.Script: UseScript(f); break; // v0.78
                 case FieldSpot.Kind.RaceStart: if (Story.Current.Key == "convoy") StartConvoy(f); else StartRace(f); break;
                 case FieldSpot.Kind.Airdrop:
                     TimingPanel.Open(transform, "解開空投艙的鎖", "三道鎖。對得越準，裡面的東西摔壞得越少。", 3, 0.78f, gold =>

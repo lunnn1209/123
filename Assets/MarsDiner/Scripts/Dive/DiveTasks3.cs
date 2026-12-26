@@ -17,6 +17,8 @@ namespace MarsDiner
         readonly List<Baby> babies = new List<Baby>();
         readonly List<Vector2> diveTrail = new List<Vector2>();
         float babyInvuln;
+        string babyType = "q_spore"; // v0.78：小小的影子（第 10 章）也會跟著走
+        Color BabyGlow { get { return GameState.Hex(babyType == "q_small" ? "#c890ff" : "#9dffb0"); } }
 
         static readonly string[] SporeSays =
         {
@@ -25,18 +27,20 @@ namespace MarsDiner
         };
 
         /// <summary>帶回來幾隻（含跟在後面還沒送到的）。</summary>
-        int BabyNo { get { return Mathf.Clamp(Story.Stat("got_q_spore") - GameState.Flag("qb") + babies.Count, 1, 4); } }
+        int BabyNo { get { return Mathf.Clamp(Story.Stat("got_" + babyType) - GameState.Flag("qb") + babies.Count, 1, 4); } }
 
         void FollowMe(Pickup pk)
         {
+            babyType = pk.Type;
             var b = new Baby { Pos = new Vector2(pk.Cell.x + 0.5f, pk.Cell.y + 0.5f), Phase = (float)rng.NextDouble() * 6f };
-            b.Sq = Art.SpriteQuad("q_spore", world);
-            b.Sq.SetMaterial(Art.Glow("q_spore", Color.white, 1.7f));
-            b.Light = Art.PointLight(world, new Vector3(b.Pos.x, -b.Pos.y, ZC - 0.3f), GameState.Hex("#9dffb0"), 4f, 1.7f);
+            b.Sq = Art.SpriteQuad(babyType, world);
+            b.Sq.SetMaterial(Art.Glow(babyType, Color.white, 1.7f));
+            b.Light = Art.PointLight(world, new Vector3(b.Pos.x, -b.Pos.y, ZC - 0.3f), BabyGlow, 4f, 1.7f);
             babies.Add(b);
             Sfx.Play("pickup", 0.9f, 1.5f);
-            Float(b.Pos, "跟上來了！", GameState.Hex("#9dffb0"));
-            ShowMsg(SporeSays[(BabyNo - 1) % SporeSays.Length] + " 帶牠回氣閘吧。", 4f);
+            Float(b.Pos, "跟上來了！", BabyGlow);
+            if (babyType == "q_small") ShowMsg(TaskOf(babyType).Says[(BabyNo - 1) % 4], 5f);
+            else ShowMsg(SporeSays[(BabyNo - 1) % SporeSays.Length] + " 帶牠回氣閘吧。", 4f);
         }
 
         void UpdateBabies(float dt)
@@ -67,15 +71,15 @@ namespace MarsDiner
                 // 停在附近的空格
                 int x = Mathf.FloorToInt(b.Pos.x), y = Mathf.FloorToInt(b.Pos.y);
                 for (int r = 0; r < 4 && Cell(x, y) != EMPTY; r++) { x = Mathf.FloorToInt(pPos.x + 0.3f) + (r % 2 == 0 ? r : -r); y = Mathf.FloorToInt(pPos.y + 0.6f); }
-                AddPickup(x, y, "q_spore");
+                AddPickup(x, y, babyType);
                 var pk = pickups[pickups.Count - 1];
-                pk.Sq.SetMaterial(Art.Glow("q_spore", Color.white, 1.5f));
-                pk.Light = Art.PointLight(world, new Vector3(x + 0.5f, -(y + 0.4f), ZC - 0.3f), GameState.Hex("#9dffb0"), 4.5f, 2f);
+                pk.Sq.SetMaterial(Art.Glow(babyType, Color.white, 1.5f));
+                pk.Light = Art.PointLight(world, new Vector3(x + 0.5f, -(y + 0.4f), ZC - 0.3f), BabyGlow, 4.5f, 2f);
                 scaredT[pk] = 1.2f;
                 Drop(b);
             }
             babies.Clear();
-            ShowMsg("孢子寶寶嚇到了，停在原地發抖。回去接牠們！", 3f);
+            ShowMsg(babyType == "q_small" ? "小小的影子嚇到了，縮成一團。回去接它們！" : "孢子寶寶嚇到了，停在原地發抖。回去接牠們！", 3f);
         }
         /// <summary>剛嚇到的寶寶、剛放下的石頭：過一下才能再撿。</summary>
         readonly Dictionary<Pickup, float> scaredT = new Dictionary<Pickup, float>();
@@ -92,10 +96,10 @@ namespace MarsDiner
             int n = babies.Count;
             foreach (var b in babies) Drop(b);
             babies.Clear();
-            Story.AddStat("got_q_spore", n);
+            Story.AddStat("got_" + babyType, n);
             Story.Tick();
             Sfx.Play("goal");
-            Float(pPos, n + " 隻孢子寶寶平安到家了！", Ui.Yellow);
+            Float(pPos, babyType == "q_small" ? n + " 個小小的影子，聞到了麵包的味道" : n + " 隻孢子寶寶平安到家了！", Ui.Yellow);
         }
 
         // ================================================================ 火山岩
@@ -146,8 +150,8 @@ namespace MarsDiner
         bool CollectV73(Pickup pk, bool touching, out bool taken)
         {
             taken = false;
-            if (pk.Type == "q_reso" || pk.Type == "q_brace" || pk.Type == "q_core" || pk.Type == "q_bigrock") return true; // 按住 E 安裝（UpdateReso、UpdateBrace）
-            if (pk.Type != "q_spore" && pk.Type != "q_lavarock") return false;
+            if (pk.Type == "q_reso" || pk.Type == "q_brace" || pk.Type == "q_core" || pk.Type == "q_bigrock" || (ModeItem(pk.Type) && TaskOf(pk.Type).Mode != "follow")) return true; // 按住 E 安裝（UpdateReso、UpdateBrace）
+            if (pk.Type != "q_spore" && pk.Type != "q_small" && pk.Type != "q_lavarock") return false;
             float t;
             if (scaredT.TryGetValue(pk, out t))
             {
@@ -157,7 +161,7 @@ namespace MarsDiner
             }
             if (!touching || (pk.Type == "q_lavarock" && Heavy)) return true;
             taken = true;
-            if (pk.Type == "q_spore") FollowMe(pk); else LiftRock();
+            if (pk.Type == "q_lavarock") LiftRock(); else FollowMe(pk);
             return true;
         }
 

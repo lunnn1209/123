@@ -23,7 +23,7 @@ namespace MarsDiner
         Image stormTint;
 
         /// <summary>現在的任務是在沙暴裡進行的嗎？</summary>
-        bool StormQuest { get { var d = FieldTasks.Current; return !Village.Evening && d != null && (d.Key == "stormlamp" || d.Key == "convoy"); } }
+        bool StormQuest { get { var d = FieldTasks.Current; return !Village.Evening && d != null && (d.Key == "stormlamp" || d.Key == "convoy" || d.Key == "dig"); } }
         bool Gusting { get { return gustVel.sqrMagnitude > 0.01f; } }
         bool GustSoon { get { return gustT > GUST_EVERY - GUST_WARN && !Gusting; } }
 
@@ -138,6 +138,7 @@ namespace MarsDiner
             if (lampT > 0) { int b = Mathf.Clamp(Mathf.FloorToInt(lampT / LAMP_NEED * 6f), 0, 6); return "點燈　" + Ui.Y(new string('■', b)) + "<color=#4a5468>" + new string('□', 6 - b) + "</color>"; }
             var d = FieldTasks.Current;
             if (d == null) return wind;
+            if (d.Key == "dig") return TextScript() + (wind != "" ? "　" + wind : ""); // v0.78
             if (d.Key == "convoy") return "上車的地方　" + (carSpot != null ? Direction(carSpot.transform.position) : "") + (wind != "" ? "　" + wind : "");
             var near = field.Where(f => f != null && f.IsQuest && !f.done).OrderBy(f => Vector2.Distance(f.transform.position, PlayerFeet)).FirstOrDefault();
             return (near != null ? "最近的燈　" + Direction(near.transform.position) : "") + (wind != "" ? "　" + wind : "");
@@ -307,12 +308,23 @@ namespace MarsDiner
             { "alien", "長老說家在上面，石伯說家在下面。咕嚕覺得，家在有湯的地方。" },
             { "bot", "叮咚！投票結果：叮咚想留下來！理由：朋友都在這裡！" },
         };
-        public static bool Active { get { return !Story.AllDone && Story.State == 1 && Story.Current.Key == "voice"; } }
-        public static bool Wanted(string townId) { return Active && Says.ContainsKey(townId) && !FieldTasks.IsDone("voice_" + townId, 0); }
+        /// <summary>v0.78：要一個一個找居民說話的任務都走這裡（大家怎麼想、連署、每個人帶一樣）。</summary>
+        public static Dictionary<string, string> Table
+        {
+            get
+            {
+                if (Story.AllDone || Story.State != 1) return null;
+                return Story.Current.Key == "voice" ? Says : MoreTalk.Get(Story.Current.Key);
+            }
+        }
+        public static string PromptFor(string name) { var k = Story.Current == null ? "" : Story.Current.Key; return k == "petition" ? "請" + name + "簽名" : k == "bring" ? "跟" + name + "拿東西" : "聽聽" + name + "怎麼想"; }
+        public static bool Active { get { return Table != null; } }
+        public static bool Wanted(string townId) { return Active && Table.ContainsKey(townId) && !FieldTasks.IsDone(Story.Current.Key + "_" + townId, 0); }
         public static void Hear(string townId)
         {
-            FieldTasks.MarkDone("voice_" + townId, 0);
-            Story.AddStat("voice");
+            string key = Story.Current.Key;
+            FieldTasks.MarkDone(key + "_" + townId, 0);
+            Story.AddStat(key);
             Story.Tick();
             Sfx.Play("goal", 0.7f);
         }
