@@ -5,7 +5,8 @@ namespace MarsDiner
 {
     /// <summary>
     /// 載入像素圖（Resources/Art）、建立材質與像素立牌。
-    /// 1 世界單位 = 16 美術像素；所有像素圖都用點取樣，維持銳利。
+    /// v0.79：全部的圖由 Tools/art 的程式畫。列在 art_hd.txt 的圖 1 世界單位 = 96 像素
+    /// （48 個美術像素，存檔前先放大 2 倍），用雙線性縮小，每個像素都一樣大；其他的 16 像素、點取樣。
     /// </summary>
 #if UNITY_6000_5_OR_NEWER
     // 靜態資料都是唯讀或在標題畫面手動重設，不需要 Unity 6.5+ 的自動清除
@@ -14,6 +15,22 @@ namespace MarsDiner
     public static class Art
     {
         public const float PPU = 16f;
+        public const float HdPPU = 96f;
+        static HashSet<string> hd;
+
+        /// <summary>v0.79：這張圖幾個像素算 1 世界單位（清單在 Resources/art_hd.txt）。</summary>
+        public static float Ppu(string name) { return IsHd(name) ? HdPPU : PPU; }
+
+        static bool IsHd(string name)
+        {
+            if (hd == null)
+            {
+                hd = new HashSet<string>();
+                var t = Resources.Load<TextAsset>("art_hd");
+                if (t != null) foreach (var s in t.text.Split('\n')) if (s.Trim() != "") hd.Add(s.Trim());
+            }
+            return hd.Contains(name);
+        }
 
         static readonly Dictionary<string, Texture2D> textures = new Dictionary<string, Texture2D>();
         static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
@@ -44,7 +61,7 @@ namespace MarsDiner
                 }
                 else
                 {
-                    t.filterMode = FilterMode.Point;
+                    t.filterMode = IsHd(name) ? FilterMode.Bilinear : FilterMode.Point;
                     t.wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 }
                 textures[name] = t;
@@ -184,7 +201,7 @@ namespace MarsDiner
             return m;
         }
 
-        /// <summary>建立一張像素立牌（尺寸依圖片像素 / 16），腳底在物件原點。</summary>
+        /// <summary>建立一張像素立牌（尺寸依圖片像素和 Ppu），腳底在物件原點。</summary>
         public static SpriteQuad SpriteQuad(string tex, Transform parent, bool castShadow = true)
         {
             var go = new GameObject("sprite_" + tex);

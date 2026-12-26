@@ -107,7 +107,8 @@ namespace MarsDiner
             if (sp.Id != "crawler")
             {
                 var tex = Art.Tex(sp.Sprite + "_a");
-                size = new Vector2(tex.width / Art.PPU * 0.85f, tex.height / Art.PPU * 0.85f);
+                float ppu = Art.Ppu(sp.Sprite + "_a");
+                size = new Vector2(tex.width / ppu * 0.85f, tex.height / ppu * 0.85f);
             }
             var c = new Crawler { Sp = sp, Size = size, Hp = sp.Hp, Damage = sp.Damage, Dir = Rand() < 0.5f ? 1 : -1, Phase = Rand() * 6.28f, T = Rand() * 1.5f };
             if (sp.Move == Move.Fly) c.Pos = new Vector2(x + 0.5f - size.x / 2, y + 0.5f - size.y / 2);
@@ -1446,11 +1447,11 @@ namespace MarsDiner
                 bool frameA = ((time * 6f + c.Pos.x) % 2f) < 1f;
                 if (c.Boss)
                 {
-                    // 巨獸原圖朝左（v0.63：每隻 Boss 自己的圖和大小）
+                    // v0.63：每隻 Boss 自己的圖和大小；v0.79：所有生物的圖都朝右
                     var bsp = BossSp(c);
                     c.Sq.gameObject.SetActive(!c.Burrowed);
                     string bt = bsp.Sprite + (frameA ? "_a" : "_b");
-                    c.Sq.Set(bt, bsp.FacesRight ? c.Dir < 0 : c.Dir > 0);
+                    c.Sq.Set(bt, c.Dir < 0);
                     float bk = bsp.BossWidth / Mathf.Max(0.01f, c.Sq.Width);
                     c.Sq.transform.localScale = new Vector3(bk, bk, 1f);
                     c.Sq.transform.localPosition = new Vector3(c.Pos.x + c.Size.x / 2, -(c.Pos.y + c.Size.y) - 0.06f, ZC + 0.1f);

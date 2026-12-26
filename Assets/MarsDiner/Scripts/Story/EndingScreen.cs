@@ -54,7 +54,7 @@ namespace MarsDiner
                 "　　牧場動物 " + Ui.Y(Ranch.Total + " 隻") + "　　釣到的魚 " + Ui.Y(Story.Stat("fish") + " 條");
             Ui.Label(v.transform, rec, 20, null, true, TextAnchor.MiddleCenter);
 
-            Ui.Label(v.transform, "<size=14>企劃・程式：Claude　｜　美術：Gemini　｜　製作：lunnn</size>\n感謝遊玩！", 18, new Color(1, 1, 1, 0.7f), true, TextAnchor.MiddleCenter);
+            Ui.Label(v.transform, "<size=14>企劃・程式・美術：Claude　｜　製作：lunnn</size>\n感謝遊玩！", 18, new Color(1, 1, 1, 0.7f), true, TextAnchor.MiddleCenter);
 
             Ui.Label(v.transform, Endings.Progress(), 17, null, true, TextAnchor.MiddleCenter);
             var row = Ui.Row(v.transform, 16, true);

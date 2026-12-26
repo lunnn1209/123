@@ -29,3 +29,5 @@ Tools/__pycache__/
 
 # 遊玩計時紀錄（v0.68）
 /PlayLogs/
+/ArtPack.zip
+__pycache__/

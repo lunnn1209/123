@@ -284,7 +284,7 @@ namespace MarsDiner
             BuildDecor();
         }
 
-        /// <summary>補給站買的裝潢（先用簡單幾何體，正式圖之後交給 Gemini）。</summary>
+        /// <summary>補給站買的裝潢（簡單的立體幾何體）。</summary>
         void BuildDecor()
         {
             if (GameState.OwnsDecor("plant"))
@@ -704,7 +704,7 @@ namespace MarsDiner
             img.rectTransform.pivot = new Vector2(0.5f, 0);
             img.rectTransform.sizeDelta = new Vector2(196, 56);
             var icon = Ui.Image(img.transform, r.Icon, null, false);
-            Ui.Place(icon.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(8, 4), new Vector2(40, 28));
+            Ui.Place(icon.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(5, 7), new Vector2(46, 40));
             var name = Ui.Label(img.transform, r.Name, 18, GameState.Hex("#1a1c24"), false, TextAnchor.MiddleLeft);
             Ui.Place(name.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(54, 6), new Vector2(140, 28));
             Image fill;

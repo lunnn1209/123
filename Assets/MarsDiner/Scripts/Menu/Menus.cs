@@ -119,7 +119,7 @@ namespace MarsDiner
 #endif
     public static class Menus
     {
-        public const string Version = "v0.78";
+        public const string Version = "v0.79";
         /// <summary>子視窗用 ESC 關閉的那一幀，避免同一個 ESC 又把暫停選單關掉。</summary>
         public static int ClosedFrame = -1;
     }
@@ -165,7 +165,6 @@ namespace MarsDiner
             var bg = Ui.Image(canvas.transform, "title_bg", null, false);
             bg.preserveAspect = false;
             bg.raycastTarget = false;
-            Art.Tex("title_bg").filterMode = FilterMode.Bilinear;
             bg.gameObject.AddComponent<CoverBackdrop>();
             bg.transform.SetAsFirstSibling();
             Build();
@@ -223,7 +222,7 @@ namespace MarsDiner
             var trow = Ui.Row(v.transform, 0);
             var logo = Ui.Image(trow.transform, "title_logo", null, false);
             logo.raycastTarget = false;
-            Ui.Size(logo, 268, 77);
+            Ui.Size(logo, 294, 76); // 2 倍像素
             Ui.Size(Ui.Rect(trow.transform, "spacer"), -1, -1, 1);
             Ui.Label(v.transform, "MARS DINER <color=#3d7da0>━━━ ‥‥</color>", 24, GameState.Hex("#5fd6ff"), false);
             Ui.Label(v.transform, "早上種田，白天出艙探勘挖礦，晚上經營殖民地餐館。", 22);

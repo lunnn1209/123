@@ -287,10 +287,10 @@ namespace MarsDiner
                 // v0.36 開墾：餐館還沒蓋好，晚上沒地方營業，直接回著陸艙休息
                 lines.Add("");
                 lines.Add("<color=#ffd24a>殖民地還沒有餐館。到殖民地中間的鷹架建地按 E，用鐵礦把餐館蓋起來吧！</color>");
-                s.Setup("第 " + GameState.Day + " 個火星日｜探勘結束", string.Join("\n", lines.ToArray()), "回著陸艙休息", "sky_bg", NextDay);
+                s.Setup("第 " + GameState.Day + " 個火星日｜探勘結束", string.Join("\n", lines.ToArray()), "回著陸艙休息", "canyon_bg", NextDay);
                 return;
             }
-            s.Setup("第 " + GameState.Day + " 個火星日｜探勘結束", string.Join("\n", lines.ToArray()), "回餐館準備今晚的菜單", "sky_bg", ShowPrep);
+            s.Setup("第 " + GameState.Day + " 個火星日｜探勘結束", string.Join("\n", lines.ToArray()), "回餐館準備今晚的菜單", "canyon_bg", ShowPrep);
         }
 
         void ShowPrep()

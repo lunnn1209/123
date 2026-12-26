@@ -12,8 +12,8 @@ namespace MarsDiner
     {
         /// <summary>世界的「像素格」：1 格 = 16 個遊戲像素（鏡頭對齊、舊 Art 貼圖用）。</summary>
         public const float PPU = 16f;
-        /// <summary>Resources/World 的圖：1 格 = 48 像素（3 倍解析度）。</summary>
-        public const float SpritePPU = 48f;
+        /// <summary>Resources/World 的圖：1 格 = 96 像素（48 個美術像素，先放大 2 倍，縮小顯示時像素才不會有寬有窄）。</summary>
+        public const float SpritePPU = 96f;
         static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
         static readonly Dictionary<string, Tile> tiles = new Dictionary<string, Tile>();
 
@@ -38,14 +38,14 @@ namespace MarsDiner
             return s;
         }
 
-        /// <summary>Resources/Art 的舊貼圖（作物、田土）轉成 16px/格的 Sprite。</summary>
+        /// <summary>Resources/Art 的舊貼圖（作物、田土）轉成 Sprite（一張圖＝一格）。</summary>
         public static Sprite FromArt(string tex, bool bottomPivot)
         {
             string key = "art:" + tex + bottomPivot;
             Sprite s;
             if (sprites.TryGetValue(key, out s) && s != null) return s;
             var t = Art.Tex(tex);
-            s = Sprite.Create(t, new Rect(0, 0, t.width, t.height), bottomPivot ? new Vector2(0.5f, 0f) : new Vector2(0.5f, 0.5f), PPU);
+            s = Sprite.Create(t, new Rect(0, 0, t.width, t.height), bottomPivot ? new Vector2(0.5f, 0f) : new Vector2(0.5f, 0.5f), Art.Ppu(tex));
             sprites[key] = s;
             return s;
         }

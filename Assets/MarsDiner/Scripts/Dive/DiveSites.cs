@@ -260,7 +260,7 @@ namespace MarsDiner
             c.Sp = new Species
             {
                 Id = sp.Id, Name = sp.Name, Sprite = sp.Sprite, Move = sp.Move, Hp = sp.Hp, Weight = 0, Boss = true, Drops = sp.Drops,
-                BossAi = sp.BossAi, Minion = sp.Minion, FacesRight = sp.FacesRight, BossWidth = sp.BossWidth, Phases = sp.Phases,
+                BossAi = sp.BossAi, Minion = sp.Minion, BossWidth = sp.BossWidth, Phases = sp.Phases,
                 Speed = sp.Speed * (1f + 0.4f * stage), Damage = sp.Damage + 4f * stage, LayerMin = sp.LayerMin, LayerMax = sp.LayerMax,
             };
             c.Damage = c.Sp.Damage;

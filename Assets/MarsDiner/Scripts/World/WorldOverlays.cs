@@ -324,13 +324,14 @@ namespace MarsDiner
             if (id.StartsWith("seed:")) return "seed_" + id.Substring(5);
             switch (id)
             {
-                case "meat": return "crawler_a";
+                case "meat": return "meat";
+                case "ice": return "crystal";
                 case "beacon": return "upg_tank";
                 case "torch": return "item_torch";
                 case "net": return "item_net";
                 case "sprinkler": return "tool_sprinkler";
             }
-            if (CropIds.Contains(id)) return "crop_" + id + "_3";
+            if (CropIds.Contains(id)) return "fruit_" + id; // v0.79：背包裡看到的是果實，不是整株
             var it = GameState.Items.FirstOrDefault(x => x.Id == id);
             if (it != null && !string.IsNullOrEmpty(it.Icon)) return it.Icon;
             return id;

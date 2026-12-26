@@ -25,8 +25,9 @@ namespace MarsDiner
             current = tex;
             flipped = flip;
             var t = Art.Tex(tex);
-            Width = t.width / Art.PPU;
-            Height = t.height / Art.PPU;
+            float ppu = Art.Ppu(tex);
+            Width = t.width / ppu;
+            Height = t.height / ppu;
             mf.sharedMesh = Art.Quad(Width, Height, flip);
             mr.sharedMaterial = Art.Lit(tex);
         }

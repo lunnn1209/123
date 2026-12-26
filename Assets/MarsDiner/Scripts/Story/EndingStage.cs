@@ -6,7 +6,7 @@ namespace MarsDiner
 {
     /// <summary>
     /// v0.71 結局的大圖過場：畫在對話框後面。台詞帶 Shot（「圖片|效果,效果」）就換一張。
-    /// 圖片在 Resources/Art/end_*.png（640×360，暫代圖，Gemini 之後可以重畫：同檔名蓋過去就好）。
+    /// 圖片在 Resources/Art/end_*.png（640×360，由 Tools/art/scenes.py 畫）。
     /// 效果：rain 下雨、shine 光點、stars 星星、glow 燈光、lamps 村子的燈、wake／sleep／pulse 心跳、feast 影子變成光、
     /// confetti 彩紙、beat 咚一聲、name 搖籃上的名字慢慢浮現。
     /// </summary>

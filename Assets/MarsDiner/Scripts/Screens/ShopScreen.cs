@@ -43,7 +43,7 @@ namespace MarsDiner
                 WorldOpen = true;
                 tab = lastTab = StartTab;
             }
-            else Ui.Backdrop(canvas.transform, "sky_bg", 0.5f);
+            else Ui.Backdrop(canvas.transform, "canyon_bg", 0.5f);
             openFrame = Time.frameCount;
             Build();
         }
@@ -229,7 +229,7 @@ namespace MarsDiner
                 var item = GameState.Item(id);
                 int have = GameState.Minerals[id];
                 var row = Ui.Row(left.transform, 8);
-                Ui.Size(Ui.Image(row.transform, item.Icon, null, false), 30, 26);
+                Ui.Size(Ui.Image(row.transform, item.Icon, null, false), 34, 32);
                 var l = Ui.Label(row.transform, item.Name + " ×" + Ui.Y(have + "") + "<size=12>　$" + GameState.SellPrice(id) + "/個</size>", 18, null, false);
                 Ui.Size(l, -1, -1, 1);
                 var s1 = Ui.Button(row.transform, "賣 1", () => Sell(id, 1), 18);
@@ -367,7 +367,7 @@ namespace MarsDiner
                 var id = r.Id;
                 int lv = GameState.DishLevel(id);
                 var row = Ui.Row(p, 8);
-                Ui.Size(Ui.Image(row.transform, r.Icon, null, false), 36, 26);
+                Ui.Size(Ui.Image(row.transform, r.Icon, null, false), 40, 38);
                 string info = r.Name + "　Lv" + (lv + 1) + "　" + Ui.Y("$" + GameState.DishPrice(r));
                 if (lv < GameState.MaxDishLevel) info += " → $" + GameState.DishPriceAt(r, lv + 1);
                 var l = Ui.Label(row.transform, info, 16);

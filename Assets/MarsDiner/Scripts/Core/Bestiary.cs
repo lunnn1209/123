@@ -24,7 +24,6 @@ namespace MarsDiner
         public string BossAi;      // burrow 鑽地、shield 冰甲、summon 召喚、lava 噴火＋潛岩漿；null = 一般走路／飛行
         public string Quest;       // 由哪個主線任務帶出來（接到任務才會出現，打倒一次就不再出現）
         public string Minion = "abysseel"; // 換階段或召喚時叫出來的小怪
-        public bool FacesRight;    // 原圖朝右（從小生物圖放大的 Boss）
     }
 
     /// <summary>
@@ -87,27 +86,27 @@ namespace MarsDiner
                 Desc = "守在深淵結晶旁的巨大生物。牠到底在守護什麼？" },
             // ---- v0.64 第 1～4 章：赤岩地底每一層的 Boss（接到任務才出現，打倒一次就不再出現）
             new Species { Id = "sandworm", Name = "沙蟲幼體", Sprite = "boss_sandworm", LayerMin = 0, LayerMax = 0, Move = Move.Walk, Damage = 8f, Speed = 1.2f, Hp = 14f, Weight = 0f, Boss = true, BossWidth = 2.6f,
-                BossAi = "burrow", Quest = "c1_worm", FacesRight = true, Drops = new[] { "meat", "meat", "iron", "iron", "copper" },
+                BossAi = "burrow", Quest = "c1_worm", Drops = new[] { "meat", "meat", "iron", "iron", "copper" },
                 BossTip = "牠會鑽進土裡，從你腳下冒出來。地面在震動時趕快走開",
                 BossDown = "沙蟲幼體縮回地底，不敢再出來了。宿舍的地基，可以放心打了。",
                 Desc = "紅土層的巨大沙蟲幼蟲。會鑽進土裡，從獵物腳下突然冒出來。" },
             new Species { Id = "icecrab", Name = "冰甲蟹", Sprite = "boss_icecrab", LayerMin = 1, LayerMax = 1, Move = Move.Walk, Damage = 10f, Speed = 1.0f, Hp = 20f, Weight = 0f, Boss = true, BossWidth = 2.4f,
-                BossAi = "shield", Quest = "c2_crab", FacesRight = true, Drops = new[] { "ice", "ice", "ice", "copper", "titanium" },
+                BossAi = "shield", Quest = "c2_crab", Drops = new[] { "ice", "ice", "ice", "copper", "titanium" },
                 BossTip = "正面的冰甲打不穿。等牠衝過頭、停下來喘氣時，從背後打",
                 BossDown = "冰甲蟹的殼裂開了。冰窟深處的水管，終於可以接過去了。",
                 Desc = "冰窟層的大螃蟹，正面有一層厚厚的冰甲。衝撞之後會累得停下來。" },
             new Species { Id = "sporequeen", Name = "孢子母巢", Sprite = "boss_sporequeen", LayerMin = 2, LayerMax = 2, Move = Move.Walk, Damage = 9f, Speed = 0f, Hp = 24f, Weight = 0f, Boss = true, BossWidth = 2.6f,
-                BossAi = "summon", Quest = "c3_spore", FacesRight = true, Minion = "sporebug", Drops = new[] { "fungus", "fungus", "fungus", "microbe", "microbe" },
+                BossAi = "summon", Quest = "c3_spore", Minion = "sporebug", Drops = new[] { "fungus", "fungus", "fungus", "microbe", "microbe" },
                 BossTip = "母巢不會動，但會一直噴出孢子蟲。先清小怪，再集中打本體",
                 BossDown = "母巢枯萎了。菌洞裡的綠光，第一次安靜下來。",
                 Desc = "菌洞層深處的巨大菌巢，會不停孵出孢子蟲來保護自己。" },
             new Species { Id = "lavawyrm", Name = "熔岩蠕龍", Sprite = "boss_lavawyrm", LayerMin = 3, LayerMax = 3, Move = Move.Walk, Damage = 12f, Speed = 1.3f, Hp = 28f, Weight = 0f, Boss = true, BossWidth = 3.0f,
-                BossAi = "lava", Quest = "c4_wyrm", FacesRight = true, Drops = new[] { "pepper", "pepper", "pepper", "gold", "gold" },
+                BossAi = "lava", Quest = "c4_wyrm", Drops = new[] { "pepper", "pepper", "pepper", "gold", "gold" },
                 BossTip = "牠會噴火球，還會潛進岩漿換位置。火球用跳的躲開",
                 BossDown = "蠕龍沉進岩漿，再也沒有浮上來。牠守著的地方，長滿了熔岩辣椒。",
                 Desc = "熔岩層的火龍，會吐出火球，受傷時潛進岩漿換個地方冒出來。" },
             // ---- v0.63 第 6～10 章潛點的 Boss
-            new Species { FacesRight = true, Id = "frosteel", Name = "冰原霜鰻", Sprite = "boss_frosteel", LayerMin = 1, LayerMax = 1, Move = Move.Fly, Damage = 15f, Speed = 1.5f, Hp = 34f, Weight = 0f, Boss = true, BossWidth = 3.2f,
+            new Species { Id = "frosteel", Name = "冰原霜鰻", Sprite = "boss_frosteel", LayerMin = 1, LayerMax = 1, Move = Move.Fly, Damage = 15f, Speed = 1.5f, Hp = 34f, Weight = 0f, Boss = true, BossWidth = 3.2f,
                 Drops = new[] { "eel", "eel", "ice", "ice", "titanium" }, BossTip = "牠會在冰湖裡繞圈再衝過來，躲開之後趁牠游走時打",
                 BossDown = "霜鰻沉進了冰湖。湖底的岩壁上，好像刻著什麼符號……",
                 Desc = "北極冰下湖的主人，身長十幾公尺的鰻魚。在零下的湖水和冷空氣之間來回游。" },
@@ -115,11 +114,11 @@ namespace MarsDiner
                 Drops = new[] { "rare", "rare", "gold", "gold", "microbe" }, BossTip = "機兵很硬，衝過來時跳開，從背後打",
                 BossDown = "機兵的眼睛暗了下來。神殿深處，傳來一聲很輕的嘆息。",
                 Desc = "晶語族祖先造的守衛。醒來之後失去控制，開始吸走村子的光。" },
-            new Species { FacesRight = true, Id = "fireray", Name = "火焰飛鰩", Sprite = "boss_fireray", LayerMin = 3, LayerMax = 3, Move = Move.Fly, Damage = 18f, Speed = 1.8f, Hp = 40f, Weight = 0f, Boss = true, BossWidth = 3.2f,
+            new Species { Id = "fireray", Name = "火焰飛鰩", Sprite = "boss_fireray", LayerMin = 3, LayerMax = 3, Move = Move.Fly, Damage = 18f, Speed = 1.8f, Hp = 40f, Weight = 0f, Boss = true, BossWidth = 3.2f,
                 Drops = new[] { "pepper", "pepper", "pepper", "gold", "rare" }, BossTip = "牠從熔岩上方俯衝，衝完會停一下，那時候打",
                 BossDown = "飛鰩落進熔岩，濺起一大片火花。牠剛剛守著的岩縫裡，好像卡著什麼東西。",
                 Desc = "在奧林帕斯熔岩管裡滑翔的巨大鰩魚，翅膀邊緣燒得通紅。" },
-            new Species { FacesRight = true, Id = "stormeye", Name = "沙暴之眼", Sprite = "boss_stormeye", LayerMin = 3, LayerMax = 3, Move = Move.Fly, Damage = 16f, Speed = 1.7f, Hp = 46f, Weight = 0f, Boss = true, BossWidth = 3.0f,
+            new Species { Id = "stormeye", Name = "沙暴之眼", Sprite = "boss_stormeye", LayerMin = 3, LayerMax = 3, Move = Move.Fly, Damage = 16f, Speed = 1.7f, Hp = 46f, Weight = 0f, Boss = true, BossWidth = 3.0f,
                 Drops = new[] { "gold", "gold", "rare", "rare", "copper" }, BossTip = "牠會跟著你飄，保持距離，雷射別停",
                 BossDown = "沙暴之眼散成了一團細沙。峽谷外的風，好像小了一點。",
                 Desc = "水手谷底一團會發光的沙旋風。全球沙暴的時候，牠會變得特別大。" },

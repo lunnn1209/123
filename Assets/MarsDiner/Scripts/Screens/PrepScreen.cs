@@ -62,7 +62,7 @@ namespace MarsDiner
                     var id = r.Id;
                     var cell = Ui.Row(row.transform, 4);
                     Ui.Size(cell, cellW);
-                    Ui.Size(Ui.Image(cell.transform, r.Icon, null, false), 36, 26);
+                    Ui.Size(Ui.Image(cell.transform, r.Icon, null, false), 36, 36);
                     Ui.Size(Ui.Label(cell.transform, (Kitchen.IsTrend(r.Id) ? "<color=#ff8a5a>熱門</color> " : "") + r.Name + (GameState.DishLevel(r.Id) > 0 ? " Lv" + (GameState.DishLevel(r.Id) + 1) : "") + "　" + Ui.Y("$" + GameState.DishPrice(r)) + "\n<size=11>" + GameState.NeedsText(r) + "</size>", nameSize, r.Color, false), nameW);
                     minus[id] = Ui.Button(cell.transform, "－", () => Change(id, -1), 18);
                     Ui.Size(minus[id], 44, 34);
