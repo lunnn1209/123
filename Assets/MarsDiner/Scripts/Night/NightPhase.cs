@@ -8,7 +8,7 @@ namespace MarsDiner
 {
     /// <summary>
     /// 晚上餐館（2.5D）：3D 房間、卡座、霓虹招牌、廚房檯，客人與廚師是像素立牌。
-    /// 客人入座點餐 → 按廚房按鈕烹飪 → 菜放上出餐台 → 點客人出餐收錢。
+    /// 客人入座點餐 → 點客人接單、菜下鍋 → 抓準時機起鍋 → 端給客人收錢（v0.81：做菜在 Stove.cs）。
     /// 客人等越久小費越少，等太久會生氣離開、扣聲望。
     /// </summary>
 #if UNITY_6000_5_OR_NEWER
@@ -20,7 +20,7 @@ namespace MarsDiner
         const int COUNTER_MAX = 3;
         float[] TABLE_X; // 擴建後 4 張桌子
         const float TABLE_Z = 2.6f, WALK_Z = 0.6f, DOOR_X = 10.4f, SEAT_Y = 0.42f;
-        static readonly float[] POT_X = { -2.6f, -1.2f, 0.2f };
+        static readonly float[] POT_X = { -2.9f, -1.2f, 0.5f };
         const float COUNTER_Z = -2.6f, COUNTER_TOP = 1.15f, PASS_X = 3.6f;
 
         class CustType
@@ -42,8 +42,8 @@ namespace MarsDiner
         static readonly CustType[] CREW =
         {
             new CustType { Name = "勘測隊員", Sprite = "cust_astro", Patience = 22f, Tip = 1.0f },
-            new CustType { Name = "軌道站工程師", Sprite = "cust_astro", Patience = 16f, Tip = 1.6f },
-            new CustType { Name = "接駁艇駕駛員", Sprite = "cust_astro", Patience = 19f, Tip = 1.3f },
+            new CustType { Name = "軌道站工程師", Sprite = "cust_eng", Patience = 16f, Tip = 1.6f },
+            new CustType { Name = "接駁艇駕駛員", Sprite = "cust_pilot", Patience = 19f, Tip = 1.3f },
             new CustType { Name = "搬運機器人", Sprite = "cust_robot", Patience = 30f, Tip = 0.5f },
         };
         static readonly CustType CAPTAIN = new CustType { Name = "勘測隊長", Sprite = "cust_astro", Special = "captain", Patience = 24f, Tip = 2.5f };
@@ -118,6 +118,8 @@ namespace MarsDiner
             public int Seat;
             public bool AutoServe; // 點過這位客人：菜煮好會自動送過去（v0.24）
             public bool Tour;      // v0.69：觀光團的人
+            public string Look;    // v0.81：這位客人的長相（同一種客人有好幾個人）
+            public int Mood;       // v0.81：0 沒有要求、1 趕時間、2 要完美
             public bool Wanted;    // v0.37：想吃今晚熱門菜，但菜單上沒有（小費減半）
             public CustType Type;
             public string Order;
@@ -134,10 +136,9 @@ namespace MarsDiner
         Dictionary<string, int> stock;
         readonly List<string> counter = new List<string>();
         readonly List<GameObject> counterPlates = new List<GameObject>();
-        string cooking = "";
         float nightLength = 150f; // v0.68：每章不同，Setup 時決定
         bool rushSaid;
-        float cookingT, timeLeft = 150f, spawnT = 1.2f, tAnim, waiterT = 1.5f;
+        float timeLeft = 150f, spawnT = 1.2f, tAnim, waiterT = 1.5f;
         float CookTime { get { return Pacing.CookTime * DailyEvents.CookMult * (GameState.Hired("cook") ? (GameState.Trained("cook") ? 0.5f : 0.65f) : 1f); } }
         int income, tips, served, lost;
         bool ended;
@@ -149,7 +150,7 @@ namespace MarsDiner
         Transform world;
         Camera cam;
         SpriteQuad chef;
-        float chefX = -3.6f;
+        float chefX = -3.6f, chefGoal = -3.6f;
         readonly List<Transform> steam = new List<Transform>();
         Material signGlow;
 
@@ -158,6 +159,8 @@ namespace MarsDiner
         GameObject hint;
         bool freeNight; // v0.72 救災之夜：今晚不收錢
         public static bool LastFree;
+        Text hintText;
+        readonly List<string> menuIds = new List<string>();
         readonly Dictionary<string, Button> dishButtons = new Dictionary<string, Button>();
         readonly List<KeyValuePair<RectTransform, float>> floats = new List<KeyValuePair<RectTransform, float>>();
         readonly List<Vector3> floatWorld = new List<Vector3>();
@@ -231,7 +234,7 @@ namespace MarsDiner
 
             // 圓窗（看得到外面的火星）、酒架
             foreach (var x in new[] { -7.6f, -4.1f, 4.4f })
-                Plane("porthole", new Vector3(x, 3.3f, 5.94f), Vector3.zero, 2.8f, 2.7f, Art.Glow("porthole", Color.white, 1.15f));
+                Plane("porthole", new Vector3(x, 3.3f, 5.94f), Vector3.zero, 2.8f, 2.7f, Art.Glow("porthole_night", Color.white, 1.15f));
             Plane("shelves", new Vector3(8.2f, 3.5f, 5.94f), Vector3.zero, 4f, 1.8f, Art.Lit("shelves", false));
 
             // 霓虹招牌
@@ -258,11 +261,7 @@ namespace MarsDiner
             Art.Box(world, new Vector3(0, 0.15f, COUNTER_Z - 0.54f), new Vector3(22f, 0.06f, 0.04f), Art.Glow(null, Ui.Cyan, 3f, false), "counter_neon");
             Plane("board", new Vector3(-5f, COUNTER_TOP + 0.06f, COUNTER_Z), new Vector3(90, 0, 0), 1.42f, 0.71f, Art.Lit("n_board"));
             Plane("pass", new Vector3(PASS_X + 1.6f, COUNTER_TOP + 0.06f, COUNTER_Z), new Vector3(90, 0, 0), 4.4f, 0.92f, Art.Glow("n_pass", Color.white, 0.95f, false));
-            foreach (var px in POT_X)
-            {
-                Art.Stand("n_pot", world, new Vector3(px, COUNTER_TOP + 0.14f, COUNTER_Z - 0.02f));
-                Art.Stand("n_burner", world, new Vector3(px, COUNTER_TOP + 0.02f, COUNTER_Z - 0.04f), 1.4f);
-            }
+            BuildPots(); // v0.81
             Art.PointLight(world, new Vector3(-1.2f, 3.4f, COUNTER_Z - 2.6f), GameState.Hex("#ffe6c0"), 7.5f, 3.4f, false); // 照亮廚師和鍋子
             foreach (var x in new[] { -7f, 0f, 7f }) Art.PointLight(world, new Vector3(x, 3.6f, 2.8f), GameState.Hex("#ffe2c4"), 8f, 1.5f, false); // 照亮後牆，像素紋路才看得清楚
             chef = Art.SpriteQuad("chef", world);
@@ -327,7 +326,7 @@ namespace MarsDiner
 
             var hp = Ui.Panel(canvas.transform, 0, "ui_panel", 10, 0);
             Ui.Place((RectTransform)hp.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(14, -72), new Vector2(100, 40));
-            Ui.Label(hp.transform, "點一下等餐的客人：會自動煮好送上（也可以先在下方廚房煮）", 18, Ui.Yellow, false);
+            hintText = Ui.Label(hp.transform, "", 20, Ui.Yellow, false);
             hint = hp.gameObject;
 
             // 下方廚房列
@@ -343,16 +342,18 @@ namespace MarsDiner
             Ui.Stretch((RectTransform)row.transform);
             // 廚房列只放今晚菜單上的菜（最多 6 道）
             var menu = GameState.Recipes.Where(r => stock[r.Id] > 0).ToList();
-            if (menu.Count <= 4) Ui.Size(Ui.Label(row.transform, "廚房\n（一次煮一道）", 18, null, false, TextAnchor.MiddleCenter), 140);
+            if (menu.Count <= 4) Ui.Size(Ui.Label(row.transform, "先煮起來放\n（三個爐子）", 18, null, false, TextAnchor.MiddleCenter), 140);
             foreach (var r in menu)
             {
                 var id = r.Id;
+                menuIds.Add(id);
                 var b = Ui.Button(row.transform, "", () => Cook(id), 18);
                 Ui.Size(b, menu.Count > 4 ? 166 : 196, 76);
                 dishButtons[id] = b;
             }
             passLabel = Ui.Label(row.transform, "", 18, null, false, TextAnchor.MiddleLeft);
             Ui.Size(passLabel, 200);
+            BuildPotUi(); // v0.81
         }
 
         // ================================================================ 主迴圈
@@ -376,28 +377,10 @@ namespace MarsDiner
             }
             UpdateEvents(dt); // v0.69
 
-            if (cooking != "" && !powerOut)
-            {
-                cookingT += dt;
-                if (cookingT >= CookTime)
-                {
-                    counter.Add(cooking);
-                    cooking = "";
-                    Sfx.Play("ding", 0.7f);
-                    RefreshPlates();
-                    // 有預約的客人：直接送過去
-                    var w = customers.FirstOrDefault(x => x.AutoServe && x.State == State.Waiting && counter.Contains(x.Order));
-                    if (w != null) Serve(w);
-                }
-            }
-            // 預約排隊：鍋子空了就煮下一位預約客人點的菜
-            if (cooking == "" && counter.Count < COUNTER_MAX)
-            {
-                var next = customers.FirstOrDefault(x => x.AutoServe && x.State == State.Waiting && !counter.Contains(x.Order) && stock[x.Order] > 0);
-                if (next != null) Cook(next.Order);
-            }
-            chefX = Mathf.MoveTowards(chefX, cooking != "" ? POT_X[1] : -3.6f, 6f * dt);
-            chef.transform.localPosition = new Vector3(chefX, 0.3f + (cooking != "" ? Mathf.Abs(Mathf.Sin(tAnim * 10f)) * 0.05f : 0f), COUNTER_Z + 0.85f);
+            UpdatePots(dt); // v0.81
+            if (!AnyCooking && counter.Count == 0) chefGoal = -3.9f;
+            chefX = Mathf.MoveTowards(chefX, chefGoal, 7f * dt);
+            chef.transform.localPosition = new Vector3(chefX, 0.3f + (AnyCooking && !powerOut ? Mathf.Abs(Mathf.Sin(tAnim * 10f)) * 0.05f : 0f), COUNTER_Z + 0.85f);
 
             spawnT -= dt;
             if (UpdateShift(dt)) { } // v0.75 換班日：一船一船來
@@ -418,7 +401,9 @@ namespace MarsDiner
             float flick = (tAnim % 7f) > 0.12f ? 3.2f : 0.8f;
             signGlow.SetColor("_BaseColor", new Color(flick, flick, flick, 1));
 
-            hint.SetActive(!duel && counter.Count == 0 && cooking == "" && customers.Any(c => c.State == State.Waiting && !c.AutoServe));
+            string tip = duel ? "" : KitchenHint(); // v0.81
+            hint.SetActive(tip != "");
+            if (tip != "" && hintText.text != tip) hintText.text = tip;
             RefreshUi();
         }
 
@@ -536,18 +521,23 @@ namespace MarsDiner
                     if (c.State == State.Waiting && hit.collider.gameObject == c.Sq.gameObject) hover = c;
             }
             foreach (var c in customers)
-                c.Sq.SetMaterial(c == hover ? Art.Glow(c.Type.Sprite, Color.white, 1.3f)
-                    : (c.Type.Special != null ? Art.Glow(c.Type.Sprite, GameState.Hex("#ffe08a"), 1.15f) : Art.Lit(c.Type.Sprite)));
+            {
+                string look = c.Look + (c.State == State.Waiting || c.State == State.Eating ? "_sit" : ""); // v0.81：坐下來
+                c.Sq.SetMaterial(c == hover ? Art.Glow(look, Color.white, 1.3f)
+                    : (c.Type.Special != null ? Art.Glow(look, GameState.Hex("#ffe08a"), 1.15f) : Art.Lit(look)));
+            }
             if (hover != null && Keys.MouseDown) Serve(hover);
         }
 
         void UpdateSteam(float dt)
         {
-            if (UnityEngine.Random.value < (cooking != "" ? 0.35f : 0.05f))
+            var hot = pots.Where(p => p.Dish != "").ToList(); // v0.81：只有在煮的鍋子會冒煙，焦了冒黑煙
+            if (hot.Count > 0 && !powerOut && UnityEngine.Random.value < 0.12f + 0.12f * hot.Count)
             {
                 var s = Art.SpriteQuad("ui_white", world, false);
-                s.SetMaterial(Art.Glow(null, Color.white, 1.2f, false));
-                float px = POT_X[cooking != "" ? 1 : UnityEngine.Random.Range(0, 3)];
+                var from = hot[UnityEngine.Random.Range(0, hot.Count)];
+                s.SetMaterial(from.T >= from.Total ? Art.Glow(null, GameState.Hex("#3a3440"), 1f, false) : Art.Glow(null, Color.white, 1.1f, false));
+                float px = POT_X[from.I];
                 s.transform.localPosition = new Vector3(px + UnityEngine.Random.Range(-0.2f, 0.2f), COUNTER_TOP + 0.7f, COUNTER_Z);
                 s.transform.localScale = Vector3.one * 0.5f;
                 steam.Add(s.transform);
@@ -577,14 +567,14 @@ namespace MarsDiner
             var options = new List<string>();
             foreach (var r in GameState.Recipes)
             {
-                int avail = stock[r.Id] + counter.Count(x => x == r.Id) - Pending(r.Id);
+                int avail = Avail(r.Id);
                 // v0.37：今晚熱門菜比較會被點（權重 ×3）
                 int w = Kitchen.IsTrend(r.Id) ? 3 : 1;
                 for (int k = 0; k < avail * w; k++) options.Add(r.Id);
             }
             // 熱門菜沒放進菜單（或賣完了）：有些客人本來想吃，只好改點別的
             var trend = Kitchen.Trend;
-            bool wanted = trend != null && stock.ContainsKey(trend.Id) && stock[trend.Id] + counter.Count(x => x == trend.Id) - Pending(trend.Id) <= 0
+            bool wanted = trend != null && stock.ContainsKey(trend.Id) && Avail(trend.Id) <= 0
                           && UnityEngine.Random.value < 0.35f;
             if (options.Count == 0) return;
             int seat = free[UnityEngine.Random.Range(0, free.Count)];
@@ -645,13 +635,38 @@ namespace MarsDiner
                 Pos = new Vector3(DOOR_X + 0.8f, 0, WALK_Z),
                 Wanted = wanted,
             };
-            c.Sq = Art.SpriteQuad(tp.Sprite, world);
+            c.Look = PickLook(tp);
+            GiveMood(c); // v0.81
+            c.Sq = Art.SpriteQuad(c.Look, world);
             var col = c.Sq.gameObject.AddComponent<BoxCollider>();
             col.center = new Vector3(0, c.Sq.Height / 2, 0);
             col.size = new Vector3(c.Sq.Width, c.Sq.Height, 0.3f);
             BuildBubble(c);
             customers.Add(c);
             return c;
+        }
+
+        /// <summary>v0.81：同一種客人有好幾個人，盡量挑店裡現在沒有的那張臉。</summary>
+        static readonly Dictionary<string, string[]> LOOKS = new Dictionary<string, string[]>
+        {
+            { "cust_astro", new[] { "cust_astro", "cust_astro2", "cust_astro3" } },
+            { "cust_eng", new[] { "cust_eng", "cust_eng2", "cust_eng3" } },
+            { "cust_pilot", new[] { "cust_pilot", "cust_pilot2", "cust_pilot3" } },
+            { "cust_green", new[] { "cust_green", "cust_green2" } },
+            { "cust_purple", new[] { "cust_purple", "cust_purple2" } },
+            { "cust_robot", new[] { "cust_robot", "cust_robot2" } },
+            { "cust_settler", new[] { "cust_settler", "cust_settler2", "cust_settler3" } },
+        };
+        /// <summary>勘測隊的特別夜：整個軌道站的人都可能來。</summary>
+        static readonly string[] CREW_LOOKS = { "cust_astro", "cust_astro2", "cust_astro3", "cust_eng", "cust_eng2", "cust_eng3", "cust_pilot", "cust_pilot2", "cust_pilot3" };
+
+        string PickLook(CustType tp)
+        {
+            string[] all;
+            if (tp == SURVEY) all = CREW_LOOKS;
+            else if (tp.Special != null || !LOOKS.TryGetValue(tp.Sprite, out all)) return tp.Sprite;
+            var free = all.Where(l => customers.All(x => x.Look != l)).ToList();
+            return free.Count > 0 ? free[UnityEngine.Random.Range(0, free.Count)] : all[UnityEngine.Random.Range(0, all.Length)];
         }
 
         /// <summary>葛雷點菜：先挑一個今晚菜單上有的口味，再從那個口味的菜裡挑一道（每道都不重複，盡量）。</summary>
@@ -679,50 +694,48 @@ namespace MarsDiner
             Image fill;
             var bar = Ui.Bar(img.transform, Color.green, out fill);
             Ui.Place(bar.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(180, 10));
+            MoodTag(c, img.transform); // v0.81
             c.Bubble = img.rectTransform;
             c.BubbleImg = img;
             c.PatienceFill = fill;
             img.gameObject.SetActive(false);
         }
 
-        void Cook(string id)
-        {
-            if (ended || cooking != "" || stock[id] <= 0 || counter.Count >= COUNTER_MAX) return;
-            stock[id] -= 1;
-            cooking = id;
-            Sfx.Play("cook", 0.6f);
-            cookingT = 0;
-        }
-
         void Serve(Customer c, bool byWaiter = false)
         {
             var r = GameState.Recipe(c.Order);
-            int i = counter.IndexOf(c.Order);
+            int i = BestPlate(c.Order);
             if (i < 0)
             {
-                // 一鍵上菜（v0.24）：出餐台沒有就預約，鍋子空了自動煮、煮好自動送
+                // 接單：有空的爐子就下鍋，沒有就排隊（v0.24、v0.81）
                 if (!byWaiter && c.State == State.Waiting)
                 {
-                    if (stock[c.Order] <= 0) { Float(c.Pos + Vector3.up * 2.4f, r.Name + "賣完了", GameState.Hex("#ff7a6a")); return; }
+                    if (c.AutoServe) { var mine = pots.FirstOrDefault(p => p.For == c || p.Dish == c.Order); if (mine != null) Lift(mine); return; } // 再點一次：起他那鍋
+                    if (stock[c.Order] <= 0 && Made(c.Order) == 0) { Float(c.Pos + Vector3.up * 2.4f, r.Name + "賣完了", GameState.Hex("#ff7a6a")); return; }
                     if (!c.AutoServe)
                     {
                         c.AutoServe = true;
-                        Float(c.Pos + Vector3.up * 2.4f, "好的！馬上做" + r.Name, Ui.Cyan);
+                        bool now = Cook(c.Order, c);
+                        Sfx.Play("click", 0.7f);
+                        Float(c.Pos + Vector3.up * 2.4f, now ? "好的！" + r.Name + "下鍋了" : "接單了，等爐子空出來", Ui.Cyan);
                     }
                     return;
                 }
                 Float(c.Pos + Vector3.up * 2.4f, "出餐台上還沒有" + r.Name, Ui.Yellow);
                 return;
             }
+            int q = counterQ[i]; // v0.81 火候
             counter.RemoveAt(i);
+            counterQ.RemoveAt(i);
             RefreshPlates();
             float ratio = c.Patience / c.Max;
             // v0.37：今晚熱門菜 ×1.5、極品料理（用到極品食材）×1.5、想吃熱門菜沒吃到的客人小費減半
             bool prime = Kitchen.TakePrime(r.Id);
             bool hot = Kitchen.IsTrend(r.Id);
-            float mult = (hot ? Kitchen.TrendPriceMult : 1f) * (prime ? 1.5f : 1f) * CheerMult;
+            float mult = (hot ? Kitchen.TrendPriceMult : 1f) * (prime ? 1.5f : 1f) * CheerMult * QualityPrice(q) * (q == BEST ? RunBonus : 1f);
+            float mood = c.Mood == RUSH ? 2f : c.Mood == PICKY ? (q == BEST ? 3f : 0f) : 1f;
             int price = Mathf.RoundToInt(GameState.DishPrice(r) * GameState.PriceMult * c.Type.PriceMult * mult);
-            int tip = Mathf.RoundToInt(GameState.DishPrice(r) * 0.4f * c.Type.Tip * ratio * GameState.TipMult * GuestTip * mult * (c.Wanted ? 0.5f : 1f));
+            int tip = Mathf.RoundToInt(GameState.DishPrice(r) * 0.4f * c.Type.Tip * ratio * GameState.TipMult * GuestTip * mult * (c.Wanted ? 0.5f : 1f) * QualityTip(q) * mood);
             if (freeNight) price = tip = 0; // v0.72 救災之夜：請客
             if (prime) Story.AddStat("prime_served");
             income += price + tip;
@@ -738,7 +751,8 @@ namespace MarsDiner
             Story.AddStat("dish_" + r.Id);
             Skills.AddXp("cook", 2); // v0.45 料理經驗
             GameState.Money += price + tip;
-            int rep = GameState.RepPerServe + (prime ? 1 : 0) + (freeNight ? 2 : 0);
+            int rep = r.Id == "mash" || q == BURNT ? 0 : GameState.RepPerServe + (prime ? 1 : 0) + (c.Mood == PICKY && q == BEST ? 1 : 0); // v0.81：太空糧跟焦掉的菜不加聲望
+            if (freeNight) rep += 2;
             if (c.Type.Special == "critic" || c.Type.Special == "vip") rep += ratio > 0.4f ? 5 : 1;
             int starsBefore = GameState.Stars, fameBefore = GameState.Fame;
             GameState.Reputation += rep;
@@ -765,8 +779,8 @@ namespace MarsDiner
             float side = Mathf.Sign(TABLE_X[c.Seat / 2] - seatX[c.Seat]);
             plate.transform.localPosition = new Vector3(seatX[c.Seat] + side * 0.95f, 1.0f, TABLE_Z - 0.2f);
             c.Plate = plate.gameObject;
-            if (firstTime) FirstDishScene.Show(transform, r, c.Type.Name, c.Type.Sprite, ratio, prime, hot, c.Type.Sprite == "cust_robot");
-            Float(c.Pos + Vector3.up * 2.2f, (byWaiter ? "服務生上菜 " : "") + (prime ? "★極品 " : "") + (hot ? "熱門 " : "") + (freeNight ? "請客！" : "+$" + (price + tip)), prime ? Ui.Yellow : GameState.Hex("#8cff7a"));
+            if (firstTime) FirstDishScene.Show(transform, r, c.Type.Name, c.Look, ratio, prime, hot, c.Type.Sprite == "cust_robot");
+            Float(c.Pos + Vector3.up * 2.2f, (byWaiter ? "服務生上菜 " : "") + (q == BEST ? "完美 " : q == BURNT ? "焦了 " : "") + (prime ? "★極品 " : "") + (hot ? "熱門 " : "") + (freeNight ? "請客！" : "+$" + (price + tip)), prime ? Ui.Yellow : GameState.Hex("#8cff7a"));
         }
 
         void RefreshPlates()
@@ -793,10 +807,9 @@ namespace MarsDiner
                 int pr;
                 Kitchen.TonightPrime.TryGetValue(r.Id, out pr);
                 Ui.ButtonText(b).text = (Kitchen.IsTrend(r.Id) ? "<color=#ff8a5a>熱門</color> " : "") + r.Name + "\n（剩" + stock[r.Id] + "份" + (pr > 0 ? "，★" + pr : "") + "）｜" + Ui.Y(freeNight ? "請客" : "$" + GameState.DishPrice(r));
-                Ui.SetInteractable(b, cooking == "" && stock[r.Id] > 0 && counter.Count < COUNTER_MAX);
+                Ui.SetInteractable(b, stock[r.Id] > 0 && pots.Any(p => p.Dish == ""));
             }
-            string ck = cooking != "" ? Ui.C(GameState.Recipe(cooking).Name) + " " + Mathf.RoundToInt(cookingT / CookTime * 100) + "%" : "—";
-            passLabel.text = "出餐台（" + counter.Count + "/" + COUNTER_MAX + "盤）\n烹飪中：" + ck;
+            passLabel.text = "出餐台 " + counter.Count + "／" + COUNTER_MAX + "\n" + (run >= 2 ? Ui.Y("連續完美 ×" + run + "　菜價 +" + Mathf.RoundToInt((RunBonus - 1f) * 100) + "%") : "完美 " + Ui.Y(perfects + " 次"));
         }
 
         void PlaceAtWorld(RectTransform rt, Vector3 worldPos)
@@ -858,6 +871,7 @@ namespace MarsDiner
             EndDuel(); // v0.70
             LastSweet = sweet;
             LastKinds = kinds.Count; // v0.69
+            LastPerfect = perfects; LastBurnt = burnts; // v0.81
             LastTourOk = tourTotal > 0 && tourServed >= tourTotal;
             LastTourMoved = shift && DailyEvents.Is("tour_group"); // v0.77
             // v0.60：每出 3 份菜留下 1 份廚餘，給地底生態艙的生物吃

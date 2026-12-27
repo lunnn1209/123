@@ -64,6 +64,7 @@ namespace MarsDiner
 
         // 聲納
         RectTransform sweep, blip;
+        Image blipDot;
         float sweepAngle, blipAngle, blipShow;
         int misses;
         // 張力
@@ -119,7 +120,12 @@ namespace MarsDiner
             bp.raycastTarget = false;
             blip = bp.rectTransform;
             blip.anchorMin = blip.anchorMax = new Vector2(0.5f, 0.5f);
-            blip.sizeDelta = new Vector2(36, 24);
+            blip.sizeDelta = new Vector2(48, 32);
+            // v0.81：魚底下加一個綠色光點，掃過之後也看得到大概在哪
+            var dt = Ui.Image(blip, "fish_blip", null, false);
+            dt.raycastTarget = false;
+            Ui.Place(dt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(60, 60));
+            blipDot = dt;
             var stip = Ui.Label(sonarGo.transform, "掃描線掃到魚的時候按 " + Ui.Key("空白鍵") + " 放鉤", 15, new Color(1, 1, 1, 0.8f), true, TextAnchor.MiddleCenter);
             Ui.Place(stip.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -130), new Vector2(260, 40));
             NewBlip();
@@ -183,7 +189,9 @@ namespace MarsDiner
             float diff = Mathf.Abs(Mathf.DeltaAngle(sweepAngle, blipAngle));
             if (diff < 6f) blipShow = 1f; // 掃到才亮，之後慢慢暗掉
             blipShow = Mathf.Max(0, blipShow - dt * 0.9f);
-            blip.GetComponent<Image>().color = new Color(0.6f, 1f, 0.8f, blipShow);
+            blip.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.15f + 0.85f * blipShow);
+            blipDot.color = new Color(1f, 1f, 1f, 0.45f + 0.55f * blipShow);
+            blipDot.transform.localScale = Vector3.one * (diff < 40f ? 1.25f : 0.9f + 0.1f * Mathf.Sin(age * 6f)); // 快掃到了：光點變大
             bool press = (Keys.ActionPressed || Keys.MouseDown) && age > 0.35f; // 開啟那一下的按鍵不算
             if (!press) return;
             float window = 28f - Target.Speed * 5f; // 越快的魚越難對準
@@ -236,7 +244,15 @@ namespace MarsDiner
             var d = Done;
             var t = Target;
             Menus.ClosedFrame = Time.frameCount;
-            Destroy(gameObject, caught ? 0f : 0.9f); // 失敗時讓玩家看一下原因
+            if (!caught) // v0.81：失敗的原因用大字寫清楚，多停一下
+            {
+                Sfx.Play("angry", 0.6f, 0.8f);
+                var shade = Ui.Image(status.transform.parent, "ui_header");
+                Ui.Place(shade.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 30), new Vector2(284, 120));
+                Ui.Stretch(Ui.Label(shade.transform, "魚跑掉了\n<size=18>" + (status.text == "" ? "再試一次吧" : status.text) + "</size>", 28, Ui.Yellow, true, TextAnchor.MiddleCenter).rectTransform, 10, 10, 8, 8);
+                status.text = "";
+            }
+            Destroy(gameObject, caught ? 0f : 1.8f);
             if (d != null) d(caught ? t : null);
         }
 

@@ -108,7 +108,7 @@ namespace MarsDiner
             Ui.Label(v.transform, keeps.Count == 0 ? "<color=#8a93a8>和居民的信任到 8，會收到可以掛在牆上的紀念品。</color>"
                                                   : string.Join("\n", keeps.ToArray()), 18);
 
-            var go = Ui.Button(rt, "離開 [E]", Close, 24);
+            var go = Ui.Button(rt, "離開 " + Ui.Key("E"), Close, 24);
             Ui.Place((RectTransform)go.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(420, 50));
         }
     }

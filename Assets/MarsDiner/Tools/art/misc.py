@@ -185,9 +185,9 @@ def scenery():
 def bottle(c, x, y, k, h=16, w=7): c.fill([(x - w * .2, y - h), (x + w * .2, y - h), (x + w * .2, y - h * .72), (x + w / 2, y - h * .58), (x + w / 2, y), (x - w / 2, y), (x - w / 2, y - h * .58), (x - w * .2, y - h * .72)], k, depth=3); c.seg(x - w * .25, y - h * .5, x - w * .25, y - 3, '#ffffff')
 BOT = ('#5ab8f0', '#e8703c', '#6ad07a', '#ffc83a', '#d85a8a', '#a87af0')
 def shelves(c): c.fill(rrect(-2, -2, 194, 88), '#2c3448', shade='flat', line=False); [c.seg(0, y, 191, y, '#262d40') for y in (20, 62)]; [(bottle(c, 9 + i * 13.4, 35, BOT[(i * 5) % 6], 17 + i * 3 % 7), None) for i in range(14)]; box(c, -3, 35, 195, 42, '#8a94ac', 1, 3); [c.fill([(x - 5, 66), (x + 5, 66), (x + 3.4, 77), (x - 3.4, 77)], k, depth=3) for x, k in [(10 + i * 14, ('#eef2f8', '#eef2f8', '#ffc83a', '#c8d2e4')[i % 4]) for i in range(10)]]; [c.fill(ell(166, 76 - i * 4, 12, 3), '#eef2f8', depth=2) for i in range(5)]; box(c, -3, 77, 195, 86, '#8a94ac', 1, 3)
-def porthole():
+def porthole(night=False):
     """舷窗：看出去是火星的峽谷。"""
-    c = Px(134, 130); c.fill(rrect(1, 1, 133, 129, 22), '#8f9ab4', depth=8); c.fill(rrect(9, 9, 125, 121, 16), '#5c667e', depth=4); im = c.image(); v = sky(114, 110, DAY, 9, 2); v.alpha_composite(mesa(114, 110, 74, 46, '#c07a50', 5, 34)); v.alpha_composite(mesa(114, 110, 88, 30, '#9a5230', 12, 40)); m = Px(114, 110); m.fill(rrect(0, 0, 114, 110, 13), '#ffffff', shade='flat'); a = np.array(v); a[..., 3] = np.array(m.image(False))[..., 3]; im.alpha_composite(Image.fromarray(a), (10, 10)); c = Px(134, 130); c.fill([(24, 13), (40, 13), (20, 50), (13, 50), (13, 32)], '#ffe8c8', shade='flat'); [c.fill(ell(x, y, 3), '#5c667e', depth=2) for x, y in ((67, 5), (67, 125), (5, 65), (129, 65))]; im.alpha_composite(c.image(False)); return im
+    c = Px(134, 130); c.fill(rrect(1, 1, 133, 129, 22), '#8f9ab4', depth=8); c.fill(rrect(9, 9, 125, 121, 16), '#5c667e', depth=4); im = c.image(); v = sky(114, 110, [(0, '#0c1028'), (.55, '#2a2246'), (1, '#6a3a4a')] if night else DAY, 9, 2); night and stars(v, 26, 60, 3, False); v.alpha_composite(mesa(114, 110, 74, 46, '#5a3448' if night else '#c07a50', 5, 34)); v.alpha_composite(mesa(114, 110, 88, 30, '#40263a' if night else '#9a5230', 12, 40)); m = Px(114, 110); m.fill(rrect(0, 0, 114, 110, 13), '#ffffff', shade='flat'); a = np.array(v); a[..., 3] = np.array(m.image(False))[..., 3]; im.alpha_composite(Image.fromarray(a), (10, 10)); c = Px(134, 130); c.fill([(24, 13), (40, 13), (20, 50), (13, 50), (13, 32)], '#ffe8c8', shade='flat'); [c.fill(ell(x, y, 3), '#5c667e', depth=2) for x, y in ((67, 5), (67, 125), (5, 65), (129, 65))]; im.alpha_composite(c.image(False)); return im
 def signframe(c): box(c, 1, 1, 297, 98, '#4a3a5c', 12, 6); box(c, 7, 7, 291, 92, '#1c1226', 9, 3); [c.fill(ell(x, y, 3), '#8f9ab4', depth=2) for x in (14, 284) for y in (14, 85)]
 def signglow():
     c = Px(298, 99); k = lambda m, col: c.fill(m, col, shade='flat', line=False, ao=False); k(c.mask(rrect(10, 10, 288, 89, 9)) & ~c.mask(rrect(12.6, 12.6, 285.4, 86.4, 7)), '#ff6aa8'); k(c.mask(rrect(15.6, 15.6, 282.4, 83.4, 6)) & ~c.mask(rrect(16.8, 16.8, 281.2, 82.2, 5)), '#5ae8ff'); c.text(149, 40, '火星餐館', 33, '#ffcf5a'); c.text(149, 74, 'MARS DINER', 22, '#5ae8ff')
@@ -200,7 +200,7 @@ def dinerbg():
     f = T.checker('#a84a3c', '#6a2e2c')
     for i in range(14):
         for j in range(5): im.alpha_composite(f, (i * 48, 176 + j * 48))
-    p = porthole().resize((134, 130), 0); [im.alpha_composite(p.crop((0, 0, 134, 130)), (x, 26)) for x in (18, 160)]
+    p = porthole(True).resize((134, 130), 0); [im.alpha_composite(p.crop((0, 0, 134, 130)), (x, 26)) for x in (18, 160)]
     c = Px(640, 360); c.fill(rrect(-4, 0, 644, 12), '#ff7ab0', shade='hcyl'); c.fill(rrect(-4, 160, 644, 178), '#8a3a34', depth=5); s = Px(192, 86); shelves(s); im.alpha_composite(s.image(False), (438, 40)); g = Px(150, 50); g.fill(rrect(1, 1, 149, 49, 8), '#3a2436', depth=5); g.fill(rrect(6, 6, 144, 44, 5), '#1c1226', depth=2); g.text(75, 25, '火星餐館', 22, '#ffcf5a', '#a83a20', 1); im.alpha_composite(g.image(), (290, 26))
     [(c.fill([limb([(x, 0), (x, 22)], 2)], BL, depth=1), c.fill([(x - 14, 30), (x - 6, 20), (x + 6, 20), (x + 14, 30)], '#e0583c', depth=4), c.fill(ell(x, 31, 8, 3.6), '#ffe8a0', depth=3)) for x in (157, 455, 550)]
     for x in (70, 180, 290, 400, 510): box(c, x - 6, 172, x + 6, 210, '#8f9ab4', 2, 4); c.fill(ell(x, 212, 17, 5), DS, depth=3); c.fill(ell(x, 168, 26, 9), '#e04a42', depth=7); c.fill(ell(x, 165, 19, 5), '#f07060', depth=3, line=False)
@@ -213,6 +213,12 @@ def rune(i):
 def ringimg(): c = Px(128, 128); c.fill(c.mask(ell(64, 64, 62)) & ~c.mask(ell(64, 64, 54)), '#ffffff', shade='flat', line=False); return c.image(False)
 def sonar():
     c = Px(120, 120); c.fill(ell(60, 60, 59), '#3a8a74', depth=5); c.fill(ell(60, 60, 54), '#0e2c30', depth=8, span=.7); [c.fill(c.mask(ell(60, 60, r)) & ~c.mask(ell(60, 60, r - 1.2)), '#2f7a68', shade='flat', line=False, ao=False) for r in (18, 36, 52)]; c.seg(60, 8, 60, 112, '#2f7a68'); c.seg(8, 60, 112, 60, '#2f7a68'); [c.fill(ell(60 + 56 * math.cos(a), 60 + 56 * math.sin(a), 1.6), '#a8f4d8', depth=1) for a in [i * math.pi / 6 for i in range(12)]]; return c.image()
+def blipdot():
+    """釣魚聲納上的魚：一圈一圈的綠光。"""
+    c = Px(40, 40); [c.fill(ell(20, 20, r), k, shade='flat', line=False) for r, k in ((19, '#1f6a4c'), (15, '#2fa06a'), (11, '#5fe090'), (6, '#d8ffe0'))]; a = np.array(c.image(False)); a[..., 3] = np.where(a[..., 3] > 0, np.where(a[..., 1] < 170, 150, 255), 0); return Image.fromarray(a.astype(np.uint8), 'RGBA')
+def aim():
+    """手把用的游標：黃色準星。"""
+    c = Px(36, 36); c.fill(c.mask(ell(18, 18, 12)) & ~c.mask(ell(18, 18, 8.4)), '#ffd24a', shade='flat'); [c.fill(rrect(*q), '#ffd24a', shade='flat') for q in ((16, 1, 20, 9), (16, 27, 20, 35), (1, 16, 9, 20), (27, 16, 35, 20))]; c.fill(ell(18, 18, 2.4), '#ffffff', shade='flat'); return c.image()
 def frost():
     W, H = 480, 270; w, h = W // 2, H // 2; y, x = np.mgrid[0:h, 0:w]; e = np.minimum.reduce([x, y * 1., w - 1 - x, h - 1 - y]); v = T.noise(5, 7, w, h) * 5 + T.noise(6, 2, w, h) * 2.4; t = np.clip(1.25 - (e + v) / 26., 0, 1); lv = np.floor(t * 5 + BAYER[y % 4, x % 4] * .9); o = np.zeros((h, w, 4), np.uint8); P = [(200, 228, 244, 0), (178, 212, 236, 70), (196, 226, 244, 120), (214, 238, 250, 170), (232, 247, 255, 215), (250, 254, 255, 245)]; o[:] = np.array(P)[np.clip(lv, 0, 5).astype(int)]
     im = Image.fromarray(o, 'RGBA').resize((W, H), 0); c = Px(W, H); r = random.Random(4)
@@ -303,7 +309,7 @@ def build():
     art(auto(q_ancient, 40, 38), 'q_ancient'); art(auto(q_relic, 38, 40), 'q_relic')
     for n, f, w, h in (('upg_bag', upg_bag, 64, 64), ('upg_drill', upg_drill, 64, 64), ('upg_suit', upg_suit, 64, 62), ('upg_tank', upg_tank, 62, 64), ('deco_crystal', deco_crystal, 96, 66), ('deco_icicle', deco_icicle, 96, 74), ('deco_kelp', deco_kelp, 48, 48), ('deco_lava', deco_lava, 96, 46), ('deco_spore', deco_spore, 96, 92)): c = Px(w, h, pad=True); f(c); art(c.image(), n)
     art(auto(shot, 24, 24), 'shot_fire'); S = lambda im, n: save(im, 'Art', n); scenery()
-    c = Px(192, 86); shelves(c); art(c.image(False), 'shelves'); art(porthole(), 'porthole'); c = Px(298, 99); signframe(c); art(c.image(), 'sign_frame'); art(signglow(), 'sign_glow'); S(dinerbg(), 'diner_bg')
+    c = Px(192, 86); shelves(c); art(c.image(False), 'shelves'); art(porthole(), 'porthole'); art(porthole(True), 'porthole_night'); c = Px(298, 99); signframe(c); art(c.image(), 'sign_frame'); art(signglow(), 'sign_glow'); S(dinerbg(), 'diner_bg')
     for i in range(3): S(rune(i), 'rune_%d' % i); save(mapimg(i), 'World', 'Maps', 'map_%d' % i)
-    S(ringimg(), 'rune_ring'); S(sonar(), 'fish_sonar'); S(frost(), 'frost_frame'); S(washdish('#e8703c', True), 'wash_bowl'); S(washdish('#4a9ae0', False), 'wash_plate'); S(auto(grime, 48, 40), 'wash_grime'); S(auto(sponge, 52, 40), 'wash_sponge'); S(lampw(), 'beep_lamp'); S(beepring(), 'beep_ring'); S(auto(earth, 48, 44), 'sky_earth'); S(auto(station, 48, 40), 'sky_station'); S(auto(unknown, 44, 44, outline=False), 'sky_unknown'); ui(); raw(logo(), 'Art', 'title_logo'); S(titlebg(), 'title_bg')
+    S(ringimg(), 'rune_ring'); S(sonar(), 'fish_sonar'); S(blipdot(), 'fish_blip'); S(aim(), 'ui_cursor'); S(frost(), 'frost_frame'); S(washdish('#e8703c', True), 'wash_bowl'); S(washdish('#4a9ae0', False), 'wash_plate'); S(auto(grime, 48, 40), 'wash_grime'); S(auto(sponge, 52, 40), 'wash_sponge'); S(lampw(), 'beep_lamp'); S(beepring(), 'beep_ring'); S(auto(earth, 48, 44), 'sky_earth'); S(auto(station, 48, 40), 'sky_station'); S(auto(unknown, 44, 44, outline=False), 'sky_unknown'); ui(); raw(logo(), 'Art', 'title_logo'); S(titlebg(), 'title_bg')
 if __name__ == '__main__': build()

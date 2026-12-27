@@ -93,6 +93,8 @@ namespace MarsDiner
         void Start()
         {
             Settings.Load();
+            Keys.Load();
+            gameObject.AddComponent<Pad>();
             Settings.Apply(false);
             gameObject.AddComponent<PauseMenu>();
             gameObject.AddComponent<QuestTracker>();
@@ -175,9 +177,9 @@ namespace MarsDiner
             var wx = Weather.Today; // v0.51：先抽好今天的天氣（可能順便颳起沙塵暴事件）
             Aftermath.Morning(); // v0.71 下雨天不用澆水
             if (GameState.Flag("growth_v40") == 0) { GameState.Flags["growth_v40"] = 1; GameState.Flags["stage_seen"] = Goals.Stage; } // 舊存檔不補播升階演出
-            if (GameState.Flag("tip_v38") == 0 && GameState.Flag("opening") > 0) { GameState.Flags["tip_v38"] = 1; Goals.PendingTip = true; }
-            if (GameState.Flag("tip_v41") == 0 && GameState.Flag("opening") > 0) { GameState.Flags["tip_v41"] = 1; Bestiary.PendingTip = true; }
-            if ((GameState.Has("diner") || Colony.Legacy) && GameState.Flag("tip_v37") == 0 && GameState.Flag("opening") > 0)
+            if (GameState.Flag("tip_v38") == 0 && GameState.Day >= 2 && GameState.Flag("opening") > 0) { GameState.Flags["tip_v38"] = 1; Goals.PendingTip = true; }
+            if (GameState.Flag("tip_v41") == 0 && GameState.Day >= 4 && GameState.Flag("opening") > 0) { GameState.Flags["tip_v41"] = 1; Bestiary.PendingTip = true; }
+            if ((GameState.Has("diner") || Colony.Legacy) && GameState.Flag("tip_v37") == 0 && GameState.Day >= 3 && GameState.Flag("opening") > 0)
             {
                 GameState.Flags["tip_v37"] = 1;
                 Kitchen.PendingTip = true;
@@ -257,12 +259,12 @@ namespace MarsDiner
                 lines.Add(Ui.Y("活捉的極品甲殼肉 ★×" + Kitchen.DivePrime) + "（做成料理售價 ×1.5）");
                 Kitchen.DivePrime = 0;
             }
-            lines.Add("帶回礦物：" + GameState.ItemsText(minerals) + "（存進礦物倉庫，可以蓋建築或" + (GameState.Has("supply") || Colony.Legacy ? "到殖民地的補給站出售）" : "在建地選單左邊賣掉）"));
+            lines.Add("帶回礦物：" + GameState.ItemsText(minerals) + (minerals.Count == 0 ? "" : "（存進礦物倉庫，可以蓋建築或" + (GameState.Has("supply") || Colony.Legacy ? "到殖民地的補給站出售）" : "在建地選單左邊賣掉）")));
             // 殖民地建築的每日產出
             foreach (var l in Automation.DailyProduce()) lines.Add(Ui.C(l));
             var gmsg = Goals.Check();
             if (gmsg != null) lines.Add(Ui.Y("■ " + gmsg));
-            if (Goals.GoalCount > 0) lines.Add(Goals.DailyLines(true) + "　殖民地 " + Ui.Y("Lv." + Goals.Level));
+            if (Goals.GoalCount > 0 && GameState.Flag("tip_v38") > 0) lines.Add(Goals.DailyLines(true) + "　殖民地 " + Ui.Y("Lv." + Goals.Level));
             // v0.67：從石門離開 → 先去晶語族村落逛逛，再看結算
             if (Village.GoEvening)
             {
@@ -287,7 +289,7 @@ namespace MarsDiner
                 // v0.36 開墾：餐館還沒蓋好，晚上沒地方營業，直接回著陸艙休息
                 lines.Add("");
                 lines.Add("<color=#ffd24a>殖民地還沒有餐館。到殖民地中間的鷹架建地按 E，用鐵礦把餐館蓋起來吧！</color>");
-                s.Setup("第 " + GameState.Day + " 個火星日｜探勘結束", string.Join("\n", lines.ToArray()), "回著陸艙休息", "canyon_bg", NextDay);
+                s.Setup("第 " + GameState.Day + " 個火星日｜探勘結束", string.Join("\n", lines.ToArray()), "回著陸艙休息", "canyon_wild", NextDay);
                 return;
             }
             s.Setup("第 " + GameState.Day + " 個火星日｜探勘結束", string.Join("\n", lines.ToArray()), "回餐館準備今晚的菜單", "canyon_bg", ShowPrep);
@@ -327,11 +329,12 @@ namespace MarsDiner
                 GameState.Money = Mathf.Max(0, GameState.Money - wages);
                 lines.Add("員工薪水：<color=#ff7a6a>-$" + wages + "</color>");
             }
+            if (served > 0) lines.Add("火候：完美 " + Ui.Y(NightPhase.LastPerfect + " 次") + (NightPhase.LastRun >= 2 ? "（最長連續 " + NightPhase.LastRun + "）" : "") + (NightPhase.LastBurnt > 0 ? "　焦掉 " + NightPhase.LastBurnt + " 次" : "")); // v0.81
             if (refunded) lines.Add("沒煮完的份量，食材已退回冷藏庫。");
             lines.AddRange(EventActions.NightReport(served, lost, NightPhase.LastKinds, NightPhase.LastTourOk)); // v0.69 事件結算
             var gmsg = Goals.Check();
             if (gmsg != null) lines.Add(Ui.Y("■ " + gmsg));
-            if (Goals.GoalCount > 0) lines.Add(Goals.DailyLines(true) + "　殖民地 " + Ui.Y("Lv." + Goals.Level));
+            if (Goals.GoalCount > 0 && GameState.Flag("tip_v38") > 0) lines.Add(Goals.DailyLines(true) + "　殖民地 " + Ui.Y("Lv." + Goals.Level));
             lines.Add("");
             lines.Add("目前資金：" + Ui.Y("$" + GameState.Money));
             var s = Switch<InfoScreen>("NightResult");

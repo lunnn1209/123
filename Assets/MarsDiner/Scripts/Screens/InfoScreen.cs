@@ -20,6 +20,22 @@ namespace MarsDiner
             int len = body.Length;
             Ui.Label(v.transform, body, len > 520 ? 16 : len > 380 ? 19 : 24);
             Ui.Button(v.transform, button, onContinue);
+            go = onContinue;
+            opened = Time.unscaledTime;
+        }
+
+        Action go;
+        float opened;
+
+        // v0.81：空白鍵、Enter、互動鍵也可以按下去，不用一定要滑鼠
+        void Update()
+        {
+            if (go == null || GameManager.Blocked || Time.unscaledTime - opened < 0.6f) return;
+            if (!(Keys.ActionPressed || Keys.UsePressed || Keys.ConfirmPressed)) return;
+            var f = go;
+            go = null;
+            Sfx.Play("click", 0.7f);
+            f();
         }
     }
 

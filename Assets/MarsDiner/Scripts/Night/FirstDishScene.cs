@@ -39,7 +39,7 @@ namespace MarsDiner
         static readonly string[] RobotReactions =
         {
             "嗶——味覺感測器超出量測範圍。系統……好幸福。",
-            "錯誤代碼 404：找不到比這更好吃的東西。",
+            "錯誤代碼404：找不到比這更好吃的東西。",
         };
 
         /// <summary>生物料理有自己的台詞。</summary>

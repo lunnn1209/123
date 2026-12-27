@@ -49,6 +49,7 @@ namespace MarsDiner
                 int x = rng.Next(4, COLS - 6), y = rng.Next(y0, Mathf.Max(y0 + 1, y1));
                 if (Cell(x, y) == EMPTY && Cell(x + 1, y) == EMPTY && Cell(x, y - 1) == EMPTY && Cell(x + 1, y - 1) == EMPTY && Solid(x, y + 1) && Solid(x + 1, y + 1))
                 {
+                    Arena(x, y); // v0.81
                     AddLayerBoss(sp, x, y, size);
                     return;
                 }
@@ -59,7 +60,31 @@ namespace MarsDiner
                 for (int y = cy - 2; y <= cy; y++)
                     if (grid[y * COLS + x] != BEDROCK) { grid[y * COLS + x] = EMPTY; RemoveDecor(x, y); }
             for (int x = cx - 2; x <= cx + 3; x++) if (grid[(cy + 1) * COLS + x] == EMPTY) grid[(cy + 1) * COLS + x] = Ore(L);
+            Arena(cx, cy);
             AddLayerBoss(sp, cx, cy, size);
+        }
+
+        /// <summary>v0.81：Boss 的房間挖大一點、地板補平、兩邊擺發光的水晶，才有地方閃、也看得清楚。</summary>
+        void Arena(int cx, int cy)
+        {
+            int x0 = Mathf.Max(2, cx - 6), x1 = Mathf.Min(COLS - 3, cx + 7), y0 = Mathf.Max(SURF + 3, cy - 3);
+            for (int x = x0; x <= x1; x++)
+            {
+                for (int y = y0; y <= cy; y++)
+                {
+                    if ((x == x0 || x == x1) && y == y0) continue; // 角落留圓一點
+                    if (Cell(x, y) == BEDROCK || Cell(x, y) == EMPTY) continue;
+                    grid[y * COLS + x] = EMPTY;
+                    RemoveDecor(x, y);
+                }
+                if (cy + 1 < ROWS && Cell(x, cy + 1) == EMPTY) grid[(cy + 1) * COLS + x] = Ore(LayerAt((cy + 1 - SURF) * METERS_PER_TILE));
+            }
+            foreach (int x in new[] { x0, x1, (x0 + x1) / 2 })
+            {
+                bool roof = x != x0 && x != x1;
+                AddDecor(x, roof ? y0 : cy, x, roof ? y0 - 1 : cy + 1, "deco_crystal", 0.9f, roof, true);
+                glowSources[glowSources.Count - 1].Power = 0.95f;
+            }
         }
 
         /// <summary>補一格實心土（挖石室時當地板用）。</summary>
@@ -87,7 +112,12 @@ namespace MarsDiner
             c.Vel.x = c.Dir * speed;
             c.Vel.y = Mathf.Min(c.Vel.y + GRAVITY * dt, MAX_FALL);
             MoveBox(ref c.Pos, c.Size, ref c.Vel, dt, out floor, out wall);
-            if (wall && speed > 0) { c.Dir = -c.Dir; if (c.AiState == 1 && BossSp(c).BossAi == "shield") { c.AiState = 2; c.AiT = 2.4f; } }
+            if (wall && speed > 0)
+            {
+                c.Dir = -c.Dir;
+                if (c.AiState == 1 && BossSp(c).BossAi == "shield") { c.AiState = 2; c.AiT = 2.4f; }
+                else if (c.AiState == 2 && BossSp(c).BossAi == null) Expose(c); // v0.81：撞牆就露出破綻
+            }
         }
 
         void BossMove(Crawler c, float dt, float dist, float dx, int toward)
@@ -155,12 +185,12 @@ namespace MarsDiner
                         c.Burrowed = false;
                         c.AiState = 0;
                         c.AiT = (lava ? 6f : 4.5f) - c.Stage;
-                        c.Phase = lava ? 0.8f : 1.4f;
+                        c.Phase = lava ? 1.4f : 1.9f;
                         var cc = c.Pos + c.Size / 2;
                         Juice.Debris(world, new Vector3(cc.x, -cc.y, ZC - 0.2f), lava ? GameState.Hex("#ff8a3a") : GameState.Hex("#c07040"), 16, 0.16f, 5f);
                         Sfx.Play("angry", 1f, 0.7f);
                         shake = Mathf.Max(shake, 0.5f);
-                        Float(c.Pos + new Vector2(0, -0.6f), lava ? "！" : "頭暈了！快打！", Ui.Yellow);
+                        Float(c.Pos + new Vector2(0, -0.6f), "頭暈了！快打！", Ui.Yellow);
                         if (lava) for (int i = -1; i <= 1; i++) SpitFire(c, new Vector2(i * 3f, -7f));
                     }
                     break;
@@ -242,12 +272,19 @@ namespace MarsDiner
             }
         }
 
-        /// <summary>雷射打到 Boss 的傷害倍率：冰甲蟹正面只吃 15%，喘氣時吃 160%。</summary>
+        /// <summary>雷射打到 Boss 的傷害倍率（v0.81）：平常 35%，露出破綻 200%；冰甲蟹正面只吃 15%；母巢身邊有小蟲護著時 35%。</summary>
         float BossDamageMul(Crawler c, Vector2 laserFrom)
         {
             var sp = BossSp(c);
-            if (sp.BossAi != "shield") return 1f;
-            if (c.AiState == 2) return 1.6f;
+            if (sp.BossAi != "shield")
+            {
+                if (sp.BossAi == "summon") return Exposed(c) ? 1.2f : TOUGH;
+                if (Exposed(c)) return WEAK;
+                c.ShotT2 -= Time.deltaTime;
+                if (c.ShotT2 <= 0) { c.ShotT2 = 2.5f; Float(c.Pos, "皮好厚！等牠露出破綻", GameState.Hex("#c8d4ff")); }
+                return TOUGH;
+            }
+            if (c.AiState == 2) return WEAK;
             float side = Mathf.Sign(laserFrom.x - (c.Pos.x + c.Size.x / 2));
             if (c.AiState == 0 && side == c.Dir)
             {
@@ -255,7 +292,7 @@ namespace MarsDiner
                 if (c.ShotT <= 0) { c.ShotT = 1.2f; Float(c.Pos, "冰甲擋住了！", GameState.Hex("#9fe6ff")); }
                 return 0.15f;
             }
-            return 1f;
+            return 0.6f;
         }
 
         // ---------------------------------------------------------------- 火球

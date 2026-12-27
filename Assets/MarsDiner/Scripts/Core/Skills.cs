@@ -204,7 +204,8 @@ namespace MarsDiner
                         else Sfx.Play("angry", 0.4f, 1.2f);
                         Build();
                     }, 15);
-                    Ui.Size(b, -1, 58);
+                    Ui.ButtonText(b).horizontalOverflow = HorizontalWrapMode.Wrap; // v0.81：說明太長會換行，不會被切掉
+                    Ui.Size(b, -1, 80);
                     if (!un) Ui.SetInteractable(b, false);
                 }
             }

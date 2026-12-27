@@ -468,7 +468,8 @@ namespace MarsDiner
         }
 
         // ------------------------------------------------------------ 晚上
-        class C { public bool Tour; public string Dish; public float Pat, Max, T, Tip; public int State; public bool Asked; }
+        class P { public C For; public string Dish = ""; public float T; }
+        class C { public int Mood; public bool Tour; public string Dish; public float Pat, Max, T, Tip; public int State; public bool Asked; }
         static void Night()
         {
             row.Prep += 25f;
@@ -482,8 +483,8 @@ namespace MarsDiner
             var stock = new Dictionary<string, int>(plan);
 
             float nightLen = Pacing.NightLength, left = nightLen, spawnT = 1.2f, cook = 0, dt = 0.1f, clickCd = 0;
-            string cooking = "", counter = ""; int income = 0, served = 0, lost = 0, vip = 0, spawned = 0, sweet = 0;
-            var cs = new List<C>(); C target = null;
+            var pots = new[] { new P(), new P(), new P() }; int run = 0; bool firstN = Story.Stat("best_night") == 0; int income = 0,  served = 0, lost = 0, vip = 0, spawned = 0, sweet = 0;
+            var cs = new List<C>();
             float cookTime = Pacing.CookTime * DailyEvents.CookMult * (GameState.Hired("cook") ? (GameState.Trained("cook") ? 0.5f : 0.65f) : 1f);
             bool special = Story.NightQuest() != null && Story.NightQuest().Goal == Goal.MaxStat;
             // v0.69 停電（發電機熄火約 3 秒搖得回來）、觀光團、菜色
@@ -527,6 +528,7 @@ namespace MarsDiner
                             float p = new[] { 22f, 16f, 19f, 30f }[rng.Next(4)] * GameState.PatienceMult;
                             var sw = q != null && q.NightRule == "sweet" && rng.NextDouble() < 0.72 ? opt.Where(o => Calendar.Flavors(GameState.Recipe(o)).Contains("甜")).ToList() : null; // v0.73 小朋友點甜的
                             var c = new C { Dish = sw != null && sw.Count > 0 ? sw[rng.Next(sw.Count)] : opt[rng.Next(opt.Count)], Pat = p, Max = p, T = R(2f, 4.2f), Tip = R(0.5f, 1.6f) };
+                            if (!firstN) { double md = rng.NextDouble(); c.Mood = md < 0.14 ? 1 : md < 0.28 ? 2 : 0; if (c.Mood == 1) c.Pat = c.Max = c.Max * 0.65f; } // v0.81
                             cs.Add(c);
                         }
                     }
@@ -537,29 +539,36 @@ namespace MarsDiner
                     else if (c.State == 1) { c.Pat -= dt; c.T -= dt; if (!c.Asked && c.T <= 0 && clickCd <= 0) { c.Asked = true; clickCd = 0.5f; } if (c.Pat <= 0) { c.State = 3; lost++; } }
                     else if (c.State == 2) { c.T -= dt; if (c.T <= 0) c.State = 3; }
                 }
-                if (cooking == "") { target = cs.FirstOrDefault(c => c.State == 1 && c.Asked && stock[c.Dish] > 0); if (target != null) { cooking = target.Dish; stock[cooking]--; cook = 0; } }
-                else
+                // v0.81 三個爐子：接單就下鍋；起鍋的時機 45% 完美、50% 普通、5% 焦掉
+                foreach (var p in pots)
                 {
-                    if (outT <= 0) cook += dt;
-                    if (cook >= cookTime)
+                    if (p.Dish == "")
                     {
-                        if (target.State == 1)
-                        {
-                            var r = GameState.Recipe(cooking);
-                            bool prime = Kitchen.TakePrime(r.Id), hot = Kitchen.IsTrend(r.Id);
-                            float mult = (hot ? Kitchen.TrendPriceMult : 1f) * (prime ? 1.5f : 1f);
-                            int price = Mathf.RoundToInt(GameState.DishPrice(r) * GameState.PriceMult * mult), tip = Mathf.RoundToInt(GameState.DishPrice(r) * 0.4f * target.Tip * (target.Pat / target.Max) * GameState.TipMult * mult);
-                            if (free) price = tip = 0;
-                            if (Calendar.Flavors(r).Contains("甜")) sweet++;
-                            kinds.Add(r.Id); if (target.Tour && ++tourOk == tour) { int g = Math.Max(EventActions.Scale(60), GameState.DishPrice(r) * tour); GameState.Money += g; income += g; GameState.Reputation += 6; }
-                            income += price + tip; served++; GameState.Money += price + tip;
-                            if (prime) Stat("prime_served", 1);
-                            Stat("served", 1); Stat("dish_" + r.Id, 1); Skills.AddXp("cook", 2);
-                            GameState.Reputation += GameState.RepPerServe + (prime ? 1 : 0) + (free ? 2 : 0);
-                            if (q != null && q.NightRule == "vip" && vip < 3 && served >= 2 + vip * 4) { vip++; Story.MaxStat(q.Key, vip); }
-                            target.State = 2; target.T = Pacing.EatTime;
-                        }
-                        cooking = "";
+                        var next = cs.FirstOrDefault(c => c.State == 1 && c.Asked && stock[c.Dish] > 0 && pots.All(o => o.For != c));
+                        if (next != null) { p.For = next; p.Dish = next.Dish; stock[p.Dish]--; p.T = cookTime * (p.Dish == "mash" ? 0.7f : 1f) + R(0.2f, 1.6f); }
+                        continue;
+                    }
+                    if (outT <= 0) p.T -= dt;
+                    if (p.T > 0) continue;
+                    var target = p.For; if (target == null || target.State != 1) target = cs.FirstOrDefault(c => c.State == 1 && c.Dish == p.Dish && pots.All(o => o == p || o.For != c));
+                    if (target == null) continue; // 放在鍋子裡等下一個點這道的人
+                    {
+                        var r = GameState.Recipe(p.Dish); p.Dish = ""; p.For = null;
+                        double ql = rng.NextDouble(); int qy = ql < 0.45 ? 2 : ql < 0.95 ? 1 : 0; run = qy == 2 ? run + 1 : 0;
+                        bool prime = Kitchen.TakePrime(r.Id), hot = Kitchen.IsTrend(r.Id);
+                        float mult = (hot ? Kitchen.TrendPriceMult : 1f) * (prime ? 1.5f : 1f) * (qy == 2 ? 1.25f * (1f + 0.04f * Math.Max(0, Math.Min(run - 1, 5))) : qy == 1 ? 1f : 0.5f);
+                        float tipm = (qy == 2 ? 1.5f : qy == 1 ? 1f : 0f) * (target.Mood == 1 ? 2f : target.Mood == 2 ? (qy == 2 ? 3f : 0f) : 1f);
+                        int price = Mathf.RoundToInt(GameState.DishPrice(r) * GameState.PriceMult * mult), tip = Mathf.RoundToInt(GameState.DishPrice(r) * 0.4f * target.Tip * (target.Pat / target.Max) * GameState.TipMult * mult * tipm);
+                        if (free) price = tip = 0;
+                        if (Calendar.Flavors(r).Contains("甜")) sweet++;
+                        kinds.Add(r.Id); if (target.Tour && ++tourOk == tour) { int g = Math.Max(EventActions.Scale(60), GameState.DishPrice(r) * tour); GameState.Money += g; income += g; GameState.Reputation += 6; }
+                        income += price + tip; served++; GameState.Money += price + tip;
+                        if (prime) Stat("prime_served", 1);
+                        Stat("served", 1); Stat("dish_" + r.Id, 1); Skills.AddXp("cook", 2);
+                        GameState.Reputation += r.Id == "mash" || qy == 0 ? 0 : GameState.RepPerServe + (prime ? 1 : 0) + (target.Mood == 2 && qy == 2 ? 1 : 0);
+                        if (free) GameState.Reputation += 2;
+                        if (q != null && q.NightRule == "vip" && vip < 3 && served >= 2 + vip * 4) { vip++; Story.MaxStat(q.Key, vip); }
+                        target.State = 2; target.T = Pacing.EatTime;
                     }
                 }
             }

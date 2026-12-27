@@ -166,7 +166,8 @@ namespace MarsDiner
                 int x = rng.Next(4, COLS - 5), y = rng.Next(SURF + 72, ROWS - 2);
                 if (Cell(x, y) == EMPTY && Cell(x + 1, y) == EMPTY && Cell(x, y - 1) == EMPTY && Cell(x + 1, y - 1) == EMPTY && Solid(x, y + 1))
                 {
-                    var g = new Crawler { Pos = new Vector2(x + 0.1f, y + 1 - size.y - 0.01f), Dir = 1, Size = size, Boss = true, Hp = sp.Hp, MaxHp = sp.Hp, Damage = sp.Damage, Sp = sp };
+                    Arena(x, y); // v0.81
+                    var g = new Crawler { Pos = new Vector2(x + 0.1f, y + 1 - size.y - 0.01f), Dir = 1, AiT = 2.5f, Size = size, Boss = true, Hp = sp.Hp, MaxHp = sp.Hp, Damage = sp.Damage, Sp = sp };
                     g.Home = g.Pos + size / 2;
                     g.Sq = Art.SpriteQuad(sp.Sprite + "_a", world);
                     crawlers.Add(g);

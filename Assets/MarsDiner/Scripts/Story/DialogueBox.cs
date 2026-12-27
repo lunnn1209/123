@@ -257,7 +257,7 @@ namespace MarsDiner
         public static bool Compact;
         bool compactNow;
         /// <summary>Tab 鍵：把任務框縮成一行（白天不擋農場）。</summary>
-        public static bool Collapsed;
+        public static bool Collapsed = true; // v0.81：平常只顯示任務名稱、進度、下一步；按一下才展開目標和評鑑
         CanvasGroup group;
         RectTransform panelRt;
         Canvas canvas;
@@ -269,13 +269,13 @@ namespace MarsDiner
         {
             canvas = Ui.MakeCanvas(transform, 30);
             canvas.gameObject.name = "QuestCanvas";
-            var v = Ui.Panel(canvas.transform, 340, "ui_panel", 12, 4);
-            Ui.Place((RectTransform)v.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -70), new Vector2(340, 100));
+            var v = Ui.Panel(canvas.transform, 290, "ui_panel", 10, 3);
+            Ui.Place((RectTransform)v.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -70), new Vector2(290, 100));
             panel = v.gameObject;
             panelRt = (RectTransform)v.transform;
             group = panel.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
-            head = Ui.Label(v.transform, "", 18, Ui.Cyan, false);
+            head = Ui.Label(v.transform, "", 16, Ui.Cyan, false);
             body = Ui.Label(v.transform, "", 18);
             goals = Ui.Label(v.transform, "", 16); // v0.38：殖民地等級、每日目標、週評鑑
 
@@ -292,8 +292,8 @@ namespace MarsDiner
             if (Compact != compactNow)
             {
                 compactNow = Compact;
-                if (Compact) Ui.Place(panelRt, new Vector2(0, 0), new Vector2(0, 0), new Vector2(10, 150), new Vector2(300, 100));
-                else Ui.Place(panelRt, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -70), new Vector2(340, 100));
+                // v0.81：晚上也放右上角（牆上），不會蓋住左邊的客人
+                Ui.Place(panelRt, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -70), new Vector2(Compact ? 230 : 290, 100));
             }
             panel.SetActive(vis);
             if (vis && Story.JustCompleted == null && Goals.JustDone != null)
@@ -319,8 +319,7 @@ namespace MarsDiner
             Story.Tick();
             Goals.Check();
             // v0.38 目標：收起時只留一行今日進度；晚上縮小時只顯示今日目標
-            string g = Collapsed && !Compact ? Goals.DailyLines(true)
-                     : Compact ? Goals.DailyLines(true)
+            string g = Collapsed || Compact ? ""
                      : DivePhase.Current != null ? Goals.DailyLines(false) // 地底只看今日目標，不擋畫面
                      : Goals.LevelLine() + "\n" + Goals.DailyLines(false) + (Goals.WeekLines(false) != "" ? "\n" + Goals.WeekLines(false) : "");
             goals.text = "<size=10> </size>\n" + g;
@@ -332,11 +331,10 @@ namespace MarsDiner
                 body.text = Story.NextTalker() != null ? "去找" + Ui.Y("莉亞指揮官") + "談談" : "自由經營殖民地";
                 return;
             }
-            head.text = StoryData.ChapterNames[q.Chapter] + (Compact ? "" : "<size=12>　[Tab] " + (Collapsed ? "展開" : "收起") + "</size>");
-            body.gameObject.SetActive(!Collapsed || Compact);
+            head.text = StoryData.ChapterNames[q.Chapter] + (Compact ? "" : "<size=12>　" + Ui.Key("Tab") + "</size>");
             if (Story.State == 2) body.text = Ui.Y(q.Title) + "\n<color=#7dff95>已完成！</color>去找" + Ui.Y(Story.NameOf(Story.GiverOf(q, true))) + "回報";
             else if (Story.State == 0) body.text = "新任務\n去找" + Ui.Y(Story.NameOf(Story.GiverOf(q, false))) + "（頭上有「!」）";
-            else body.text = Ui.Y(q.Title) + "\n" + q.Desc + "\n" + Ui.C(Story.ProgressText(q));
+            else body.text = Ui.Y(q.Title) + (Collapsed && !Compact && QuestGuide.NextStep() != "" ? "" : Compact ? "" : "\n" + q.Desc) + "\n" + Ui.C(Story.ProgressText(q));
             // 任務指引（v0.27）：下一步要去哪、做什麼（晚上縮小時不顯示）
             string step = Compact ? "" : QuestGuide.NextStep();
             if (step != "") body.text += "\n<size=14><color=#ffd24a>下一步：</color>" + step + "</size>";

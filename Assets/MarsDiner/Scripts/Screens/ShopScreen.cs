@@ -43,7 +43,7 @@ namespace MarsDiner
                 WorldOpen = true;
                 tab = lastTab = StartTab;
             }
-            else Ui.Backdrop(canvas.transform, "canyon_bg", 0.5f);
+            else Ui.Backdrop(canvas.transform, GameState.Has("diner") || Colony.Legacy ? "canyon_bg" : "canyon_wild", 0.5f);
             openFrame = Time.frameCount;
             Build();
         }
@@ -298,7 +298,7 @@ namespace MarsDiner
             }
 
             // ---------------------------------------------------------- 出發
-            var go = Ui.Button(rt, InWorld ? (depot ? "離開補給站 [E]" : "離開 [E]") : "出發：第 " + (GameState.Day + 1) + " 個火星日", Leave, 24);
+            var go = Ui.Button(rt, InWorld ? ((depot ? "離開補給站 " : "離開 ") + Ui.Key("E")) : "出發：第 " + (GameState.Day + 1) + " 個火星日", Leave, 24);
             Ui.Place((RectTransform)go.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(420, 50));
 
             Canvas.ForceUpdateCanvases();
@@ -432,6 +432,7 @@ namespace MarsDiner
                 Build();
                 Story.Tick(); // 蓋好建築可能完成任務（明天早上去找委託人回報）
                 Toast("建造完成！" + GameState.Buildings.First(b => b.Id == id).Name);
+                if (InWorld) { WorldPhase.JustBuilt = id; Leave(); } // v0.81：直接看落成
             }
         }
     }

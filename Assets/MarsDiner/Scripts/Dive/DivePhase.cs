@@ -29,7 +29,7 @@ namespace MarsDiner
         const float GRAVITY = 16.25f, MOVE_SPEED = 5.3f, JUMP_V = -11.25f, JET_ACCEL = 29.7f, JET_MAX_UP = -5.94f, MAX_FALL = 15f;
         const float LASER_RANGE = 4f;
         const float ZC = 0.2f; // 角色站的深度（在隧道裡）
-        static readonly Vector2 P_SIZE = new Vector2(0.625f, 1.125f);
+        static readonly Vector2 P_SIZE = new Vector2(0.625f, 0.96f); // v0.81：不到一格高，挖一格高的地道就走得過去（之前 1.125 會卡住）
         static readonly Vector2 CR_SIZE = new Vector2(0.75f, 0.5f);
         static readonly Dictionary<byte, float> HARDNESS = new Dictionary<byte, float>
         {
@@ -95,9 +95,10 @@ namespace MarsDiner
             public Vector2 Home;
             // v0.64 Boss 行為
             public bool Burrowed, Seen;
-            public float AiT, ShotT;
+            public float AiT, ShotT, ShotT2;
             public int AiState;
             public Vector2 Target;
+            public float Recoil; // v0.81：Boss 撞到人之後退開的時間
         }
 
         /// <summary>v0.41：依種類做一隻生物，放在格子 (x, y)（地面型站在下一格上，飛行型浮在格子中間）。</summary>
@@ -322,6 +323,7 @@ namespace MarsDiner
             laserLight.enabled = false;
 
             cam.orthographic = false;
+            cam.farClipPlane = 400f; // v0.81：地表場景把它改成 100，天空就不見了（看起來像半夜）
             cam.fieldOfView = 35f;
             cam.transform.rotation = Quaternion.Euler(5f, 0, 0);
             GameManager.I.Sun.intensity = 1.25f;
@@ -983,6 +985,8 @@ namespace MarsDiner
 
         void UpdatePlayer(float dt)
         {
+            Pad.MarkMoving();
+            if (Pad.Active) Pad.AimFrom = (Vector2)cam.WorldToScreenPoint(new Vector3(pPos.x + P_SIZE.x / 2, -(pPos.y + P_SIZE.y / 2), ZC)); // 手把右搖桿：以玩家為圓心瞄準
             float dir = 0;
             if (Keys.Left) dir -= 1;
             if (Keys.Right) dir += 1;
@@ -993,9 +997,10 @@ namespace MarsDiner
             if (layer == 1 && pFloor) accel = 9f;                                // 冰窟層：地面很滑
             if (layer == 2 && GameState.SuitRating < 30) speed *= 0.75f;         // 菌洞層：孢子讓動作變慢
             if (Heavy) speed *= 0.72f;                                           // v0.73 抱著火山岩
-            pVel.x = Mathf.MoveTowards(pVel.x, dir * speed, accel * dt);
+            bool dodge = UpdateDodge(dir, dt); // v0.81
+            if (!dodge) pVel.x = Mathf.MoveTowards(pVel.x, dir * speed, accel * dt);
 
-            bool jump = Keys.Jump;
+            bool jump = Keys.Jump && !dodge;
             jumpHold = jump ? jumpHold + dt : 0f;
             jetting = false;
             if (pFloor && jump && !jumpPrev) { pVel.y = JUMP_V; Sfx.Play("jump", 0.6f); }
@@ -1010,6 +1015,7 @@ namespace MarsDiner
             Draft(dt); // v0.71
             bool wall;
             MoveBox(ref pPos, P_SIZE, ref pVel, dt, out pFloor, out wall);
+            AutoStep(dir, wall); // v0.81
         }
 
         Vector2 MouseGrid()
@@ -1023,14 +1029,14 @@ namespace MarsDiner
 
         void UpdateLaser(float dt)
         {
-            bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            bool overUi = Pad.PointerOverUi;
             lasering = Keys.MouseHeld && !overUi;
             laser.enabled = laserLight.enabled = lasering;
             laserEnd = new Vector2(-999, -999);
             if (!lasering) return;
             var target = MouseGrid();
             facing = target.x >= pPos.x + P_SIZE.x / 2 ? 1 : -1;
-            var origin = new Vector2(pPos.x + P_SIZE.x / 2 + facing * 0.45f, pPos.y + 0.55f);
+            var origin = new Vector2(pPos.x + P_SIZE.x / 2 + facing * 0.3f, pPos.y + 0.46f);
             var dv = target - origin;
             if (dv.magnitude < 0.01f) return;
             dv.Normalize();
@@ -1054,6 +1060,7 @@ namespace MarsDiner
             }
             var end = origin + dv * d;
             laserEnd = end;
+            TooFar(target, hitCr != null || hitCell.x >= 0, dt); // v0.81
             laser.SetPosition(0, new Vector3(origin.x, -origin.y, ZC - 0.05f));
             laser.SetPosition(1, new Vector3(end.x, -end.y, ZC - 0.05f));
             laserLight.transform.localPosition = new Vector3(end.x, -end.y, ZC - 0.4f);
@@ -1061,7 +1068,7 @@ namespace MarsDiner
             float power = GameState.DrillPower;
             if (hitCr != null)
             {
-                hitCr.Hp -= power * 2.2f * dt * (hitCr.Boss ? BossDamageMul(hitCr, origin) : 1f);
+                hitCr.Hp -= power * 2.2f * dt * (hitCr.Boss ? BossDamageMul(hitCr, origin) : Open(hitCr) ? 2f : 1f);
                 if (hitCr.Boss) CheckBossStage(hitCr);
                 hitCr.Hurt = 0.1f;
                 hitCr.Hidden = false;
@@ -1171,7 +1178,7 @@ namespace MarsDiner
                 c.Scared -= dt;
                 c.T -= dt;
                 bool floor, wall;
-                if (c.Boss && BossSp(c).BossAi != null) BossMove(c, dt, dist, dx, toward); // v0.64 地層 Boss
+                if (c.Boss) { if (!BackOff(c, toward, dt)) { if (BossSp(c).BossAi != null) BossMove(c, dt, dist, dx, toward); else { c.AiT -= dt; ChargeAi(c, sp, dt, dist, toward, new Vector2(dx, dy)); } } } // v0.64、v0.81
                 else switch (sp.Move)
                 {
                     case Move.Fly:
@@ -1210,8 +1217,9 @@ namespace MarsDiner
                     }
                     default:
                     {
-                        float speed = sp.Speed;
-                        if (sp.Move == Move.Hide)
+                        float speed = sp.Speed, atk; // v0.81：蓄力 → 撲 → 喘
+                        if (sp.Move != Move.Flee && !c.Hidden && Attack(c, sp, dx, dy, toward, dt, out atk)) speed = atk;
+                        else if (sp.Move == Move.Hide)
                         {
                             // 偽裝型：不動，人靠近才跳出來追，追累了又縮回去
                             if (c.Hidden)
@@ -1249,7 +1257,7 @@ namespace MarsDiner
                         c.Vel.y = Mathf.Min(c.Vel.y + GRAVITY * dt, MAX_FALL);
                         MoveBox(ref c.Pos, c.Size, ref c.Vel, dt, out floor, out wall);
                         if (wall) c.Dir = -c.Dir;
-                        else if (floor && sp.Move != Move.Flee && speed > 0)
+                        else if (floor && sp.Move != Move.Flee && speed > 0 && c.AiState != 2)
                         {
                             float ax = c.Pos.x + (c.Dir > 0 ? c.Size.x + 0.06f : -0.06f);
                             if (!Solid(Mathf.FloorToInt(ax), Mathf.FloorToInt(c.Pos.y + c.Size.y + 0.06f))) c.Dir = -c.Dir;
@@ -1258,18 +1266,19 @@ namespace MarsDiner
                     }
                 }
                 c.Hurt -= dt;
-                if (c.Damage > 0 && !c.Hidden && !c.Burrowed && invuln <= 0 && echoAt == null /* 心跳的光圈裡很安全 */ && new Rect(c.Pos, c.Size).Overlaps(new Rect(pPos, P_SIZE)))
+                if (c.Damage > 0 && !c.Hidden && !c.Burrowed && invuln <= 0 && !(c.Boss && Exposed(c) && BossSp(c).BossAi != "summon") /* v0.81 頭暈的時候撞不痛 */ && !Open(c) && echoAt == null /* 心跳的光圈裡很安全 */ && new Rect(c.Pos, c.Size).Overlaps(new Rect(pPos, P_SIZE)))
                 {
                     // 太空衣 Lv5 以上（耐性 >100）會減少受到的傷害
                     float dmg = c.Damage * (1f - Mathf.Clamp01((GameState.SuitRating - 100) / 300f));
                     oxygen -= dmg;
                     Sfx.Play("hurt");
                     Juice.HitStop(0.05f);
-                    invuln = 1f;
+                    invuln = 1.1f;
+                    if (c.Boss) c.Recoil = 0.7f; // v0.81：撞到就先退開
                     if (!c.Boss && sp.Move == Move.Fly) c.Scared = 2.4f; // 咬到一口就先飛開，不會黏著人一直咬
                     pVel = new Vector2(Mathf.Sign(pc.x - cc.x) * 8f, -6f);
                     Float(pPos, "-" + Mathf.CeilToInt(dmg) + " 氧氣", GameState.Hex("#ff6a5a"));
-                    ShowMsg(c.Boss ? BossSp(c).Name + "撞過來了！拉開距離再用雷射。" : "太空衣被" + (Bestiary.Known(sp.Id) ? sp.Name : "地底生物") + "咬破了！用雷射對付牠。", 2f);
+                    ShowMsg(c.Boss ? BossSp(c).Name + "撞到你了！看到蓄力就按 " + Ui.Key(Keys.Name("dodge")) + " 閃開，等牠露出破綻再打。" : "太空衣被" + (Bestiary.Known(sp.Id) ? sp.Name : "地底生物") + "咬破了！牠頭上出現「！」的時候用雷射打斷牠，或按 " + Ui.Key(Keys.Name("dodge")) + " 閃開。", 3f);
                 }
             }
         }
@@ -1357,7 +1366,7 @@ namespace MarsDiner
         void End(bool blackout)
         {
             ended = true;
-            if (tutPanel != null && GameState.Flag("tut_dive") >= 4) GameState.Flags["tut_dive"] = TUT_DONE; // 回到基地就算學會了
+            if (tutPanel != null && GameState.Flag("tut_dive") >= 5) GameState.Flags["tut_dive"] = TUT_DONE; // 回到基地就算學會了
             laser.enabled = laserLight.enabled = false;
             SettleV73(blackout); // v0.73 孢子寶寶
             var b = new Dictionary<string, int>(bag);
@@ -1381,7 +1390,8 @@ namespace MarsDiner
             else if (walkT > 0) key = (walkT % 0.3f) < 0.15f ? "astro_walk1" : "astro_walk2";
             player.Set(key, facing < 0);
             player.transform.localPosition = new Vector3(pPos.x + P_SIZE.x / 2, -(pPos.y + P_SIZE.y), ZC);
-            player.SetVisible(!(invuln > 0 && (time % 0.16f) < 0.08f));
+            player.transform.localScale = new Vector3(1f, Crouch(), 1f); // v0.81
+            player.SetVisible(Dodging || !(invuln > 0 && (time % 0.16f) < 0.08f));
             UpdateBubbles(Time.deltaTime);
             jetFlame.SetActive(jetting);
             if (jetting) jetFlame.transform.localScale = new Vector3(1, 0.8f + UnityEngine.Random.value * 0.5f, 1);
@@ -1399,7 +1409,9 @@ namespace MarsDiner
                     float bk = bsp.BossWidth / Mathf.Max(0.01f, c.Sq.Width);
                     c.Sq.transform.localScale = new Vector3(bk, bk, 1f);
                     c.Sq.transform.localPosition = new Vector3(c.Pos.x + c.Size.x / 2, -(c.Pos.y + c.Size.y) - 0.06f, ZC + 0.1f);
-                    c.Sq.SetMaterial(c.Hurt > 0 ? Art.Glow(bt, GameState.Hex("#ff9090"), 1.5f) : Art.Lit(bt));
+                    // v0.81：蓄力時發紅光、露出破綻時發金光
+                    bool wind = BossSp(c).BossAi == null && c.AiState == 1;
+                    c.Sq.SetMaterial(c.Hurt > 0 ? Art.Glow(bt, GameState.Hex("#ff9090"), 1.5f) : wind && (time % 0.2f) < 0.1f ? Art.Glow(bt, GameState.Hex("#ff7a5a"), 1.4f) : Exposed(c) ? Art.Glow(bt, GameState.Hex("#ffe08a"), 1.15f) : Art.Glow(bt, Color.white, 0.8f));
                     continue;
                 }
                 // v0.41：每種生物自己的圖；偽裝中用偽裝圖，飛行型拍翅比較快，跳躍型在空中用第二格
@@ -1410,7 +1422,7 @@ namespace MarsDiner
                 c.Sq.Set(ck, c.Dir < 0);
                 float yOff = csp.Move == Move.Fly ? Mathf.Sin(time * 3f + c.Phase) * 0.05f : 0f;
                 c.Sq.transform.localPosition = new Vector3(c.Pos.x + c.Size.x / 2, -(c.Pos.y + c.Size.y) - 0.06f + yOff, ZC + 0.1f);
-                c.Sq.SetMaterial(c.Hurt > 0 ? Art.Glow(ck, GameState.Hex("#ff9090"), 1.5f) : Art.Lit(ck));
+                c.Sq.SetMaterial(c.Hurt > 0 ? Art.Glow(ck, GameState.Hex("#ff9090"), 1.5f) : Winding(c) && (time % 0.16f) < 0.08f ? Art.Glow(ck, GameState.Hex("#ff6a5a"), 1.5f) : Open(c) ? Art.Glow(ck, GameState.Hex("#ffe08a"), 1.1f) : Art.Lit(ck));
             }
 
             for (int i = 0; i < spores.Count; i++)
@@ -1492,7 +1504,7 @@ namespace MarsDiner
         // ================================================================ HUD
 
         // ================================================================ 黑暗與火把（v0.33，像泰拉瑞亞）
-        // 地底本身全黑，主角沒有光源。光來自：地表的日光（從洞口往下照）、自己插的火把、
+        // 地底本身全黑；v0.81 起主角身上的燈照得比較遠，走過的地方會留下淡淡的輪廓。其他光來自：地表的日光（從洞口往下照）、自己插的火把、
         // 熔岩池／晶簇／孢子／發光微生物、雷射打到的地方。用格子光照圖算亮度，
         // 再用一張貼在地形前面的半透明黑圖蓋住暗的地方（雙線性過濾，邊緣柔和）。
 
@@ -1505,6 +1517,7 @@ namespace MarsDiner
         const float TORCH_REACH = 5.5f;      // 插火把的最遠距離（格）
 
         float[] light;
+        float[] seen; // v0.81：走過、照到過的地方會留下淡淡的輪廓
         Color32[] darkPx;
         Texture2D darkTex;
         GameObject darkRoot;
@@ -1515,6 +1528,7 @@ namespace MarsDiner
         {
             DebugNoDark = false;
             light = new float[COLS * ROWS];
+            seen = new float[COLS * ROWS];
             int W = COLS + DARK_PAD * 2;
             darkPx = new Color32[W * ROWS];
             darkTex = new Texture2D(W, ROWS, TextureFormat.RGBA32, false);
@@ -1580,7 +1594,7 @@ namespace MarsDiner
             foreach (var pk in pickups) if (pk.Type == "microbe") AddLight(pk.Cell.x, pk.Cell.y, 0.55f);
             if (lasering && laserEnd.x > -900) AddLight(Mathf.FloorToInt(laserEnd.x), Mathf.FloorToInt(laserEnd.y), 0.5f);
             // 主角身上只有一點點微光，剛好看得到自己的輪廓
-            AddLight(Mathf.FloorToInt(pPos.x + P_SIZE.x / 2), Mathf.FloorToInt(pPos.y + P_SIZE.y / 2), Village.RuneLight || inWater ? 0.62f : 0.22f); // v0.67 光之符文：身上多一圈光
+            AddLight(Mathf.FloorToInt(pPos.x + P_SIZE.x / 2), Mathf.FloorToInt(pPos.y + P_SIZE.y / 2), Village.RuneLight || inWater ? 0.76f : 0.6f); // v0.67 光之符文：身上多一圈光
 
             // 兩輪「正掃＋反掃」把光往四周擴散（8 方向，斜角衰減 ×1.41）
             for (int it = 0; it < 2; it++)
@@ -1626,6 +1640,12 @@ namespace MarsDiner
                 {
                     int x = px - DARK_PAD;
                     float l = x >= 0 && x < COLS ? light[Idx(x, y)] : (y < SURF ? 1f : 0f);
+                    if (x >= 0 && x < COLS)
+                    {
+                        int si = Idx(x, y);
+                        if (l > 0.3f) seen[si] = 0.24f;
+                        if (seen[si] > l) l = seen[si];
+                    }
                     float a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(l / 0.8f));
                     darkPx[py * W + px] = new Color32(4, 2, 8, (byte)Mathf.RoundToInt(a * 255f));
                 }
@@ -1810,8 +1830,9 @@ namespace MarsDiner
             if (bossPanel != null)
             {
                 bossPanel.SetActive(near);
-                if (near) bossFill.fillAmount = Mathf.Clamp01(boss.Hp / Mathf.Max(1f, boss.MaxHp));
-                if (near && bossName != null) bossName.text = BossSp(boss).Name + (BossSp(boss).Phases > 1 ? "　第 " + (boss.Stage + 1) + "／" + BossSp(boss).Phases + " 階段" : "");
+                bool open = near && Exposed(boss);
+                if (near) { bossFill.fillAmount = Mathf.Clamp01(boss.Hp / Mathf.Max(1f, boss.MaxHp)); bossFill.color = open ? Ui.Yellow : GameState.Hex("#c896ff"); }
+                if (near && bossName != null) bossName.text = BossSp(boss).Name + (BossSp(boss).Phases > 1 ? "　第 " + (boss.Stage + 1) + "／" + BossSp(boss).Phases + " 階段" : "") + (open ? "　" + Ui.Y("破綻！快打！") : "");
                 if (boss == null) { Destroy(bossPanel); bossPanel = null; }
             }
         }
@@ -1826,19 +1847,24 @@ namespace MarsDiner
         {
             if (tutPanel == null) return;
             int st = GameState.Flag("tut_dive");
-            // 每一步完成的條件
+            // v0.81：條件改成跟實際狀況一樣。洞就在旁邊，跳下去也算；東西夠了、或氧氣剩不多，才叫人回去
+            int food = bag.Where(kv => !GameState.IsMineral(kv.Key)).Sum(kv => kv.Value), ore = BagCount() - food;
+            bool enough = food >= 5 || oxygen < MaxOxy * 0.45f || BagCount() >= GameState.BagCapacity;
             if (st == 0 && leftBase) st = 1;
             else if (st == 1 && depthM >= 6) st = 2;
-            else if (st == 2 && BagCount() > 0) { st = 3; tutT = 6f; }
-            else if (st == 3) { tutT -= Time.deltaTime; if (tutT <= 0) st = 4; }
+            else if (st == 2 && BagCount() > 0) st = 3;
+            else if (st == 3 && (food >= 3 || enough)) { st = 4; tutT = 6f; }
+            else if (st == 4) { tutT -= Time.deltaTime; if (tutT <= 0 && enough) st = 5; }
             GameState.Flags["tut_dive"] = st;
+            string goal = "今晚的食材 " + Ui.C(food + "／5") + (ore > 0 ? "　礦 " + Ui.C(ore + "") : "");
             string[] text =
             {
-                "教學 1/5｜往右走出氣閘　" + Ui.Key("D"),
-                "教學 2/5｜按住 " + Ui.Key("滑鼠左鍵") + " 對準方塊挖掘，往下挖到 6 公尺",
-                "教學 3/5｜挖到礦石或撿到素材，會自動收進背包",
-                "教學 4/5｜注意左上角的氧氣！用完會叫救援無人機，要付救援費",
-                "教學 5/5｜回到氣閘按 " + Ui.Key("E") + " 收工，或在任何地方按 " + Ui.Key("R") + " 用返回信標",
+                "往右走出氣閘　" + Ui.Key(Keys.Name("right")),
+                "跳進旁邊的洞，或按住 " + Ui.Key(Keys.Name("fire")) + " 自己往下挖",
+                "按住 " + Ui.Key(Keys.Name("fire")) + " 對準方塊：灰點是鐵礦、藍白色是冰晶",
+                "撿香菇、挖冰晶，都是今晚的菜！　" + goal,
+                tutT > 0 ? "左上角是氧氣，用完要付救援費" : "繼續找食材　" + goal,
+                "東西夠了！回氣閘按 " + Ui.Key(Keys.Name("use")) + "，或按 " + Ui.Key(Keys.Name("beacon")) + " 用信標直接回去",
             };
             tutLabel.text = st < text.Length ? text[st] : "";
             tutPanel.SetActive(st < text.Length);
@@ -1901,8 +1927,10 @@ namespace MarsDiner
             else if (jetting)
                 hintLabel.text = "噴射背包啟動中（耗氧 ×4）";
             else
-                hintLabel.text = Ui.Key("左鍵") + " 採集｜" + Ui.Key("A/D") + " 移動｜" + Ui.Key("W/空白") + " 跳躍/噴射｜" +
-                                 Ui.Key("R") + " 信標 " + GameState.Beacons + "｜" + Ui.Key("右鍵/F") + " 火把 " + GameState.Torches + "｜" + Ui.Key("Q") + " 電擊網 " + Kitchen.Nets + "｜" + Ui.Key("G") + " 圖鑑｜" + Ui.Key("P") + " 拍照";
+                // v0.81：教學時只提操作，之後只留會用完的東西
+                hintLabel.text = tutPanel.activeSelf
+                    ? Ui.Key("W/空白") + " 跳，空中按住噴射｜" + Ui.Key("Shift") + " 閃避｜" + Ui.Key("F") + " 火把 " + GameState.Torches
+                    : Ui.Key("R") + " 信標 " + GameState.Beacons + "｜" + Ui.Key("F") + " 火把 " + GameState.Torches + "｜" + Ui.Key("Q") + " 電擊網 " + Kitchen.Nets + "｜" + Ui.Key("Shift") + " 閃避";
         }
     }
 

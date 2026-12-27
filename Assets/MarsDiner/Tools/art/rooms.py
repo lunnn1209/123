@@ -83,6 +83,11 @@ def _(c):
     c.k *= .82; c.ox = c.oy = 0
     [c.fill(rrect(x, 20, x + 9, 26, 2), '#4a5270', depth=2) for x in (0, 47)]; c.fill(smooth([(7, 14), (49, 14), (48, 42), (42, 48), (14, 48), (8, 42)]), '#aab8d0', depth=9); c.fill(rrect(5, 10, 51, 18, 4), '#c8d4e6', shade='hcyl'); c.fill(ell(28, 11, 21, 7), '#8a4a24', depth=3); c.fill(ell(28, 12, 18, 5), '#f0a83a', depth=3); [c.fill(ell(x, y, 2.6, 1.8), k, depth=1, line=False) for x, y, k in ((18, 12, '#e0483c'), (30, 10, '#6ad07a'), (37, 13, '#fff2c0'))]
     c.fill(rrect(12, 34, 44, 37), RD, shade='flat', line=False)
+@D('n_pot_empty', 46, 42)
+def _(c):
+    c.k *= .82; c.ox = c.oy = 0
+    [c.fill(rrect(x, 20, x + 9, 26, 2), '#4a5270', depth=2) for x in (0, 47)]; c.fill(smooth([(7, 14), (49, 14), (48, 42), (42, 48), (14, 48), (8, 42)]), '#aab8d0', depth=9); c.fill(rrect(5, 10, 51, 18, 4), '#c8d4e6', shade='hcyl'); c.fill(ell(28, 11, 21, 7), '#5c667e', depth=3); c.fill(ell(28, 12.6, 18, 5), '#3a4256', depth=3, line=False)
+    c.fill(rrect(12, 34, 44, 37), RD, shade='flat', line=False)
 @D('n_burner', 48, 18)
 def _(c): box(c, 2, 8, 46, 17, '#3a3448', 3, 4); [c.fill(smooth([(x - 4, 12), (x, 1 + i % 2 * 3), (x + 4, 12)]), '#59b8ff' if i % 2 else '#ff9a3a', depth=2, line=False) for i, x in enumerate(range(8, 44, 7))]
 @D('n_door', 88, 154)

@@ -244,7 +244,7 @@ namespace MarsDiner
             ghost.transform.position = map.CellCenter(placeCell) + new Vector3((w - 1) % 2 == 0 ? 0 : 0.5f, -0.5f, 0);
             ghost.color = placeOk ? new Color(0.7f, 1f, 0.7f, 0.65f) : new Color(1f, 0.45f, 0.4f, 0.55f);
             ghost.sortingOrder = 30000;
-            bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            bool overUi = Pad.PointerOverUi;
             if (Keys.NetKeyPressed)
             {
                 // 換下一件有庫存的家具

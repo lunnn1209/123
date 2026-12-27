@@ -64,13 +64,16 @@ namespace MarsDiner
         static string[] CastOf(int ch)
         {
             var list = new List<string>();
+            if (ch == 1) list.Add("you");
             foreach (var q in StoryData.Quests.Where(x => x.Chapter == ch))
                 foreach (var arr in new[] { q.Intro, q.Done })
                     if (arr != null)
                         foreach (var l in arr)
-                            if (l.Speaker != null && l.Speaker != "you" && !list.Contains(l.Speaker)) list.Add(l.Speaker);
+                            if (l.Speaker != null && l.Speaker != "you" && !list.Contains(l.Speaker) && !Walkon(l.Speaker)) list.Add(l.Speaker); // v0.81：路人客人不上主角卡
             return list.Take(4).ToArray();
         }
+
+        static bool Walkon(string s) { string[] v; return StoryData.Speakers.TryGetValue(s, out v) && v[1].StartsWith("cust_"); }
 
         static string ChapterTitle(int ch)
         {

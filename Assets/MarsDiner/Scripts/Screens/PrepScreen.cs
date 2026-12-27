@@ -28,6 +28,7 @@ namespace MarsDiner
             Ui.Backdrop(canvas.transform, "diner_bg", 0.45f);
             var v = Ui.Panel(canvas.transform, 1180, "ui_panel", 14, 4);
             Ui.Place((RectTransform)v.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1180, 100));
+            Ui.Fit(v);
             Ui.Header(v.transform, "準備今晚的菜單｜第 " + GameState.Day + " 個火星日", 30);
             if (fresh.Count > 0)
                 Ui.Label(v.transform, "新食譜解鎖！" + Ui.Y(string.Join("、", fresh.Select(r => r.Name).ToArray())), 18, GameState.Hex("#8cff7a"));
@@ -51,8 +52,8 @@ namespace MarsDiner
             // v0.53：菜超過 30 道，整個畫面會超出螢幕（看不到「開店」）→ 菜單放進可以捲動的區域
             int rowsN = (open.Count + cols - 1) / cols;
             ScrollRect dishScroll;
-            var grid = Ui.ScrollPanel(v.transform, 1150, Mathf.Min(rowsN * 44 + 26, 290), out dishScroll, 6, 6);
-            Ui.Size(dishScroll, -1, Mathf.Min(rowsN * 44 + 26, 290));
+            var grid = Ui.ScrollPanel(v.transform, 1150, Mathf.Min(rowsN * 48 + 26, 310), out dishScroll, 6, 6);
+            Ui.Size(dishScroll, -1, Mathf.Min(rowsN * 48 + 26, 310));
             for (int i = 0; i < open.Count; i += cols)
             {
                 var row = Ui.Row(grid.transform, cols == 3 ? 10 : 16);
@@ -63,7 +64,7 @@ namespace MarsDiner
                     var cell = Ui.Row(row.transform, 4);
                     Ui.Size(cell, cellW);
                     Ui.Size(Ui.Image(cell.transform, r.Icon, null, false), 36, 36);
-                    Ui.Size(Ui.Label(cell.transform, (Kitchen.IsTrend(r.Id) ? "<color=#ff8a5a>熱門</color> " : "") + r.Name + (GameState.DishLevel(r.Id) > 0 ? " Lv" + (GameState.DishLevel(r.Id) + 1) : "") + "　" + Ui.Y("$" + GameState.DishPrice(r)) + "\n<size=11>" + GameState.NeedsText(r) + "</size>", nameSize, r.Color, false), nameW);
+                    Ui.Size(Ui.Label(cell.transform, (Kitchen.IsTrend(r.Id) ? "<color=#ff8a5a>熱門</color> " : "") + r.Name + (GameState.DishLevel(r.Id) > 0 ? " Lv" + (GameState.DishLevel(r.Id) + 1) : "") + "　" + Ui.Y("$" + GameState.DishPrice(r)) + "\n<size=" + (cols == 3 ? 11 : 13) + ">" + GameState.NeedsText(r) + "</size>", nameSize, r.Color, false), nameW);
                     minus[id] = Ui.Button(cell.transform, "－", () => Change(id, -1), 18);
                     Ui.Size(minus[id], 44, 34);
                     counts[id] = Ui.Label(cell.transform, "0", 24, null, false, TextAnchor.MiddleCenter);
@@ -74,8 +75,7 @@ namespace MarsDiner
             }
             var locked = GameState.Recipes.Where(r => !r.Unlocked).ToList();
             if (locked.Count > 0)
-                Ui.Label(v.transform, "<size=12>未解鎖（" + locked.Count + "）：" +
-                    string.Join("　", locked.Select(r => r.Name + "＝" + r.Hint).ToArray()) + "</size>", 18, new Color(1, 1, 1, .55f));
+                Ui.Label(v.transform, "還有 " + locked.Count + " 道菜沒學會。下一道：" + string.Join("　", locked.OrderBy(r => r.Hint != null && r.Hint.Contains("信任") ? 1 : 0).Take(2).Select(r => Ui.Y(r.Name) + "（" + r.Hint + "）").ToArray()), 16, new Color(1, 1, 1, .6f)); // v0.81：只提示最近的兩道
 
             limitLabel = Ui.Label(v.transform, "", 18, Ui.Cyan);
             if (Story.FreeNight) Ui.Label(v.transform, Ui.Y("救災之夜") + "：今晚全部請客，不收錢。挑食材多、做得出很多份的菜就好；請客的晚上，聲望漲得比較快。", 18);

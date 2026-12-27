@@ -230,22 +230,37 @@ def hatman(c, st=0):
 def settler(c, st=0, shirt='#5a9ac8', H='#8a5a34', skin=SK['light']):
     legs(c, '#6a6478', '#4a3a34', st=st); arms(c, shirt, skin, st=st); torso(c, shirt); c.fill([(20, 33), (28, 33), (24, 38)], '#f4f0e6', depth=1.5); c.fill(rrect(12.5, 45, 35.5, 48), '#f4f0e6', shade='cyl', line=False); c.fill([limb([(15, 34), (32, 56)], 2.6)], '#8a5c3c', depth=1); c.fill(rrect(28, 51, 37, 60, 2), '#a87044', depth=3)
     head(c, skin); face(c, brow=None, mouth='smile'); hair_short(c, H)
-def survey(c, st=0):
+def survey(c, st=0, B='#3f72b8', skin=SK['tan'], H='#3a2620', W='#e4e6ec'):
     """勘測隊員：工作服、開著面罩的頭盔。"""
-    W, B = '#e4e6ec', '#3f72b8'; c.fill(rrect(12, 32, 36, 55, 6), '#8f9ab4', depth=5); legs(c, W, B, st=st, w=8.6); arms(c, W, B, st=st, w=8, cuff=B); torso(c, W, w=24); c.fill(rrect(12, 49, 36, 52), B, shade='cyl', line=False); c.fill(rrect(27, 38, 33, 42, 1), '#ffd24a', depth=1.5)
-    c.fill(ell(24, 20, 17, 16.5), W, depth=14); c.fill(ell(24, 21.4, 12.6, 11.4), '#2c3450', depth=2); f = ell(24, 21.8, 11, 10); c.fill(f, SK['tan'], depth=9, gain=.6); face(c, cy=20, mouth='smile', wide=4.8); c.fill(smooth([(13.4, 19), (16, 11), (32, 11), (34.6, 19), (28, 15.4), (20, 15.4)]), '#3a2620', depth=3, clip=f)
+    c.fill(rrect(12, 32, 36, 55, 6), '#8f9ab4', depth=5); legs(c, W, B, st=st, w=8.6); arms(c, W, B, st=st, w=8, cuff=B); torso(c, W, w=24); c.fill(rrect(12, 49, 36, 52), B, shade='cyl', line=False); c.fill(rrect(27, 38, 33, 42, 1), '#ffd24a', depth=1.5)
+    c.fill(ell(24, 20, 17, 16.5), W, depth=14); c.fill(ell(24, 21.4, 12.6, 11.4), '#2c3450', depth=2); f = ell(24, 21.8, 11, 10); c.fill(f, skin, depth=9, gain=.6); face(c, cy=20, mouth='smile', wide=4.8); c.fill(smooth([(13.4, 19), (16, 11), (32, 11), (34.6, 19), (28, 15.4), (20, 15.4)]), H, depth=3, clip=f)
     c.fill([(29, 13), (32, 14.6), (34, 22), (32, 26)], '#ffffff', shade='flat', clip=f, line=False, ao=False); c.fill(rrect(10, 5.6, 38, 10, 2), B, depth=2)
-def robot(c, st=0):
-    M = '#aab6cc'
+def robot(c, st=0, M='#aab6cc', eye='#ffb03a'):
     for x in (15.5, 26): c.fill(rrect(x, 60, x + 6.5, 69), '#5c667e', depth=2); c.fill(rrect(x - 2, 67, x + 8.5, 72.6, 2), '#7d8bab', depth=3)
     for sx in (-1, 1): c.fill([limb([(24 + sx * 14, 40), (24 + sx * 18, 47), (24 + sx * 16, 54)], 4)], '#5c667e', depth=2); c.fill(rrect(24 + sx * 16 - 4, 53, 24 + sx * 16 + 4, 59, 2), '#7d8bab', depth=3)
     c.fill(rrect(10, 34, 38, 62, 5), M, depth=8); c.fill(rrect(15, 40, 33, 52, 2), '#1c2440', depth=2); c.path([(17, 47), (20, 47), (22, 43), (24, 50), (26, 45), (27, 47), (31, 47)], '#7dffb0')
     for x, k in ((17, '#ff6a5a'), (21, '#ffd24a'), (25, '#7dffb0')): c.fill(ell(x, 57, 1.5), k, depth=1)
     c.fill(rrect(20, 29, 28, 36), '#5c667e', depth=3); c.fill(rrect(9, 9, 39, 31, 5), M, depth=8); c.fill(rrect(13, 13.5, 35, 26, 3), '#1c2440', depth=2)
-    for x in (18.6, 29.4): c.flat(rrect(x - 2.6, 16.6, x + 2.6, 22), '#ffb03a'); c.dot(x - 2, 17, '#fff0c0'); c.dot(x - 1, 17, '#fff0c0')
+    for x in (18.6, 29.4): c.flat(rrect(x - 2.6, 16.6, x + 2.6, 22), eye); c.dot(x - 2, 17, '#fff0c0'); c.dot(x - 1, 17, '#fff0c0')
     for x in range(18, 31, 3): c.seg(x, 28, x, 29.4, '#5c667e')
     c.fill([limb([(24, 9), (24, 4)], 1.8)], '#5c667e', depth=1); c.fill(ell(24, 3, 2.4), '#59d8f0', depth=2)
     for sx in (-1, 1): c.fill(rrect(24 + sx * 16.6 - 2, 15, 24 + sx * 16.6 + 2, 24, 1.4), '#7d8bab', depth=2)
+def crew(c, st=0, suit='#e08a3c', trim='#f4ead0', skin=SK['light'], H='#4a3024', style='short', mouth='smile'):
+    """軌道站的人：沒戴頭盔的工作服。style 決定頭髮和配件。"""
+    if style == 'long': c.fill(smooth([(10, 20), (12, 8), (24, 3.5), (36, 8), (38, 20), (37, 36), (31, 39), (17, 39), (11, 36)]), H, depth=7)
+    if style == 'tail': c.fill([limb([(33, 10), (42, 15), (42, 28)], 6.5, 3)], H, depth=3)
+    legs(c, suit, '#33303c', st=st); arms(c, suit, skin, st=st, cuff=trim); torso(c, suit, w=22); c.fill([(20.4, 33), (27.6, 33), (24, 39)], '#f4f4f8', depth=1.5); c.seg(24, 39, 24, 56, mix(suit, INK, .5))
+    c.fill(rrect(12.5, 51, 35.5, 54), trim, shade='cyl', line=False); c.fill(rrect(27, 41, 33, 45, 1), trim, depth=1.5); c.dot(17, 42, '#7dffb0'); c.dot(18, 42, '#7dffb0')
+    head(c, skin); face(c, mouth=mouth, brow=H if style != 'bald' else '#6a5a50', glasses='#2a2440' if style == 'bald' else None)
+    if style in ('short', 'beard', 'headset'): hair_short(c, H, 1 if style == 'short' else 0)
+    if style in ('long', 'tail'): c.fill(smooth([(10.4, 23), (11, 11), (19, 4.6), (29, 4), (37, 10), (37.8, 23), (34.6, 15), (27, 12), (18, 14.4), (13, 17)]), H, depth=6)
+    if style == 'beard': c.fill(smooth([(12.6, 25), (17, 27.4), (24, 26), (31, 27.4), (35.4, 25), (33, 33), (24, 36.6), (15, 33)]), H, depth=4); c.seg(22, 29.6, 26, 29.6, '#a04a44')
+    if style == 'bald': c.fill(smooth([(10.6, 24), (10.6, 17), (13, 15.6), (13.6, 23)]), H, depth=2); c.fill(smooth([(37.4, 24), (37.4, 17), (35, 15.6), (34.4, 23)]), H, depth=2)
+    if style == 'cap': c.fill(smooth([(10.6, 22), (11, 13), (37, 13), (37.4, 22), (35, 17), (13, 17)]), H, depth=3); c.fill(smooth([(10, 14), (12.6, 4.6), (24, 1.6), (35.4, 4.6), (38, 14), (24, 12)]), trim, depth=7); c.fill(smooth([(12, 13), (36, 13), (35, 17), (24, 18.4), (13, 17)]), mix(suit, INK, .35), depth=3); c.fill(star(24, 7.4, 3, 1.4), suit, depth=1.5)
+    if style == 'headset': c.path(smooth([(9.6, 21), (12, 6), (24, 1.8), (36, 6), (38.4, 21)], False), '#2c3040'); c.fill(ell(9.8, 22, 3, 4), '#2c3040', depth=2); c.fill(ell(38.2, 22, 3, 4), '#2c3040', depth=2); c.path([(10, 25), (13, 30), (19, 31)], '#2c3040')
+def sit(im, hip=70):
+    """坐著：身體往下移，腿縮成一半（垂在椅子前面）。"""
+    w, h = im.size; hip = int(hip / 92 * h) // Z * Z; low = im.crop((0, hip, w, h)); n = (h - hip) * 5 // 11 // Z * Z; low = low.resize((w // Z, n // Z), 0).resize((w // Z * Z, n), 0); o = Image.new('RGBA', (w, h)); o.paste(low, (0, h - n)); top = im.crop((0, 0, w, hip)); o.alpha_composite(top, (0, h - n - hip)); return o
 def alien(c, st=0, body='#6ac85a', suit='#3f5fb0', eyes=2, spots='#a8f07a'):
     """外星來的客人（不是晶語族）：圓圓的頭、一條天線、亮亮的眼睛。"""
     legs(c, suit, '#2c3450', st=st, y=56, w=7); arms(c, suit, body, st=st, w=6.4); torso(c, suit, w=21); c.fill(rrect(14, 48, 34, 51), '#ffd24a', shade='cyl', line=False); c.fill(ell(24, 41, 3), '#ffd24a', depth=2)
@@ -313,9 +328,14 @@ def build():
     ch(make(folk, 0, **FOLK['咕嚕']), 'town_alien'); ch(make(guoba, 0, w=68, dx=10), 'town_chef'); ch(make(farmer, 0), 'town_farmer'); ch(make(kid, 0, w=54, h=60, k=.8, dx=9, extra=xiaoxiu), 'town_kid'); ch(make(mechanic, 0, w=58, dx=5), 'town_mechanic')
     ch(make(miner, 0, w=70, dx=11, extra=pick), 'town_miner'); ch(make(officer, 0, extra=tablet), 'town_officer'); ch(make(scientist, 0, extra=jar), 'town_scientist'); ch(make(traveler, 0, w=52, dx=2, extra=mug), 'town_traveler'); ch(bot(), 'town_bot')
     # 餐館裡的客人：同一個人，大一號（60×90）
-    K = dict(w=60, h=92, k=1.24, dx=.2); cu = lambda n, fn, **kw: art(make(fn, 0, **{**K, **kw}), 'cust_' + n)
+    K = dict(w=60, h=92, k=1.24, dx=.2); two = lambda im, n: (art(im, n), art(sit(im), n + '_sit')); cu = lambda n, fn, **kw: two(make(fn, 0, **{**K, **kw}), 'cust_' + n)
     cu('astro', survey); cu('crystal', folk, body='#6fd0e8', cloak='#4a5aa8', tip='#d8faff'); cu('elder', folk, body='#b8cce4', cloak='#6a5a8a', tip='#f0f8ff', old=True); cu('gray', gray); cu('mustache', gray, fake=True); cu('hat', hatman); cu('victor', victor); cu('settler', settler); cu('robot', robot); cu('green', alien); cu('purple', alien, body='#a070e0', suit='#d88a34', eyes=3, spots='#d8b0ff')
-    art(make(kid, 0, w=54, h=74, k=1.0, dx=3), 'cust_kid'); art(make(chef, 0, w=60, h=94, k=1.24, dx=.2, dy=1.6), 'chef')
+    two(make(kid, 0, w=54, h=74, k=1.0, dx=3), 'cust_kid')
+    cu('astro2', survey, B='#e0783c', skin=SK['pale'], H='#d9a03a'); cu('astro3', survey, B='#3f9a78', skin=SK['dark'], H='#1f1a26', W='#d8dcc8')
+    cu('eng', crew, suit='#e08a3c', style='beard', H='#6a3a22'); cu('eng2', crew, suit='#d8a83a', style='tail', H='#2c2430', skin=SK['tan']); cu('eng3', crew, suit='#c86a4a', style='bald', H='#8a8a98', skin=SK['pale'], mouth='flat')
+    cu('pilot', crew, suit='#3f5f9a', trim='#f2c14e', style='cap', H='#3a2620'); cu('pilot2', crew, suit='#4a7a86', trim='#f4f4f8', style='headset', H='#8a4a2a', skin=SK['pale']); cu('pilot3', crew, suit='#6a4a86', trim='#ffb0c8', style='long', H='#e0b060', skin=SK['light'])
+    cu('green2', alien, body='#4ab8a0', suit='#b8603a', eyes=3, spots='#a8f4dc'); cu('purple2', alien, body='#e08ab8', suit='#4a5a86', eyes=2, spots='#ffd0e4'); cu('robot2', robot, M='#d8a86a', eye='#6af0ff')
+    cu('settler2', settler, shirt='#c86a5a', H='#2c2430', skin=SK['tan']); cu('settler3', settler, shirt='#7a9a4a', H='#c8c8d4', skin=SK['pale']); art(make(chef, 0, w=60, h=94, k=1.24, dx=.2, dy=1.6), 'chef')
     G = dict(w=50, h=61, k=.82, dx=4, gun=True); art(make(player_side, 0, **G), 'astro_idle'); art(make(player_side, 1, **G), 'astro_walk1'); art(make(player_side, 2, **G), 'astro_walk2'); art(make(player_side, 0, jet=True, **G), 'astro_jet')
 def bot():
     """叮咚：一顆輪子的送餐機器人，頭上頂著餐盤。"""

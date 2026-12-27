@@ -153,7 +153,7 @@ namespace MarsDiner
         /// </summary>
         public static readonly RecipeDef[] Recipes =
         {
-            new RecipeDef { Id = "mash", Name = "太空馬鈴薯泥", Icon = "dish_mash", Needs = new Dictionary<string, int>(), Price = 10, Color = Hex("#f2e08c") },
+            new RecipeDef { Id = "mash", Name = "太空馬鈴薯泥", Icon = "dish_mash", Needs = new Dictionary<string, int>(), Price = 5, Color = Hex("#f2e08c") },
             new RecipeDef { Id = "bread", Name = "星麥麵包", Icon = "dish_bread", Needs = Need("wheat", 2), Price = 15, Color = Hex("#f2c97a") },
             new RecipeDef { Id = "fries", Name = "火星薯條", Icon = "dish_fries", Needs = Need("potato", 2), Price = 20, Color = Hex("#ffd24a") },
             new RecipeDef { Id = "ramen", Name = "冰晶拉麵", Icon = "dish_ramen", Needs = Need("ice", 2, "fungus", 1), Price = 25, Color = Hex("#99d9ff") },
@@ -255,7 +255,9 @@ namespace MarsDiner
             return list;
         }
 
-        public const int MashMax = 20, MashDefault = 10; // v0.68：晚上變長，免費的馬鈴薯泥也多一點
+        public const int MashDefault = 6;
+        /// <summary>v0.81：免費的馬鈴薯泥只能墊檔，要賺錢就要帶食材回來；要比份數的特別夜會多給 8 份。</summary>
+        public static int MashMax { get { var q = Story.NightQuest(); return 8 + (q != null && q.NightServed ? 8 : 0); } }
 
         // ------------------------------------------------------------ 農場
         public static readonly CropDef[] Crops =
@@ -492,6 +494,7 @@ namespace MarsDiner
             foreach (var id in FoodIds) Storage[id] = 0;
             Minerals = new Dictionary<string, int>();
             foreach (var id in MineralIds) Minerals[id] = 0;
+            Minerals["iron"] = 3; // v0.81：先送到的材料，第一天早上就能蓋餐館
             Levels = new Dictionary<string, int> { { "tank", 0 }, { "drill", 0 }, { "suit", 0 }, { "bag", 0 } };
             Built = new HashSet<string>();
             PlayTime = 0;
@@ -521,7 +524,7 @@ namespace MarsDiner
         public static readonly StaffDef[] Staff =
         {
             new StaffDef { Id = "waiter", Name = "服務生", Desc = "出餐台上有客人點的菜，會自動幫你上菜", Wage = 30 },
-            new StaffDef { Id = "cook", Name = "廚助", Desc = "烹飪時間 -35%", Wage = 60 },
+            new StaffDef { Id = "cook", Name = "廚助", Desc = "煮得快 35%，快焦的時候幫你起鍋", Wage = 60 },
             new StaffDef { Id = "gatherer", Name = "採集員", Desc = "每天早上帶回 3 份食材", Wage = 50 },
         };
 

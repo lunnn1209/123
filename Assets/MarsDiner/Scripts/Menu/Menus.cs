@@ -119,7 +119,7 @@ namespace MarsDiner
 #endif
     public static class Menus
     {
-        public const string Version = "v0.80";
+        public const string Version = "v0.81";
         /// <summary>子視窗用 ESC 關閉的那一幀，避免同一個 ESC 又把暫停選單關掉。</summary>
         public static int ClosedFrame = -1;
     }
@@ -275,7 +275,7 @@ namespace MarsDiner
         void Update()
         {
             if (!GameManager.InGame) { if (IsOpen) Close(); return; }
-            if (!Keys.EscPressed || Menus.ClosedFrame == Time.frameCount || DialogueBox.Active || ShopScreen.WorldOpen || RelicPanel.IsOpen) return;
+            if (!(IsOpen ? Keys.EscPressed : Keys.PausePressed) || Menus.ClosedFrame == Time.frameCount || DialogueBox.Active || ShopScreen.WorldOpen || RelicPanel.IsOpen) return;
             if (IsOpen)
             {
                 // 子視窗（設定、確認）開著時，ESC 交給它們處理

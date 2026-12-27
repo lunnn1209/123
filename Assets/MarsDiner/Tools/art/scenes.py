@@ -129,3 +129,39 @@ def dawn():
         bg.alpha_composite(M.mesa(SW, SH, 206, 62, m1, 41, 70)); bg.alpha_composite(M.mesa(SW, SH, 224, 34, m2, 23, 80)); bg.alpha_composite(M.ground(SW, SH, 222, g, 5, 260)); c = Px(SW, SH); c.fill(smooth([(192, 262), (212, 234), (300, 228), (396, 236), (412, 262)], True, 4), mix(g, '#ffffff', .12), depth=9); bg.alpha_composite(tint(c.image(), t) if i < 2 else c.image()); put(bg, 'player_up', 258, 246, 1, t=t); put(bg, 'kettle', 328, 246, 1, t=t); vign(bg, 90); done(bg, 'end_dawn_%d' % i)
 def build(): dinner(); heart(False); heart(True); years(); river(); village(); window(); vote(); passport(); cradle(); dawn()
 if __name__ == '__main__': build()
+
+# ================================================================ v0.81 開場：登陸
+def lander(c, fire=False, open_=False):
+    """登陸艇：130×150，圓頂艙、四隻腳、鍋鏟天線。"""
+    if fire: [c.fill([(65 + s - w, 120), (65 + s + w, 120), (65 + s, 120 + h)], k, shade='flat', line=False) for s in (-20, 20) for w, h, k in ((11, 62, '#ff7a3a'), (7.5, 46, '#ffc04a'), (4, 28, '#fff4c8'))]
+    for x, k in ((22, -1), (108, 1)): c.fill([limb([(x, 92), (x + k * 16, 132)], 6, 4)], '#7f8ba6', depth=3); c.fill(rrect(x + k * 16 - 12, 130, x + k * 16 + 12, 137, 3), '#5c667e', depth=3)
+    for s in (-20, 20): c.fill([(65 + s - 9, 108), (65 + s + 9, 108), (65 + s + 13, 122), (65 + s - 13, 122)], '#4a5270', depth=4)
+    c.fill([(20, 76), (110, 76), (102, 110), (28, 110)], '#d8703c', depth=12); c.fill(smooth([(16, 78), (24, 40), (48, 16), (82, 16), (106, 40), (114, 78)], True, 6), '#e8edf6', depth=20); c.fill(rrect(12, 74, 118, 84, 4), '#8f9ab4', depth=4)
+    c.fill(rrect(12, 90, 118, 94), '#e8c060', shade='flat', line=False, clip=[(20, 76), (110, 76), (102, 110), (28, 110)])
+    if open_: c.fill(rrect(47, 38, 83, 108, 9), '#5c667e', depth=4); c.fill(rrect(51, 42, 79, 106, 7), '#ffdc90', depth=5); c.fill([(48, 106), (82, 106), (96, 146), (34, 146)], '#8f9ab4', depth=4); [c.seg(47 - i * 3, 112 + i * 9, 83 + i * 3, 112 + i * 9, '#5c667e') for i in range(4)]
+    else: c.fill(ell(65, 52, 19), '#5c667e', depth=4); c.fill(ell(65, 52, 14.5), '#5ac8f0', depth=7); c.fill([(56, 48), (62, 42), (67, 42), (57, 54)], '#e0fbff', shade='flat', line=False)
+    [c.fill(ell(x, 62, 5), '#5ac8f0', depth=2) for x in (31, 99)]; c.fill([limb([(82, 20), (92, -4)], 2.4)], '#8f9ab4', depth=1); c.fill(ell(93, -8, 5), '#d8403c', depth=3)
+def _ld(s, **k): c = Px(math.ceil(146 * s), math.ceil(200 * s) // 2 * 2, s, 8, 16); lander(c, **k); return c.image()
+def space():
+    begin(0); bg = M.sky(SW, SH, [(0, '#05060f'), (.6, '#0b1026'), (1, '#131a38')], 8); M.stars(bg, 420, 356, 12); glow(bg, 470, 250, 330, '#ff8a4a', 70, 7); c = Px(SW, SH); P_ = ell(480, 270, 196); c.fill(P_, '#c8663a', depth=120, line=False)
+    r = random.Random(5)
+    for y, h, k in ((120, 12, '#d87c4a'), (170, 22, '#b4552f'), (222, 14, '#e08c58'), (262, 26, '#a84c2a'), (318, 16, '#d87c4a')): c.fill(smooth([(270, y + 6), (360, y - h * .4), (470, y + h * .3), (590, y - h * .5), (690, y + 4), (690, y + h), (560, y + h * 1.3), (430, y + h * .7), (270, y + h * 1.2)], True, 5), k, shade='flat', line=False, clip=P_)
+    c.fill([(400, 236), (440, 228), (500, 240), (566, 232), (572, 238), (500, 250), (440, 240)], '#7c3220', shade='flat', line=False, clip=P_)
+    for _ in range(26): x, y, s = r.randrange(310, 650), r.randrange(90, 356), r.randrange(4, 13); c.fill(ell(x, y, s, s * .7), '#a04a2a', depth=4, line=False, clip=P_); c.fill(ell(x + 1, y + 1, s * .66, s * .44), '#c06038', shade='flat', line=False, clip=P_)
+    c.fill(ell(470, 92, 58, 13), '#fff0e4', depth=5, line=False, clip=P_); c.fill(ell(120, 78, 10), '#a89aa0', depth=6); bg.alpha_composite(c.image(False)); c = Px(SW, SH); c.fill(ell(60, 300, 4), '#7ab8ff', shade='flat', line=False); bg.alpha_composite(c.image(False)); glow(bg, 60, 300, 24, '#7ab8ff', 90)
+    im = _ld(.62).rotate(90, expand=True, resample=0); im = _ld(.62); [glow(bg, 214 - i * 26, 198 - i * 3, 34 - i * 6, '#ffb060', 80 - i * 14) for i in range(4)]; q = Px(SW, SH); q.fill([(206, 188), (206, 208), (120, 194)], '#ffb04a', shade='flat', line=False); q.fill([(206, 193), (206, 204), (158, 197)], '#fff4c8', shade='flat', line=False); bg.alpha_composite(q.image(False)); paste(bg, im.rotate(-90, expand=True, resample=0), 190, 152); vign(bg, 90); done(bg, 'land_space')
+def fall():
+    begin(56); bg = M.sky(SW, SH, [(0, '#5a2c4a'), (.3, '#b8584a'), (.6, '#e89a5c'), (1, '#f8d890')], 16); M.stars(bg, 60, 70, 4); bg.alpha_composite(M.mesa(SW, SH, 262, 96, '#d08050', 13, 80)); bg.alpha_composite(M.mesa(SW, SH, 292, 66, '#b05e3c', 27, 90)); bg.alpha_composite(M.ground(SW, SH, 296, '#8e4630', 6, 260)); glow(bg, 330, 306, 150, '#ffc070', 110, 6); c = Px(SW, SH); r = random.Random(3)
+    for _ in range(46): a = r.uniform(-1, 1); x = 330 + a * 210; s = r.uniform(8, 20) * (1.2 - abs(a) * .5); c.fill(ell(x, 306 - r.random() * 14 * (1 - abs(a)), s, s * .55), r.choice(('#d89a70', '#c4845c', '#e8b488')), depth=5, line=False)
+    bg.alpha_composite(c.image(False)); [glow(bg, x, 250, 60, '#ffb050', 120) for x in (302, 358)]; paste(bg, _ld(1.35, fire=True), 330 - 98, 40); c = Px(SW, SH)
+    for _ in range(40): x, y = r.randrange(0, SW), r.randrange(0, 280); c.seg(x, y, x, y - r.randrange(6, 20), '#ffe0b0')
+    bg.alpha_composite(c.image(False)); vign(bg, 80); done(bg, 'land_fall')
+def hatch():
+    begin(84); D = [(0, '#b85c40'), (.35, '#e09058'), (.6, '#f6c890'), (1, '#f8d8a8')]; bg = M.sky(SW, SH, D, 14); bg.alpha_composite(M.mesa(SW, SH, 196, 86, '#c87850', 5, 70)); bg.alpha_composite(M.mesa(SW, SH, 216, 50, '#a85838', 8, 80)); bg.alpha_composite(M.ground(SW, SH, 222, '#b0603a', 1, 260)); put(bg, 'dome', 566, 246, .8); put(bg, 'scaffold', 440, 256, 1.5); [put(bg, 'solar', x, 250, .9) for x in (350, 392)]; put(bg, 'crate', 500, 266, 1); put(bg, 'mars_flag', 38, 292, 1.2)
+    [put(bg, 'drone', x, y, 1) for x, y in ((420, 150), (512, 176), (300, 120))]; paste(bg, _ld(1.3, open_=True), 60, 58); glow(bg, 154, 170, 60, '#ffdc90', 60); [shadow(bg, x, y, 18) for x, y in ((232, 280), (286, 284))]; put(bg, 'player', 232, 280, 1.15); put(bg, 'kettle', 286, 284, 1.05); vign(bg, 60); done(bg, 'land_hatch')
+def wild():
+    """還沒有餐館的時候用的背景：同一片峽谷，只有登陸艇。"""
+    begin(0); bg = M.sky(SW, SH, [(0, '#5a2c4a'), (.25, '#a84a48'), (.5, '#e0804c'), (.7, '#f6b868'), (1, '#f8d890')], 18); M.stars(bg, 60, 80, 4); bg.alpha_composite(M.mesa(SW, SH, 206, 90, '#d8785a', 31, 70)); bg.alpha_composite(M.mesa(SW, SH, 228, 86, '#b8543e', 8, 84)); bg.alpha_composite(M.ground(SW, SH, 254, '#7a3028', 3, 320)); paste(bg, _ld(1.1), 60, 108); put(bg, 'mars_flag', 236, 292, 1.3); put(bg, 'crate', 270, 296, 1); done(bg, 'canyon_wild')
+def landing(): space(); fall(); hatch(); wild()
+_b81 = build
+def build(): _b81(); landing()

@@ -249,5 +249,6 @@ def build():
     W(track(True), 'track_h'); W(track(False), 'track_v'); W(pipe(True), 'pipe_h'); W(pipe(False), 'pipe_v')
     for k in ('h', 'v', 'en', 'es', 'wn', 'ws', 'post_h', 'post_v'): W(cwall(k), 'wall_c_' + k)
     for n, a, b, k in (('cream', '#efe4c8', '#a8683c', '#5a3c2c'), ('metal', '#aab2c6', '#5c667e', '#3a4258'), ('red', '#d0483e', '#7a2c2c', '#4a1c24'), ('white', '#f0f4f8', '#3aa88a', '#3a5460'), ('wood', '#c08a54', '#6a4228', '#4a2c1c')): W(inwall(a, b, k), 'wall_' + n)
+    W(checker('#8a4638', '#5e2e2a'), 'floor_check'); W(panel('#3a4258', 1), 'wall_red')      # v0.81：白天的餐館跟晚上同一種地板和牆
     W(img(np.full((N, N), 3), ramp('#1e1620')), 'wall_dark')
 if __name__ == '__main__': build()

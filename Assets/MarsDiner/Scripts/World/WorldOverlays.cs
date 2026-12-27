@@ -36,22 +36,6 @@ namespace MarsDiner
             new[] { "WildSign", "荒地入口" }, new[] { "VillagePassage", "咕嚕的密道" }, new[] { "Dorm_1", "宿舍 A" }, new[] { "Dorm_2", "宿舍 B" }, new[] { "Dorm_3", "宿舍 C" },
         };
 
-        // 區塊（格子座標）：x0, y0, x1, y1, 顏色
-        static readonly object[][] Blocks =
-        {
-            new object[] { 25, 23, 77, 63, "#5a5048" },  // 殖民地圍牆內
-            new object[] { 25, 54, 60, 62, "#7a7a86" },  // 北區
-            new object[] { 25, 49, 32, 53, "#7a7a86" },  // 工坊
-            new object[] { 25, 34, 34, 44, "#6f6f7a" },  // 工業區
-            new object[] { 38, 34, 51, 50, "#8a6a5a" },  // 餐館
-            new object[] { 55, 31, 76, 50, "#7a7a86" },  // 東區：水耕溫室、生態圓頂（農場搬到東門外）
-            new object[] { 64, 51, 76, 62, "#7a7a86" },
-            new object[] { 78, 37, 86, 40, "#5a5048" },  // 往溫室農場的小路
-            new object[] { 25, 24, 28, 30, "#6f6f7a" },  // 倉庫
-            new object[] { 33, 24, 50, 30, "#6f6f7a" },
-            new object[] { 3, 25, 22, 58, "#8a4a30" },   // 荒地
-        };
-
         void Update()
         {
             if (panel != null && Time.frameCount != openedFrame)
@@ -74,6 +58,7 @@ namespace MarsDiner
         {
             if (panel != null) Destroy(panel);
             panel = null;
+            DropMapCam();
             mode = "";
             folkDots.Clear();
         }
@@ -104,12 +89,13 @@ namespace MarsDiner
             var b = map.WorldBounds();
             mapMin = b.min;
             mapSize = b.size;
-            scale = Mathf.Min(1000f / mapSize.x, 470f / mapSize.y);
+            scale = Mathf.Min(1180f / mapSize.x, 570f / mapSize.y); // v0.81：放大到幾乎整個畫面
             var frame = Ui.Image(panel.transform, "ui_panel");
             var fr = frame.rectTransform;
             fr.anchorMin = fr.anchorMax = new Vector2(0.5f, 0.5f);
             fr.sizeDelta = new Vector2(mapSize.x * scale + 40, mapSize.y * scale + 96);
             fr.anchoredPosition = Vector2.zero;
+            Ui.Fit(frame, true); // 介面放大或視窗太扁時縮到放得下
 
             var title = Ui.Label(frame.transform, "殖民地全圖　<size=16>" + Ui.Key("M") + " 關閉｜" + Ui.Key("I") + " 背包</size>", 24, Ui.Yellow, false);
             var trt = title.rectTransform;
@@ -123,50 +109,31 @@ namespace MarsDiner
             area.pivot = new Vector2(0.5f, 0);
             area.sizeDelta = new Vector2(mapSize.x * scale, mapSize.y * scale);
             area.anchoredPosition = new Vector2(0, 20);
-            var sand = area.gameObject.AddComponent<Image>();
-            sand.color = GameState.Hex("#b4643c");
-
-            foreach (var bk in Blocks)
-            {
-                var p0 = (Vector2)map.grid.CellToWorld(new Vector3Int((int)bk[0], (int)bk[1], 0));
-                var p1 = (Vector2)map.grid.CellToWorld(new Vector3Int((int)bk[2] + 1, (int)bk[3] + 1, 0));
-                Box(area, ToUi(p0), ToUi(p1) - ToUi(p0), GameState.Hex((string)bk[4]));
-            }
+            // v0.81：真的把殖民地拍下來當地圖，不是色塊
+            var shot = Ui.Rect(area, "photo");
+            Ui.Stretch(shot);
+            shot.gameObject.AddComponent<RawImage>().texture = MapCam(b);
+            taken.Clear();
 
             var objs = map.GetComponentsInChildren<Transform>(true);
-            foreach (var pl in Places)
-            {
-                var t = objs.FirstOrDefault(o => o.name == pl[0]);
-                if (t == null) continue;
-                var u = ToUi(t.position);
-                bool built = t.gameObject.activeInHierarchy; // v0.36：還沒蓋好的建築標成灰色「建地」
-                if (!built && !Colony.Legacy)
-                {
-                    // 之後章節才開放的建地先不標，地圖才不會擠成一團
-                    var def = GameState.Buildings.FirstOrDefault(bd => bd.House == pl[0]);
-                    if (def != null && def.Chapter > Story.Chapter) continue;
-                }
-                var col = built ? Color.white : new Color(0.6f, 0.62f, 0.7f);
-                Dot(area, u, 10, col);
-                // 靠太近的幾個地點，名字改標在點的下面，免得疊在一起
-                Vector2 off;
-                if (!LabelOffsets.TryGetValue(pl[0], out off)) off = new Vector2(0, 8);
-                Tag(area, u + off, built ? pl[1] : pl[1] + "（建地）", 15, col);
-            }
-
-            // 任務目標（指引用的地點名稱）
+            // 先放最重要的名字（任務目標、今天的事件），再放地點、居民；放不下的居民只留一個點
+            var selfAt = PlayerSpot(objs);
+            var self = ToUi(selfAt);
+            taken.Add(new Rect(self.x - 16, self.y - 10, 32, 40));
             var goal = QuestGuide.TargetObject();
-            if (goal != null)
+            Transform goalT = goal != null ? objs.FirstOrDefault(o => o.name == goal) : null;
+            string goalName = null;
+            if (goalT != null)
             {
-                var t = objs.FirstOrDefault(o => o.name == goal);
-                if (t != null)
+                foreach (var pl in Places)
                 {
-                    var u = ToUi(t.position);
-                    Dot(area, u, 18, Ui.Yellow);
-                    Tag(area, u + new Vector2(0, -26), "★ 任務目標", 15, Ui.Yellow);
+                    var pt = objs.FirstOrDefault(o => o.name == pl[0]);
+                    if (pt != null && Vector2.Distance(pt.position, goalT.position) < 3f) { goalName = pl[1]; break; }
                 }
+                var u = ToUi(goalT.position);
+                Dot(area, u, 18, Ui.Yellow);
+                Name(area, u, "★ " + (goalName ?? "任務目標"), 17, Ui.Yellow, true);
             }
-
             // v0.69：地表任務、隨機事件要去的地方
             if (WorldPhase.Current != null)
                 foreach (var s in WorldPhase.Current.FieldSpots)
@@ -174,18 +141,36 @@ namespace MarsDiner
                     var c = s.IsQuest ? Ui.Yellow : GameState.Hex("#ff9ad0");
                     var u = ToUi(s.transform.position);
                     Dot(area, u, 13, c);
-                    Tag(area, u + new Vector2(0, 8), s.MapLabel, 14, c);
+                    Name(area, u, s.MapLabel, 15, c, true);
                 }
-
+            foreach (var pl in Places)
+            {
+                if (pl[1] == goalName) continue;
+                var t = objs.FirstOrDefault(o => o.name == pl[0]);
+                if (t == null) continue;
+                bool built = t.gameObject.activeInHierarchy; // v0.36：還沒蓋好的建築標成灰色「建地」
+                if (!built && !Colony.Legacy)
+                {
+                    // 之後章節才開放的建地先不標，地圖才不會擠成一團
+                    var def = GameState.Buildings.FirstOrDefault(bd => bd.House == pl[0]);
+                    if (def != null && def.Chapter > Story.Chapter) continue;
+                }
+                var col = built ? Color.white : new Color(0.72f, 0.75f, 0.84f);
+                var u = ToUi(t.position);
+                Dot(area, u, 9, col);
+                Name(area, u, built ? pl[1] : pl[1] + "（建地）", 15, col, true);
+            }
             foreach (var f in map.GetComponentsInChildren<Townsfolk>())
             {
-                var d = Dot(area, ToUi(f.transform.position), 8, GameState.Hex("#4fe3ff"));
+                var u = ToUi(f.transform.position);
+                if (u.x < 0 || u.y < 0 || u.x > mapSize.x * scale || u.y > mapSize.y * scale) continue; // 在室內
+                var d = Dot(area, u, 8, GameState.Hex("#4fe3ff"));
                 folkDots.Add(new KeyValuePair<Transform, RectTransform>(f.transform, d));
                 var def = TownsfolkData.Get(f.townId);
-                if (def != null) Tag(d, new Vector2(0, -16), def.Name, 12, GameState.Hex("#9feeff"), true);
+                if (def != null) Name(area, u, def.Name, 13, GameState.Hex("#9feeff"), false, d);
             }
 
-            playerDot = Dot(area, ToUi(player.position), 14, GameState.Hex("#ffd24a"));
+            playerDot = Dot(area, self, 14, GameState.Hex("#ffd24a"));
             Tag(playerDot, new Vector2(0, 10), "你", 16, GameState.Hex("#ffd24a"), true);
 
             var legend = Ui.Label(frame.transform, "<color=#ffd24a>●</color> 你　<color=#4fe3ff>●</color> 居民　● 地點　<color=#ffd24a>★</color> 任務目標　<color=#ff9ad0>●</color> 今日事件", 14, null, false);
@@ -196,26 +181,24 @@ namespace MarsDiner
             lrt.sizeDelta = new Vector2(500, 24);
         }
 
+        /// <summary>在室內時，把「你」標在那棟房子上。</summary>
+        Vector2 PlayerSpot(Transform[] objs)
+        {
+            var room = map.GetComponentsInChildren<InteriorRoom>(true).FirstOrDefault(r => r.Contains(player.position));
+            if (room == null) return player.position;
+            var house = objs.FirstOrDefault(o => o.name == room.name.Replace("Room_", "House_"));
+            return house != null ? (Vector2)house.position + new Vector2(0, 1f) : (Vector2)player.position;
+        }
+
         void UpdateDots()
         {
             blink += Time.unscaledDeltaTime;
             if (playerDot != null)
             {
-                playerDot.anchoredPosition = ToUi(player.position);
-                playerDot.localScale = Vector3.one * (1f + 0.25f * Mathf.Sin(blink * 6f));
+                                playerDot.localScale = Vector3.one * (1f + 0.25f * Mathf.Sin(blink * 6f));
             }
             foreach (var kv in folkDots)
                 if (kv.Key != null) kv.Value.anchoredPosition = ToUi(kv.Key.position);
-        }
-
-        static void Box(RectTransform parent, Vector2 pos, Vector2 size, Color c)
-        {
-            var r = Ui.Rect(parent, "block");
-            r.anchorMin = r.anchorMax = Vector2.zero;
-            r.pivot = Vector2.zero;
-            r.anchoredPosition = pos;
-            r.sizeDelta = size;
-            r.gameObject.AddComponent<Image>().color = c;
         }
 
         static RectTransform Dot(RectTransform parent, Vector2 pos, float size, Color c)
@@ -228,6 +211,70 @@ namespace MarsDiner
             var img = r.gameObject.AddComponent<Image>();
             img.color = c;
             return r;
+        }
+
+        // ---- v0.81：地圖照片和不重疊的名字
+        Camera mapCam;
+        RenderTexture mapTex;
+        readonly List<Rect> taken = new List<Rect>();
+
+        Texture MapCam(Bounds b)
+        {
+            float k = Mathf.Max(1f, Screen.height / 720f) * scale;
+            mapTex = new RenderTexture(Mathf.RoundToInt(b.size.x * k), Mathf.RoundToInt(b.size.y * k), 16);
+            mapTex.filterMode = FilterMode.Bilinear;
+            var go = new GameObject("MapCam");
+            go.transform.SetParent(transform, false);
+            mapCam = go.AddComponent<Camera>();
+            mapCam.orthographic = true;
+            mapCam.orthographicSize = b.size.y / 2f;
+            mapCam.aspect = b.size.x / b.size.y;
+            mapCam.transform.position = new Vector3(b.center.x, b.center.y, -10f);
+            mapCam.clearFlags = CameraClearFlags.SolidColor;
+            mapCam.backgroundColor = GameState.Hex("#b4643c");
+            mapCam.targetTexture = mapTex;
+            return mapTex;
+        }
+
+        void DropMapCam()
+        {
+            if (mapCam != null) { mapCam.targetTexture = null; Destroy(mapCam.gameObject); }
+            if (mapTex != null) { mapTex.Release(); Destroy(mapTex); }
+            mapCam = null; mapTex = null;
+        }
+
+        void OnDestroy() { DropMapCam(); }
+
+        static float TextW(string s, int size) { float w = 0; foreach (var c in s) w += c < 256 ? 0.55f : 1f; return w * size; }
+
+        /// <summary>在點的上、下、左、右找一個不會疊到別人的位置放名字。must＝放不下也要放（挑重疊最少的）。</summary>
+        void Name(RectTransform area, Vector2 u, string text, int size, Color c, bool must, RectTransform follow = null)
+        {
+            float w = TextW(text, size) + 10, h = size + 6, W = mapSize.x * scale, H = mapSize.y * scale;
+            var tries = new[]
+            {
+                new Vector2(-w / 2, 7), new Vector2(-w / 2, -7 - h), new Vector2(9, -h / 2), new Vector2(-9 - w, -h / 2),
+                new Vector2(4, 9), new Vector2(-4 - w, 9), new Vector2(4, -9 - h), new Vector2(-4 - w, -9 - h),
+                new Vector2(-w / 2, 9 + h), new Vector2(-w / 2, -9 - h * 2), new Vector2(-w / 2, 11 + h * 2), new Vector2(-w / 2, -11 - h * 3),
+            };
+            float best = float.MaxValue; Rect at = new Rect();
+            foreach (var o in tries)
+            {
+                var r = new Rect(Mathf.Clamp(u.x + o.x, 0, W - w), Mathf.Clamp(u.y + o.y, 0, H - h), w, h);
+                float hit = 0;
+                foreach (var q in taken)
+                    hit += Mathf.Max(0, Mathf.Min(r.xMax, q.xMax) - Mathf.Max(r.xMin, q.xMin)) * Mathf.Max(0, Mathf.Min(r.yMax, q.yMax) - Mathf.Max(r.yMin, q.yMin));
+                if (hit < best) { best = hit; at = r; }
+                if (hit <= 0) break;
+            }
+            if (best > 0 && !must) return;
+            taken.Add(at);
+            var box = Ui.Rect(follow != null ? follow : area, "name");
+            if (follow != null) { box.anchorMin = box.anchorMax = new Vector2(0.5f, 0.5f); box.pivot = Vector2.zero; box.anchoredPosition = at.position - u; }
+            else { box.anchorMin = box.anchorMax = box.pivot = Vector2.zero; box.anchoredPosition = at.position; }
+            box.sizeDelta = new Vector2(w, h);
+            box.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.06f, 0.11f, 0.78f);
+            Ui.Stretch(Ui.Label(box, text, size, c, false, TextAnchor.MiddleCenter).rectTransform);
         }
 
         static void Tag(RectTransform parent, Vector2 pos, string text, int size, Color c, bool local = false)
@@ -259,18 +306,6 @@ namespace MarsDiner
         static readonly string[] CropIds = { "potato", "wheat", "tomato", "strawberry", "iceberry" };
         static readonly string[] OreIds = { "iron", "copper", "titanium", "gold", "rare" };
 
-        /// <summary>靠太近的地點，名字往旁邊或下面挪（預設在點的正上方）。</summary>
-        static readonly Dictionary<string, Vector2> LabelOffsets = new Dictionary<string, Vector2>
-        {
-            { "Dorm_1", new Vector2(-34, 8) },
-            { "VillagePassage", new Vector2(-62, -10) }, // v0.67：放左邊，不要跟「荒地入口」疊在一起
-            { "Dorm_2", new Vector2(38, 8) },
-            { "Dorm_3", new Vector2(-34, -26) },
-            { "House_supply", new Vector2(-44, 8) },
-            { "House_lab", new Vector2(0, -26) },
-            { "House_workshop", new Vector2(0, -26) },
-        };
-
         static readonly Dictionary<string, string> ItemInfo = new Dictionary<string, string>
         {
             { "ice", "冰晶：地底冰窟層、殖民地製冰廠都拿得到。做湯、甜點會用到。" },
@@ -289,8 +324,8 @@ namespace MarsDiner
             { "titanium", "鈦礦：冰窟層以下，鑽頭 Lv2 才挖得動。" },
             { "gold", "金礦：菌洞層以下，鑽頭 Lv3 才挖得動，很值錢。" },
             { "rare", "稀土結晶：熔岩層和深淵層，最高級的礦物。" },
-            { "beacon", "返回信標：在地底按 R 馬上回基地。補給站有賣。" },
-            { "torch", "火把：地底很暗，按滑鼠右鍵或 F 插火把照明，再按一次收回。補給站有賣。" },
+            { "beacon", "返回信標：在地底按 " + Ui.Key("R") + " 馬上回基地。補給站有賣。" },
+            { "torch", "火把：地底很暗，按滑鼠右鍵或 " + Ui.Key("F") + " 插火把照明，再按一次收回。補給站有賣。" },
             { "sprinkler", "自動灑水器：放在田裡，每天早上幫上下左右 4 格澆水。種子攤可以做。" },
             { "sundried", "番茄乾：溫室農場的烘乾機做的（番茄×2 → 1 個），一定是極品★。" },
             { "jam", "草莓果醬：溫室農場的果醬鍋做的（草莓×2 → 1 個），一定是極品★。" },
@@ -316,7 +351,7 @@ namespace MarsDiner
             { "volcsalt", "火山鹽：奧林帕斯熔岩管壁上結的鹽，帶一點煙燻味。做火山鹽烤甲殼。" },
             { "canyonfig", "峽谷沙棗：水手谷的岩縫裡長的小果子，甜得像蜜。做沙棗蜜糕。" },
             { "corehoney", "地心晶蜜：地心洞窟的結晶滲出來的蜜，會隨著心跳微微發光。做「兩顆星球的餐桌」。" },
-            { "net", "電擊網：地底按 Q 朝滑鼠方向丟，活捉甲殼蟲＝2 塊極品甲殼肉。補給站有賣。" },
+            { "net", "電擊網：地底按 " + Ui.Key("Q") + " 朝滑鼠方向丟，活捉甲殼蟲＝2 塊極品甲殼肉。補給站有賣。" },
         };
 
         public static string IconOf(string id)
@@ -362,6 +397,7 @@ namespace MarsDiner
         {
             var v = Ui.Panel(panel.transform, 900, "ui_panel", 20, 8);
             Ui.Place((RectTransform)v.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 100));
+            Ui.Fit(v);
             Ui.Header(v.transform, "背包與倉庫　<size=16>" + Ui.Key("I") + " 關閉｜" + Ui.Key("M") + " 地圖</size>", 26);
             Ui.Label(v.transform, "資金 " + Ui.Y("$" + GameState.Money) + "　評價 " + Ui.Y(GameState.StarText) +
                      "　體力 " + GameState.Energy + "/" + GameState.MaxEnergy + "　水壺 " + GameState.Water + "/" + GameState.MaxWater, 18);
@@ -381,7 +417,7 @@ namespace MarsDiner
             var gridGo = new GameObject("Grid", typeof(RectTransform));
             gridGo.transform.SetParent(v.transform, false);
             var g = gridGo.AddComponent<GridLayoutGroup>();
-            g.cellSize = new Vector2(92, 92);
+            g.cellSize = new Vector2(88, 88); // 9 格 88＋間距 8＝856，剛好放進 860 的框
             g.spacing = new Vector2(8, 8);
             g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             g.constraintCount = 9;

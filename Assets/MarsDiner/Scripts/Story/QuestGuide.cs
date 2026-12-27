@@ -206,7 +206,7 @@ namespace MarsDiner
                     if (have >= need) return "發光微生物夠了（現有 " + have + "）：" + (Village.Inside ? "" : "從荒地的「咕嚕的密道」到村子，") + "走到黑掉的井旁邊按 " + Ui.Key("E");
                     return "在菌洞層（70 公尺以下）撿發光微生物（還要 " + need + " 個，現有 " + have + "），" + (Village.Inside ? "" : "從荒地的「咕嚕的密道」") + "到村子的光井前按 " + Ui.Key("E");
                 case "runes": return (Village.Inside ? "" : "從荒地的「咕嚕的密道」到村子，") + "走到光井旁邊會閃的石碑按 " + Ui.Key("E") + "；看不懂可以問阿音";
-                case "served": return "探勘完就會開店，點一下客人就會自動煮好送上";
+                case "served": return "探勘完就會開店：點客人接單，煮好就起鍋";
                 case "best_night": return "上貴的菜、蓋擴建多放菜、雇服務生，一晚多賺一點";
             }
             if (q.Key.StartsWith("dish_")) return DishHint(q);

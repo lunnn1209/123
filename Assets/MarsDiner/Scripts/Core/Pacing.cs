@@ -26,8 +26,8 @@ namespace MarsDiner
         /// <summary>整晚平均下來，間隔要乘多少（預估客人數用）。</summary>
         public static float RushAverage { get { return 1f / ((RushTo - RushFrom) / 0.6f + (1f - RushTo + RushFrom) / 1.2f); } }
 
-        /// <summary>煮一道菜幾秒。</summary>
-        public const float CookTime = 2f;
+        /// <summary>煮一道菜幾秒（v0.81：三個爐子可以同時煮，之前是一個爐子 2 秒）。</summary>
+        public const float CookTime = 4.5f;
         /// <summary>客人吃幾秒。</summary>
         public const float EatTime = 6f;
 

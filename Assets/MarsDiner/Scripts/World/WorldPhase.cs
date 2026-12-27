@@ -133,6 +133,7 @@ namespace MarsDiner
 
             // 地圖上的靜態圖片依 Y 排序（越下面越前面）；Tilemap 已經在編輯器設好 -5000 以下的順序
             foreach (var sr in map.GetComponentsInChildren<SpriteRenderer>(true)) WorldArt.Sort(sr);
+            MatchDiner(); // v0.81 白天的餐館跟晚上同一間
             // 高的東西（房子、建好的建築、圓頂…）：人物走到後面時變半透明
             foreach (var sr in map.GetComponentsInChildren<SpriteRenderer>(true))
                 if (sr.GetComponentInParent<Townsfolk>() == null && sr.GetComponent<NpcActor>() == null && (sr.GetComponentInParent<InteriorRoom>() == null || (sr.GetComponentInParent<VillageRoom>() != null && sr.name != "Glow")))
@@ -195,9 +196,7 @@ namespace MarsDiner
                 Goals.PendingTip = false;
                 DialogueBox.Play(new[]
                 {
-                    new Line { Speaker = "kettle", Text = "主廚！右上角多了" + Ui.Y("今日目標") + "：每天 3 件小事，全部做完有獎金。" },
-                    new Line { Speaker = "kettle", Text = "還有" + Ui.Y("地球總部評鑑") + "：每 7 天看一次殖民地的成績，達標就撥補助金下來！" },
-                    new Line { Speaker = "kettle", Text = "蓋房子、居民搬來、完成任務都會讓" + Ui.Y("殖民地等級") + "上升，每升一級都有好東西。一起把赤岩殖民地變成火星第一！" },
+                    new Line { Speaker = "kettle", Text = "主廚！每天早上小鍋會寫 3 件" + Ui.Y("今日目標") + "，全部做完有獎金，按 " + Ui.Key("Tab") + " 看。每 7 天地球總部還會來" + Ui.Y("評鑑") + "，成績好就有補助金！" },
                 }, null);
             }
 
@@ -208,9 +207,8 @@ namespace MarsDiner
                 var t = Kitchen.Trend;
                 DialogueBox.Play(new[]
                 {
-                    new Line { Speaker = "kettle", Text = "主廚！殖民地的頻道每天都會推一道「今晚熱門菜」" + (t != null ? "，今天是" + Ui.Y(t.Name) : "") + "。放進菜單的話售價 ×1.5，沒放的話客人會失望喔。" },
-                    new Line { Speaker = "kettle", Text = "地底按 " + Ui.Key("Q") + " 丟電擊網，可以活捉生物！活捉的是" + Ui.Y("極品★") + "食材，做成的菜也是 ×1.5。收成時也有機會收到極品。" },
-                    new Line { Speaker = "kettle", Text = "還有，家裡牆上的" + Ui.Y("開墾紀錄牆") + "：把收成和礦物交上去，就能拿到加工機、多一格菜單之類的好東西！" },
+                    new Line { Speaker = "kettle", Text = "主廚！殖民地的頻道每天都會推一道" + Ui.Y("今晚熱門菜") + (t != null ? "，今天是" + Ui.Y(t.Name) : "") + "。放進菜單，售價 ×1.5！" },
+                    new Line { Speaker = "kettle", Text = "你家牆上的" + Ui.Y("開墾紀錄牆") + "也開張了：交收成和礦物，換加工機和更多菜單格子。" },
                 }, null);
             }
 
@@ -220,14 +218,13 @@ namespace MarsDiner
                 Bestiary.PendingTip = false;
                 DialogueBox.Play(new[]
                 {
-                    new Line { Speaker = "kettle", Text = "主廚！地球的生物學家傳訊息來：火星地底好像不只有甲殼蟲，每一層都住著不一樣的生物！" },
-                    new Line { Speaker = "kettle", Text = "有的會躲起來偽裝成石頭、有的會飛、有的一看到人就逃。那種怕雷射的要用" + Ui.Y("電擊網") + " " + Ui.Key("Q") + " 才抓得到。" },
-                    new Line { Speaker = "kettle", Text = "第一次抓到或打倒就會記進" + Ui.Y("火星生物圖鑑") + "，按 " + Ui.Key("G") + " 隨時可以看。收集越多種，地球給的獎勵越多！" },
+                    new Line { Speaker = "kettle", Text = "主廚！地底每一層都住著不一樣的生物。地底按 " + Ui.Key("Q") + " 丟" + Ui.Y("電擊網") + "可以活捉，活捉的是" + Ui.Y("極品★") + "食材，做成的菜賣 ×1.5！" },
+                    new Line { Speaker = "kettle", Text = "抓到或打倒的都會記進" + Ui.Y("火星生物圖鑑") + "，按 " + Ui.Key("G") + " 看。收集越多種，地球給的獎勵越多！" },
                 }, null);
             }
 
             // v0.44：節慶早上的說明＋行事曆介紹
-            if (GameState.Flag("tip_v44") == 0 && GameState.Flag("opening") > 0 && !DialogueBox.Active)
+            if (GameState.Flag("tip_v44") == 0 && GameState.Day >= 6 && GameState.Flag("opening") > 0 && !DialogueBox.Active)
             {
                 GameState.Flags["tip_v44"] = 1;
                 DialogueBox.Play(new[]
@@ -255,13 +252,12 @@ namespace MarsDiner
             }
             if (!string.IsNullOrEmpty(Automation.Report)) StartCoroutine(AutoReport());
             // v0.45：技能介紹
-            if (GameState.Flag("tip_v45") == 0 && GameState.Flag("opening") > 0 && !DialogueBox.Active)
+            if (GameState.Flag("tip_v45") == 0 && GameState.Day >= 5 && GameState.Flag("opening") > 0 && !DialogueBox.Active)
             {
                 GameState.Flags["tip_v45"] = 1;
                 DialogueBox.Play(new[]
                 {
-                    new Line { Speaker = "kettle", Text = "主廚！你的四項" + Ui.Y("技能") + "：農耕、探勘、料理、經營，做越多就越厲害，按 " + Ui.Key("K") + " 可以看。" },
-                    new Line { Speaker = "kettle", Text = "升到 4、6、8、10 級會拿到" + Ui.Y("殖民地徽章") + "，裝在徽章欄才有效果，隨時可以換搭配喔！" },
+                    new Line { Speaker = "kettle", Text = "主廚！農耕、探勘、料理、經營，做越多就越厲害。按 " + Ui.Key("K") + " 看" + Ui.Y("技能") + "，升到 4 級會拿到第一個" + Ui.Y("殖民地徽章") + "喔！" },
                 }, null);
             }
 
@@ -446,6 +442,7 @@ namespace MarsDiner
             }
 
             int num = Keys.NumberPressed;
+            if (Keys.ToolNextPressed && !shopPanel.activeSelf) num = (slot + 1) % SLOTS.Length + 1; // 手把 RB：下一個工具
             if (num >= 1 && num <= SLOTS.Length) SelectSlot(num - 1);
 
             // 全圖（M）／背包（I）
@@ -501,6 +498,7 @@ namespace MarsDiner
                 return;
             }
 
+            Pad.MarkMoving(); Pad.AimFrom = null;
             moveInput = new Vector2((Keys.Right ? 1 : 0) - (Keys.Left ? 1 : 0), (Keys.Up ? 1 : 0) - (Keys.Down ? 1 : 0));
             if (moveInput.sqrMagnitude > 0.01f)
             {
@@ -534,7 +532,7 @@ namespace MarsDiner
             if (Keys.UsePressed && focus != null) focus.Interact(this);
             else
             {
-                bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+                bool overUi = Pad.PointerOverUi;
                 if (Keys.ActionPressed || (Keys.MouseDown && !overUi)) UseTool();
             }
             UpdateUi();
@@ -793,6 +791,9 @@ namespace MarsDiner
             return true;
         }
 
+        /// <summary>左上角只寫天氣名稱；對晚上和農地的影響在第一次遇到時小鍋會說，行事曆也查得到。</summary>
+        static string ShortWeather() { var s = Weather.HudLine; int i = s.IndexOf("<size"); return i > 0 ? s.Substring(0, i) : s; }
+
         void UpdateTarget()
         {
             targetValid = false;
@@ -898,7 +899,7 @@ namespace MarsDiner
             else if (tool == "can")
             {
                 if (!t.Tilled || t.Watered) return;
-                if (GameState.Water <= 0) { ShowMsg("水壺空了！走到水箱旁按 [E] 補水", 2.5f); return; }
+                if (GameState.Water <= 0) { ShowMsg("水壺空了！走到水箱旁按 " + Ui.Key("E") + " 補水", 2.5f); return; }
                 if (!Spend(GameState.WaterCost)) return;
                 GameState.Water--;
                 t.Watered = true;
@@ -1097,11 +1098,11 @@ namespace MarsDiner
         {
             canvas = Ui.MakeCanvas(transform);
 
-            var info = Ui.Panel(canvas.transform, 470, "ui_panel", 14, 6);
-            Ui.Place((RectTransform)info.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(14, -14), new Vector2(470, 100));
+            var info = Ui.Panel(canvas.transform, 400, "ui_panel", 10, 4);
+            Ui.Place((RectTransform)info.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -10), new Vector2(400, 100));
             infoLabel = Ui.Label(info.transform, "", 20, null, true);
-            Ui.Size(Ui.Bar(info.transform, GameState.Hex("#8cff7a"), out energyFill), -1, 14);
-            Ui.Size(Ui.Bar(info.transform, GameState.Hex("#4fb4ff"), out waterFill), -1, 14);
+            Ui.Size(Ui.Bar(info.transform, GameState.Hex("#8cff7a"), out energyFill), -1, 10);
+            Ui.Size(Ui.Bar(info.transform, GameState.Hex("#4fb4ff"), out waterFill), -1, 10);
 
             var m = Ui.Panel(canvas.transform, 0, "ui_panel", 12, 0);
             Ui.Place((RectTransform)m.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 160), new Vector2(100, 50));
@@ -1225,10 +1226,8 @@ namespace MarsDiner
             UpdateBarks();
             UpdateEventFx();
             infoLabel.text = "第 " + GameState.Day + " 個火星日・" + (Village.Evening ? "傍晚" : "早上") + "　" + Ui.C(AreaDisplay(areaName)) +
-                             "\n<size=16>" + SideContent.SeasonText + (Calendar.TodayLine() != "" ? "　" + Calendar.TodayLine() : "") + "</size>" +
-                             "\n體力 " + Ui.Y(GameState.Energy + "") + "/" + GameState.MaxEnergy +
-                             "　水壺 " + Ui.C(GameState.Water + "") + "/" + GameState.MaxWater + "　資金 " + Ui.Y("$" + GameState.Money) +
-                             "\n<size=16>" + Weather.HudLine + "</size>" +
+                             "\n<size=18>資金 " + Ui.Y("$" + GameState.Money) + "　體力 " + Ui.Y(GameState.Energy + "") + "　水壺 " + Ui.C(GameState.Water + "") + "</size>" +
+                             "\n<size=15>" + SideContent.SeasonText + "　" + ShortWeather() + (Calendar.TodayLine() != "" ? "\n" + Calendar.TodayLine() : "") + "</size>" +
                              (DailyEvents.Today != null ? "\n今日事件：" + Ui.Y(DailyEvents.Today.Name) : "") +
                              (Kitchen.Trend != null && (GameState.Has("diner") || Colony.Legacy) ? "\n<size=16>" + Kitchen.TrendLine(true) + "</size>" : "") +
                              (SideContent.OrderDone ? "" : "\n<size=16>週訂單（剩 " + SideContent.DaysLeftInWeek + " 天，交到指揮中心）</size>：" + SideContent.OrderText());
@@ -1349,7 +1348,7 @@ namespace MarsDiner
             var sl = Ui.Label(sr.transform, "自動灑水器　" + Ui.Y("$" + GameState.SprinklerPrice) + "＋銅礦 2、鐵礦 1\n<size=12>每天早上自動幫上下左右 4 格澆水（礦物從探勘挖）</size>", 18);
             Ui.Size(sl, -1, -1, 1);
             Ui.Size(Ui.Button(sr.transform, "製作", BuySprinkler, 18), 186, 40);
-            Ui.Button(v.transform, "關閉 [E]", ToggleShop, 24);
+            Ui.Button(v.transform, "關閉 " + Ui.Key("E"), ToggleShop, 24);
             shopPanel.SetActive(false);
         }
 
@@ -1390,6 +1389,7 @@ namespace MarsDiner
                 MoveHomeIn();
             }
             Story.Tick();
+            if (JustBuilt != null) { var jb = JustBuilt; JustBuilt = null; if (map != null) StartCoroutine(BuildParty(jb)); } // v0.81 落成慶祝
         }
 
         public bool SupplyOpen { get { return supply != null || wallScreen != null; } }

@@ -118,6 +118,7 @@ namespace MarsDiner
         {
             var img = Image(parent, "ui_panel");
             img.rectTransform.sizeDelta = new Vector2(width, height);
+            Fit(img);
             scroll = img.gameObject.AddComponent<ScrollRect>();
             scroll.horizontal = false;
             scroll.movementType = ScrollRect.MovementType.Clamped;
@@ -177,6 +178,7 @@ namespace MarsDiner
         {
             var v = Panel(canvas, width);
             Place((RectTransform)v.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(width, 100));
+            Fit(v);
             return v;
         }
 
@@ -196,7 +198,7 @@ namespace MarsDiner
         public static Text Label(Transform parent, string text, int size = 24, Color? color = null, bool wrap = true, TextAnchor align = TextAnchor.UpperLeft)
         {
             var rt = Rect(parent, "label");
-            var t = rt.gameObject.AddComponent<Text>();
+            var t = rt.gameObject.AddComponent<CjkText>();
             t.font = Art.Font;
             t.fontSize = size;
             t.color = color ?? Color.white;
@@ -225,6 +227,14 @@ namespace MarsDiner
             if (h >= 0) { le.preferredHeight = h; le.minHeight = h; }
             if (flexW >= 0) le.flexibleWidth = flexW;
             return le;
+        }
+
+        /// <summary>v0.81：面板太高（矮視窗、超寬螢幕、介面放大）時自動縮小到放得下。fixedSize＝不跟著「介面大小」放大。</summary>
+        public static void Fit(Component panel, bool fixedSize = false)
+        {
+            var f = panel.GetComponent<FitScreen>();
+            if (f == null) f = panel.gameObject.AddComponent<FitScreen>();
+            f.FixedSize = fixedSize;
         }
 
         public static Button Button(Transform parent, string text, Action onClick, int size = 24, bool danger = false)

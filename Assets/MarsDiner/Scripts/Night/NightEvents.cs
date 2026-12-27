@@ -124,8 +124,8 @@ namespace MarsDiner
         {
             if (!DailyEvents.Is("tour_group") || tourTotal > 0) return;
             // 點今晚剩最多的那道菜，才不會有人沒東西吃
-            tourDish = stock.OrderByDescending(kv => kv.Value + counter.Count(x => x == kv.Key) - Pending(kv.Key)).First().Key;
-            int have = stock[tourDish] + counter.Count(x => x == tourDish) - Pending(tourDish);
+            tourDish = stock.OrderByDescending(kv => Avail(kv.Key)).First().Key;
+            int have = Avail(tourDish);
             tourTotal = tourLeft = Mathf.Clamp(have, 0, 5);
             if (tourTotal > 0) Float(new Vector3(DOOR_X - 3f, 3.2f, WALK_Z), "觀光團到了！" + tourTotal + " 個人都要" + GameState.Recipe(tourDish).Name, Ui.Cyan);
         }
@@ -138,7 +138,7 @@ namespace MarsDiner
             tourT = 0.7f;
             var free = Enumerable.Range(0, seatX.Count).Where(i => !seatTaken[i]).ToList();
             if (free.Count == 0) return; // 沒位子就在門口等
-            if (stock[tourDish] + counter.Count(x => x == tourDish) - Pending(tourDish) <= 0) { tourTotal -= tourLeft; tourLeft = 0; return; }
+            if (Avail(tourDish) <= 0) { tourTotal -= tourLeft; tourLeft = 0; return; }
             tourLeft--;
             var c = AddCustomer(free[UnityEngine.Random.Range(0, free.Count)], SURVEY, tourDish, false);
             c.Tour = true;

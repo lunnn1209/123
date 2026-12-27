@@ -346,12 +346,16 @@ namespace MarsDiner
             var lines = new List<Line>();
             if (GameState.Flag("opening") == 0)
             {
-                lines.AddRange(StoryData.Opening);
                 Set("opening", 1);
                 // 開場之後直接介紹第一個任務
                 if (State == 0 && !AllDone) { Activate(lines); Tick(); }
                 JustCompleted = null;
-                DialogueBox.Play(lines.ToArray(), onDone);
+                // v0.81：先播登陸大圖，關掉大圖再播章節卡片和第一個任務
+                DialogueBox.Play(StoryData.Opening, () =>
+                {
+                    EndingStage.Close();
+                    DialogueBox.Play(lines.ToArray(), onDone);
+                });
                 return;
             }
             // 連續處理：回報完成的任務 → 介紹下一個（如果下一個早就達成，也一起回報）

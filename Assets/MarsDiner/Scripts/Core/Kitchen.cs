@@ -49,11 +49,23 @@ namespace MarsDiner
 
         public static bool IsTrend(string id) { var t = Trend; return t != null && t.Id == id; }
 
+        /// <summary>v0.81：熱門菜只會抽「食材你拿得到」的菜：冷藏庫夠做 2 份，或以前拿過、現在還拿得到。</summary>
+        static bool CanSource(RecipeDef r)
+        {
+            foreach (var kv in r.Needs)
+            {
+                if (GameState.Storage.ContainsKey(kv.Key) && GameState.Storage[kv.Key] >= kv.Value * 2) continue;
+                if (Story.Stat("got_" + kv.Key) <= 0) return false;
+                if (GameState.Crops.Any(c => c.Id == kv.Key) && !GameState.Has("farm")) return false;
+            }
+            return true;
+        }
+
         /// <summary>每天早上換一道熱門菜（不會連兩天一樣）。</summary>
         public static void RollTrend()
         {
             var open = Enumerable.Range(0, GameState.Recipes.Length)
-                                 .Where(i => GameState.Recipes[i].Unlocked && GameState.Recipes[i].Id != "mash").ToList();
+                                 .Where(i => GameState.Recipes[i].Unlocked && GameState.Recipes[i].Id != "mash" && CanSource(GameState.Recipes[i])).ToList();
             if (open.Count == 0) { Set("trend", 0); return; }
             int last = F("trend") - 1;
             if (open.Count > 1) open.Remove(last);
