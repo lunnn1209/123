@@ -18,6 +18,8 @@ namespace MarsDiner
         public string Quest;           // 任務道具（q_ 開頭，撿到直接記進統計，不進背包）
         public int QuestCount;         // 每次下潛最多放幾個任務道具
         public string Color = "#4fe3ff";
+        public string Ground = "#b5653c"; // v0.83：遠方平原的顏色
+        public string Sun = "#ffd9b8", Air = "#8a6a5e"; // v0.83：陽光和環境光的顏色
     }
 
     /// <summary>
@@ -34,19 +36,19 @@ namespace MarsDiner
         {
             new SiteDef { Id = "main", Name = "赤岩地底", Chapter = 1, Map = new[] { 0, 1, 2, 3, 4 }, Boss = "guardian",
                 Desc = "殖民地正下方。紅土、冰窟、菌洞、熔岩、深淵五層，最深處有守護巨獸。" },
-            new SiteDef { Id = "icelake", AirX = 92, Name = "北極冰下湖", Chapter = 6, Map = new[] { 1, 1, 1, 1, 1 }, Boss = "frosteel",
+            new SiteDef { Id = "icelake", Sun = "#f0f4ff", Air = "#7c8698", Ground = "#c4dcea", AirX = 92, Name = "北極冰下湖", Chapter = 6, Map = new[] { 1, 1, 1, 1, 1 }, Boss = "frosteel",
                 Special = "lakeprawn", SpecialRate = 0.07f, Color = "#9fe6ff",
                 Desc = "北極冰冠底下的古老湖泊。上半是冰窟，84 公尺以下是湖水，可以游泳。湖底有冰原霜鰻，特產：冰湖晶蝦。" },
-            new SiteDef { Id = "temple", AirX = 136, Name = "晶語族古代神殿", Chapter = 7, Map = new[] { 2, 2, 2, 4, 4 }, Boss = "templemech",
+            new SiteDef { Id = "temple", Sun = "#f6f0c8", Air = "#6c7c6c", Ground = "#4a7c54", AirX = 136, Name = "晶語族古代神殿", Chapter = 7, Map = new[] { 2, 2, 2, 4, 4 }, Boss = "templemech",
                 Special = "crystalherb", SpecialRate = 0.06f, Quest = "q_relic", QuestCount = 3, Color = "#b8ffd0",
                 Desc = "晶語族村落下方的神殿。上半是菌洞，下半是結晶深淵。散落著祖先的遺物，深處有遺跡守衛機兵。特產：晶語香草。" },
-            new SiteDef { Id = "lavatube", AirX = 116, Name = "奧林帕斯熔岩管", Chapter = 8, Map = new[] { 3, 3, 3, 3, 3 }, Boss = "fireray",
+            new SiteDef { Id = "lavatube", Sun = "#ffc49c", Air = "#80585a", Ground = "#4a2c30", AirX = 116, Name = "奧林帕斯熔岩管", Chapter = 8, Map = new[] { 3, 3, 3, 3, 3 }, Boss = "fireray",
                 Special = "volcsalt", SpecialRate = 0.06f, Quest = "q_drone", QuestCount = 1, Color = "#ff8a3a",
                 Desc = "太陽系最高的火山底下的熔岩管，全程高溫。深處有火焰飛鰩。特產：火山鹽。" },
-            new SiteDef { Id = "canyon", AirX = 78, Name = "水手谷峽谷", Chapter = 9, Map = new[] { 0, 0, 0, 2, 3 }, Boss = "stormeye",
+            new SiteDef { Id = "canyon", Ground = "#c07040", AirX = 78, Name = "水手谷峽谷", Chapter = 9, Map = new[] { 0, 0, 0, 2, 3 }, Boss = "stormeye",
                 Special = "canyonfig", SpecialRate = 0.06f, Color = "#ffcc80",
                 Desc = "火星最大的峽谷。紅土又深又長，谷底接到菌洞和熔岩。沙暴之眼在這裡。特產：峽谷沙棗。" },
-            new SiteDef { Id = "core", AirX = 124, Name = "地心洞窟", Chapter = 10, Map = new[] { 4, 4, 4, 4, 4 }, Boss = "shadow",
+            new SiteDef { Id = "core", Sun = "#e2ccff", Air = "#76668e", Ground = "#4c3a80", AirX = 124, Name = "地心洞窟", Chapter = 10, Map = new[] { 4, 4, 4, 4, 4 }, Boss = "shadow",
                 Special = "corehoney", SpecialRate = 0.06f, Color = "#c896ff",
                 Desc = "岩床以下，火星之心的正下方。整片都是深淵，高壓又黑暗。心臟的影子在最深處。特產：地心晶蜜。" },
         };

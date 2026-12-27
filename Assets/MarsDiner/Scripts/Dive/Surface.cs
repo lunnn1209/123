@@ -342,8 +342,9 @@ namespace MarsDiner
         {
             int below = y - surfTop[x], high = SURF - y;
             bool ice = DiveSite.Current.Id == "icelake";
-            if (below <= (ice ? 1 : 0) && (ice || high >= 14 + Hash(x, 7) % 3)) return SNOW;
-            if (!ice && below == 1 && high >= 17) return SNOW;
+            bool hot = DiveSite.Current.Id == "lavatube"; // v0.83：火山區太熱，山頂不積雪
+            if (below <= (ice ? 1 : 0) && (ice || high >= 14 + Hash(x, 7) % 3) && !hot) return SNOW;
+            if (!ice && !hot && below == 1 && high >= 17) return SNOW;
             float r = Rand() / (DailyEvents.OreMult * 0.8f);
             if (below > 2 && r < 0.025f) return COPPER;
             if (below > 2 && r < 0.085f) return ORE;

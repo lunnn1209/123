@@ -202,6 +202,11 @@ d_lamp
 d_net
 d_o2plant
 d_plain
+d_plain_canyon
+d_plain_core
+d_plain_icelake
+d_plain_lavatube
+d_plain_temple
 d_plot
 d_refinery
 d_solar

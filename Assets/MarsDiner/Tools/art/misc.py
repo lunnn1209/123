@@ -176,9 +176,7 @@ def ground(w, h, y0, col, seed=1, n=200):
 def sun(c, x, y, r, k='#fff6dc'): c.fill(ell(x, y, r), k, shade='flat', line=False); [c.fill(ell(x, y, r), k, shade='flat', line=False)]
 DAY = [(0, '#c06a44'), (.45, '#e09a62'), (.8, '#f2c48a'), (1, '#f6d4a0')]
 def scenery():
-    # 下潛時地表後面的四層遠景（貼在很大的平面上，所以圖要夠大）
-    im = sky(1200, 600, DAY, 16, 4); c = Px(1200, 600); ring(c, 780, 210, 34, 34, 2.4, '#ffe8c0', line=False); c.fill(ell(780, 210, 23), '#fff8e4', shade='flat', line=False); im.alpha_composite(c.image(False)); save(im, 'Art', 'sky_bg')
-    for i, (k, y0, hm, st) in enumerate((('#d08a5e', 450, 150, 90), ('#b86c42', 498, 120, 100), ('#96492c', 546, 84, 110))): save(mesa(1200, 600, y0, hm, k, 21 + i * 6, st), 'Art', 'mesa_%d' % i)
+    # 下潛時地表後面的遠景在 backdrop.py（v0.83）
     im = titlebg(False).crop((60, 0, 700, 360)); save(im, 'Art', 'canyon_bg')            # 探勘結束、建地選單的背景
 
 # ================================================================ 餐館

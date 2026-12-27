@@ -223,7 +223,11 @@ namespace MarsDiner
         static float MaxOxy { get { return GameState.MaxOxygen * DailyEvents.OxygenMult + Skills.OxygenBonus; } }
         void OnDestroy()
         {
-            if (Current == this) Current = null;
+            if (Current == this)
+            {
+                Current = null;
+                if (GameManager.I != null && GameManager.I.Sun != null) GameManager.I.Sun.color = GameState.Hex("#ffd9b8"); // 晚上和早上用原本的陽光
+            }
             Goals.LiveExtra = null;
             if (darkTex != null) Destroy(darkTex);
         }
@@ -326,6 +330,7 @@ namespace MarsDiner
             cam.fieldOfView = 35f;
             cam.transform.rotation = Quaternion.Euler(5f, 0, 0);
             GameManager.I.Sun.intensity = 1.25f;
+            GameManager.I.Sun.color = GameState.Hex(DiveSite.Current.Sun); // v0.83：每個潛點的陽光不同
             SnapCamera();
 
             canvas = Ui.MakeCanvas(transform);
@@ -755,34 +760,6 @@ namespace MarsDiner
                 }
         }
 
-        /// <summary>遠景：天空與三層平頂山，放在不同深度，透視自然產生視差。</summary>
-        void BuildBackdrop()
-        {
-            var bg = new GameObject("backdrop").transform;
-            bg.SetParent(world, false);
-            Layer(bg, "sky_bg", 60f + FAR, 220f, 110f, -SURF - 30f, false);
-            Layer(bg, "mesa_0", 45f + FAR, 180f, 90f, -SURF - 22.5f, true);
-            Layer(bg, "mesa_1", 30f + FAR, 140f, 70f, -SURF - 12f, true);
-            Layer(bg, "mesa_2", 16f + FAR, 110f, 55f, -SURF - 5f, true);
-        }
-
-        const float FAR = 56f; // 遠景離多遠（跟地圖寬度無關）
-
-        void Layer(Transform parent, string tex, float z, float w, float h, float bottom, bool cutout)
-        {
-            for (int i = -2; i <= 2; i++) // v0.80：左右各接一張鏡射的，飛高、走到最邊邊才不會看到山被切掉
-            {
-                var go = new GameObject(tex);
-                go.transform.SetParent(parent, false);
-                go.transform.localPosition = new Vector3(COLS / 2f + i * w, bottom, z);
-                go.AddComponent<MeshFilter>().sharedMesh = Art.Quad(w, h, i % 2 != 0);
-                var mr = go.AddComponent<MeshRenderer>();
-                mr.sharedMaterial = Art.Glow(tex, Color.white, 1f, cutout);
-                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                mr.receiveShadows = false;
-            }
-        }
-
         /// <summary>地表的居住艙、太陽能板（v0.80：改成像素圖）。</summary>
         void BuildHabitat()
         {
@@ -804,9 +781,11 @@ namespace MarsDiner
             col.SetParent(world, false);
             float deep = FAR + 16f; // 平原一路鋪到最近的山腳，中間不留縫
             Art.Box(col, new Vector3(COLS / 2f, -SURF - 0.5f, TerrainChunk.BACK + 0.08f + deep / 2f), new Vector3(COLS + 220f, 1f, deep),
-                Art.Solid(GameState.Hex("#b5653c"), 0.1f), "plain");
+                Art.Solid(GameState.Hex(DiveSite.Current.Ground), 0.1f), "plain");
             float wide = COLS + 220f; // 上面鋪一層沙地的像素紋路（一張圖 4 格）
-            var sand = new Material(Art.Lit("d_plain", false, true));
+            string ground = DiveSite.Main ? "d_plain" : "d_plain_" + DiveSite.Current.Id; // v0.83 每個潛點的地面顏色不同
+            Art.Tex(ground, true);
+            var sand = new Material(Art.Glow(ground, BackTint, 1f, false)); // 跟遠景一樣不受光，顏色才接得起來
             sand.SetTextureScale("_BaseMap", new Vector2(wide / 4f, deep / 4f));
             sand.mainTextureScale = new Vector2(wide / 4f, deep / 4f);
             var top = new GameObject("plain_top");
@@ -815,6 +794,7 @@ namespace MarsDiner
             top.transform.localRotation = Quaternion.Euler(90, 0, 0);
             top.AddComponent<MeshFilter>().sharedMesh = Art.Quad(wide, deep, false, 0.5f);
             top.AddComponent<MeshRenderer>().sharedMaterial = sand;
+            if (!DiveSite.Main) return; // v0.83：別的潛點離殖民地很遠，看不到補給站和建地
             string[] order = { "greenhouse", "icemaker", "o2plant", "refinery", "expand", "tower" };
             for (int i = 0; i < order.Length; i++)
             {
@@ -893,7 +873,7 @@ namespace MarsDiner
             if (!siteMsg && !Demo && time > 1.2f)
             {
                 siteMsg = true;
-                if (!DiveSite.Main) ShowMsg("抵達" + Ui.C(DiveSite.Current.Name) + "。" + DiveSite.Current.Desc, 5f);
+                if (!DiveSite.Main) ShowMsg("抵達" + Ui.C(DiveSite.Current.Name) + "\n<size=18>" + TwoLines(DiveSite.Current.Desc) + "</size>", 5f);
             }
             UpdatePlayer(dt);
             UpdateLaser(dt);
@@ -977,7 +957,7 @@ namespace MarsDiner
             // 越深越暗、頭燈越亮
             float dk = sky ? 0f : Mathf.Clamp01(depthCells / 18f);
             // 黑暗改由光照圖處理；環境光只稍微偏向該層色調，火把照到的地方才看得清楚
-            GameManager.I.SetAmbient(Color.Lerp(GameState.Hex("#8a6a5e"), Color.Lerp(LAYERS[Mathf.Max(layer, 0)].Dark, GameState.Hex("#a89aa0"), 0.55f), dk));
+            GameManager.I.SetAmbient(Color.Lerp(GameState.Hex(DiveSite.Current.Air), Color.Lerp(LAYERS[Mathf.Max(layer, 0)].Dark, GameState.Hex("#a89aa0"), 0.55f), dk));
             headlamp.intensity = Mathf.MoveTowards(headlamp.intensity, inWater ? 1.6f : 0f, dt * 3f); // v0.33：主角沒有光源，要靠火把；v0.70：湖水會發微光
             invuln -= dt;
 
@@ -1901,6 +1881,15 @@ namespace MarsDiner
             };
             tutLabel.text = st < text.Length ? text[st] : "";
             tutPanel.SetActive(st < text.Length);
+        }
+
+        /// <summary>太長的說明在最靠近中間的句號換行，才不會超出畫面（v0.83）。</summary>
+        static string TwoLines(string s)
+        {
+            int best = -1;
+            for (int i = 0; i < s.Length - 1; i++)
+                if (s[i] == '。' && (best < 0 || Mathf.Abs(i - s.Length / 2) < Mathf.Abs(best - s.Length / 2))) best = i;
+            return best < 0 ? s : s.Substring(0, best + 1) + "\n" + s.Substring(best + 1);
         }
 
         void ShowMsg(string t, float dur)
