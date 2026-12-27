@@ -40,7 +40,7 @@ namespace MarsDiner
         void PlaceLayerBoss(Species sp)
         {
             int L = sp.LayerMin;
-            int top = LAYERS[L].Top, bottom = L + 1 < LAYERS.Length ? LAYERS[L + 1].Top : ROWS * METERS_PER_TILE;
+            int top = LAYERS[L].Top, bottom = L + 1 < LAYERS.Length ? LAYERS[L + 1].Top : (ROWS - SURF - 2) * METERS_PER_TILE;
             int y0 = SURF + (top + (bottom - top) / 2) / METERS_PER_TILE;
             int y1 = SURF + (bottom - 6) / METERS_PER_TILE;
             var size = new Vector2(1.6f, 1.05f);

@@ -140,6 +140,14 @@ namespace MarsDiner.EditorTools
             MarsDiner.DivePhase.Current.DebugWarpToBoss();
         }
 
+        [MenuItem("Mars Diner/Debug/Warp To Next Landform", false, 107)]
+        static void DebugLand()
+        {
+            // 下潛中：輪流跳到山頂、山洞、山谷、石橋（v0.82）
+            if (MarsDiner.DivePhase.Current == null) { Debug.Log("[MarsDiner] 先進入下潛再用這個。"); return; }
+            MarsDiner.DivePhase.Current.DebugWarpLand();
+        }
+
         [MenuItem("Mars Diner/Debug/Spawn Crawler Nearby", false, 108)]
         static void DebugCrawler()
         {

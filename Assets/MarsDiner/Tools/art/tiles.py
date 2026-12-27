@@ -68,6 +68,12 @@ def wall(L, v):
     if L == 4: bits(im, v, 2, plus('#8a6ad8', '#34286a'))
     if L == 1: bits(im, v, 2, plus('#6ab0cc', '#2c5c74'))
     return im
+def snow(v):
+    """山頂的霜雪（v0.82）。"""
+    i = grid(30, v, '#e8f2ff', .5, 5, 0); im = img(i, ramp('#e4f0ff', .28)); bits(im, v + 5, 4, plus('#ffffff', '#f4faff')); return im
+def sunwall(L, v):
+    """露天峽谷的岩壁（v0.82）：一層一層的岩層，曬得到太陽，比洞穴亮。"""
+    B = ('#c49472', '#b8d6e2', '#7ea88e', '#8c7270', '#8a7cb6')[L]; R = ramp(B, .5); n = noise(130 + L, (9, 3)); y = np.arange(N)[:, None]; i = np.clip(np.round(2.8 + np.sin(y * 2 * np.pi / 16 + n * .7) * .9 + noise(140 + v, 3) * .35), 1, 5).astype(int); return img(i, R)
 def orebase(): i, g = stones(61, 0, 3); a = np.array(ramp('#6e5148', .8))[i]; a[g] = hx('#36241f'); return Image.fromarray(a.astype(np.uint8)).convert('RGBA')
 def ore(col, gem=False, lock=False, base=None):
     im = base or orebase(); c = Px(N, N)
@@ -228,7 +234,8 @@ def vtop(v): i = np.clip(np.round(2.6 + two(120, v, 4) * .6), 1, 4).astype(int);
 def build():
     A = art; W = lambda im, n: save(im, 'World', 'Tiles', n)
     for L in range(5):
-        for v in range(4): A(soil(L, v), 'L%d_soil_%d' % (L, v)); A(rock(L, v), 'L%d_rock_%d' % (L, v)); A(wall(L, v), 'L%d_wall_%d' % (L, v))
+        for v in range(4): A(soil(L, v), 'L%d_soil_%d' % (L, v)); A(rock(L, v), 'L%d_rock_%d' % (L, v)); A(wall(L, v), 'L%d_wall_%d' % (L, v)); A(sunwall(L, v), 'L%d_cliff_%d' % (L, v))
+    for v in (0, 1): A(snow(v), 'snow_%d' % v)      # v0.82 山頂的霜雪
     A(ore(F.ORE['iron']), 'ore'); A(ore(F.ORE['copper']), 'ore_copper'); A(icetile(), 'ice'); A(metal(), 'metal'); A(bedrock(), 'bedrock')
     for n, g in (('titanium', True), ('gold', False), ('rare', True)): b = rock(4, 1) if n == 'rare' else None; A(ore(F.ORE[n], g, False, b), 'ore_' + n); A(ore(F.ORE[n], g, True, rock(4, 1) if n == 'rare' else None), 'ore_%s_locked' % n)
     art(furrow(130, '#8a4e36'), 'farm_tilled'); art(furrow(130, '#54302a'), 'farm_wet'); A(checker('#8a4638', '#5e2e2a'), 'floor_checker')

@@ -75,7 +75,7 @@ namespace MarsDiner
                     byte t = dive.Cell(gx, gy);
                     if (t == DivePhase.EMPTY)
                     {
-                        if (gy >= DivePhase.SURF)
+                        if (dive.HasWall(gx, gy))
                         {
                             var wall = dive.WallTex(gx, gy);
                             Face(wall, new Vector3(x0, y0, BACK), new Vector3(x0, y1, BACK), new Vector3(x1, y1, BACK), new Vector3(x1, y0, BACK), Vector3.back,

@@ -136,6 +136,7 @@ def board(c): box(c, 0, 0, 68, 34, '#d8a868', 3, 4); [c.seg(6, y, 60, y, '#b8803
 def pearl(c): flat(c, 0, 0, 154, 48, '#7a5ab8'); flat(c, 2, 2, 152, 46, '#c8a8f4'); [c.fill(ell(12 + (i * 37) % 134, 8 + (i * 17) % 34, 3), '#f4e8ff', depth=2, line=False) for i in range(16)]
 def build():
     for n, (fn, w, h, _) in R.items(): c = Px(w, h, pad=True); fn(c); art(c.image(), n)
+    for n, o in (('s_rock_a', 'boulder'), ('s_rock_b', 'view_rock'), ('s_flag', 'mars_flag'), ('s_probe', 'probe_0'), ('s_rover', 'rover')): fn, w, h, _ = OBJ[o]; c = Px(w, h, pad=True); fn(c); art(c.image(), n)      # v0.82 地表的石頭、山頂的旗子、以前的探測器
     art(net(), 'd_net'); art(plain(), 'd_plain')
     for n, w, h, fn in (('n_counter', 96, 56, counter), ('n_ctop', 96, 50, ctop), ('n_wains', 48, 44, wains), ('n_pass', 212, 44, passtop), ('n_board', 68, 34, board), ('n_pearl', 154, 48, pearl)): art(tile(w, h, fn), n)
 if __name__ == '__main__': build()

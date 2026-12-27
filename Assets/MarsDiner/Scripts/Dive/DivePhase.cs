@@ -18,12 +18,11 @@ namespace MarsDiner
 #endif
     public partial class DivePhase : MonoBehaviour
     {
-        public const int COLS = 120; // v0.33 加寬（原本 64）
-        public const int ROWS = 90;
-        public const int SURF = 6;
+        public const int COLS = 240; // v0.33 加寬到 120、v0.82 再加倍
+        public const int ROWS = 118;
+        public const int SURF = 34;  // 地面（深度 0）那一列；上面的空間給高山（v0.82，原本 6）
         public const int METERS_PER_TILE = 2;
-        public const byte EMPTY = 0, SOIL = 1, ROCK = 2, ORE = 3, ICE = 4, BEDROCK = 5, COPPER = 6, TITANIUM = 7, GOLD = 8, RARE = 9;
-        const int AIRLOCK_LEFT = 1, AIRLOCK_RIGHT = 9;
+        public const byte EMPTY = 0, SOIL = 1, ROCK = 2, ORE = 3, ICE = 4, BEDROCK = 5, COPPER = 6, TITANIUM = 7, GOLD = 8, RARE = 9, SNOW = 10;
 
         // 火星重力低：跳得高、落得慢（數值與 Godot 版相同，換算成 1 格 = 1 單位）
         const float GRAVITY = 16.25f, MOVE_SPEED = 5.3f, JUMP_V = -11.25f, JET_ACCEL = 29.7f, JET_MAX_UP = -5.94f, MAX_FALL = 15f;
@@ -33,7 +32,7 @@ namespace MarsDiner
         static readonly Vector2 CR_SIZE = new Vector2(0.75f, 0.5f);
         static readonly Dictionary<byte, float> HARDNESS = new Dictionary<byte, float>
         {
-            { SOIL, 0.55f }, { ROCK, 1.7f }, { ORE, 1.3f }, { ICE, 0.8f },
+            { SOIL, 0.55f }, { SNOW, 0.35f }, { ROCK, 1.7f }, { ORE, 1.3f }, { ICE, 0.8f },
             { COPPER, 1.1f }, { TITANIUM, 2.4f }, { GOLD, 2.0f }, { RARE, 3.0f },
         };
         /// <summary>需要的雷射等級（0~3）：鈦 1、金與稀土 2（第 3 章任務就要稀土）。</summary>
@@ -240,7 +239,7 @@ namespace MarsDiner
                     {
                         int x = px + r * s, y = py + dy;
                         if (x < 1 || x >= COLS - 1 || y < 1 || y >= ROWS - 1) continue;
-                        if (y <= SURF + 1 && x <= AIRLOCK_RIGHT + 1) continue; // 不要放在氣閘裡（氣閘裡不能丟網）
+                        if (y <= SURF + 1 && x >= AIRLOCK_LEFT - 1 && x <= AIRLOCK_RIGHT + 1) continue; // 不要放在氣閘裡（氣閘裡不能丟網）
                         // v0.41：放一隻這一層還沒發現的生物（都發現了就隨機）
                         int L = LayerAt(Mathf.Max(0, py - SURF) * METERS_PER_TILE);
                         Species sp = null;
@@ -263,7 +262,7 @@ namespace MarsDiner
             for (int x = bx - 6; x <= bx - 1; x++)
                 for (int y = by - 3; y < by; y++)
                 {
-                    if (x < 1 || x >= COLS - 1 || y <= SURF || y >= ROWS - 1) continue;
+                    if (x < 1 || x >= COLS - 1 || y <= 2 || y >= ROWS - 1) continue;
                     if (grid[y * COLS + x] == BEDROCK) continue;
                     grid[y * COLS + x] = EMPTY;
                     RemoveDecor(x, y);
@@ -299,7 +298,7 @@ namespace MarsDiner
             BuildDrafts(); // v0.71 峽谷熱風
 
             oxygen = MaxOxy;
-            pPos = new Vector2(4f, SURF - P_SIZE.y - 0.01f);
+            pPos = new Vector2(OX + 4f, SURF - P_SIZE.y - 0.01f);
             player = Art.SpriteQuad("astro_idle", world);
             headlamp = Art.PointLight(player.transform, new Vector3(0, 0.9f, -0.6f), GameState.Hex("#b8ecff"), 7f, 0f, false);
             jetFlame = new GameObject("jet");
@@ -364,6 +363,7 @@ namespace MarsDiner
             {
                 case SOIL: return "L" + LayerAt((y - SURF) * METERS_PER_TILE) + "_soil_" + (h % 4);
                 case ROCK: return "L" + LayerAt((y - SURF) * METERS_PER_TILE) + "_rock_" + (h % 4);
+                case SNOW: return "snow_" + (h % 2);
                 case ORE: return "ore";
                 case ICE: return "ice";
                 case COPPER: return "ore_copper";
@@ -376,7 +376,7 @@ namespace MarsDiner
 
         public string WallTex(int x, int y)
         {
-            return "L" + LayerAt((y - SURF) * METERS_PER_TILE) + "_wall_" + (Hash(x, y) % 4);
+            return "L" + LayerAt((y - SURF) * METERS_PER_TILE) + (outdoor != null && Outdoor(x, y) ? "_cliff_" : "_wall_") + (Hash(x, y) % 4); // v0.82：露天的峽谷用曬得到太陽的岩壁
         }
 
         float Rand() { return (float)rng.NextDouble(); }
@@ -392,6 +392,7 @@ namespace MarsDiner
         {
             if (x < 1 || x >= COLS - 1 || y <= SURF + 3 || y >= ROWS - 1) return false;
             if (x >= AIRLOCK_LEFT - 1 && x <= AIRLOCK_RIGHT + 1 && y < SURF + 5) return false;
+            if (y <= surfTop[x] + 2) return false; // 不要把山谷的地面挖穿
             int L = LayerAt((y - SURF) * METERS_PER_TILE);
             int m = (y - SURF) * METERS_PER_TILE;
             return !(L >= 1 && m - LAYERS[L].Top < 4); // 不挖穿地層交界的岩盤帶
@@ -410,7 +411,7 @@ namespace MarsDiner
                 int top = RowOfMeters(LAYERS[L].Top) + 2;
                 int bot = L + 1 < LAYERS.Length ? RowOfMeters(LAYERS[L + 1].Top) - 1 : ROWS - 3;
                 if (bot <= top) continue;
-                int worms = 2 + rng.Next(3);
+                int worms = 4 + rng.Next(5);
                 for (int w = 0; w < worms; w++)
                 {
                     float x = rng.Next(4, COLS - 4), y = rng.Next(top, bot);
@@ -434,7 +435,7 @@ namespace MarsDiner
             }
 
             // 2) 大洞室：菌洞層、深淵層比較多
-            int rooms = 8 + rng.Next(6);
+            int rooms = 16 + rng.Next(11);
             for (int k = 0; k < rooms; k++)
             {
                 int cy = rng.Next(SURF + 10, ROWS - 4), cx = rng.Next(6, COLS - 6);
@@ -459,14 +460,14 @@ namespace MarsDiner
             }
 
             // 3) 豎井：熔岩層的直立裂谷，紅土層偶爾一條往下的捷徑
-            int shafts = 2 + rng.Next(4);
+            int shafts = 4 + rng.Next(7);
             for (int k = 0; k < shafts; k++)
             {
                 int L = rng.Next(2) == 0 ? 3 : 0;
                 int top = RowOfMeters(LAYERS[L].Top) + 2;
                 int len = 6 + rng.Next(10);
                 int sx = rng.Next(4, COLS - 5);
-                if (sx >= 10 && sx <= 16) sx += 8; // 避開起始坑道
+                if (sx >= OX + 10 && sx <= OX + 16) sx += 8; // 避開起始坑道
                 for (int y = top; y < top + len; y++)
                 {
                     Carve(sx, y); Carve(sx + 1, y);
@@ -509,14 +510,23 @@ namespace MarsDiner
 
         void Generate()
         {
+            GenerateGrid();
+            Populate();
+        }
+
+        void GenerateGrid()
+        {
             grid = new byte[COLS * ROWS];
+            ShapeSurface(); // v0.82
             float ox1 = Rand() * 1000f, oy1 = Rand() * 1000f, ox2 = Rand() * 1000f, oy2 = Rand() * 1000f;
             for (int y = 0; y < ROWS; y++)
                 for (int x = 0; x < COLS; x++)
                 {
                     byte t = EMPTY;
-                    if (y == ROWS - 1 || ((x == 0 || x == COLS - 1) && y >= SURF)) t = BEDROCK;
-                    else if (y >= SURF)
+                    if (y == ROWS - 1 || ((x == 0 || x == COLS - 1) && y >= surfTop[x])) t = BEDROCK;
+                    else if (Outdoor(x, y)) t = EMPTY;
+                    else if (y < SURF + 3) t = SurfaceCell(x, y); // v0.82 山和地面
+                    else
                     {
                         float d = (y - SURF) / (float)(ROWS - SURF);
                         // Perlin 雜訊挖洞穴：每層形狀不同（v0.32）
@@ -525,7 +535,7 @@ namespace MarsDiner
                         Vector2 f = CAVE_FREQ[LL];
                         float n = (Mathf.PerlinNoise(ox1 + x * f.x, oy1 + y * f.y) - 0.5f) * 2f
                                   + (Mathf.PerlinNoise(ox2 + x * 0.05f, oy2 + y * 0.05f) - 0.5f);
-                        if (y > SURF + 3 && n > CAVE_THRESH[LL] - d * 0.2f) t = EMPTY;
+                        if (y > SURF + 3 && y > surfTop[x] + 2 && n > CAVE_THRESH[LL] - d * 0.2f) t = EMPTY;
                         else
                         {
                             t = Rand() < 0.1f + d * 0.75f ? ROCK : SOIL;
@@ -541,14 +551,14 @@ namespace MarsDiner
                             {
                                 switch (L)
                                 {
-                                    case 0: if (r < 0.045f) t = COPPER; else if (r < 0.14f) t = ORE; break;
+                                    case 0: if (r < 0.045f) t = COPPER; else if (r < 0.14f) t = ORE; else if (r < 0.175f) t = ICE; break;
                                     case 1: if (r < 0.03f) t = TITANIUM; else if (r < 0.08f) t = COPPER; else if (r < 0.12f) t = ORE; else if (r < 0.2f) t = ICE; break;
                                     case 2: if (r < 0.02f) t = GOLD; else if (r < 0.065f) t = TITANIUM; else if (r < 0.095f) t = ORE; break;
                                     case 3: if (r < 0.012f) t = RARE; else if (r < 0.057f) t = GOLD; else if (r < 0.082f) t = TITANIUM; break;
                                     default: if (r < 0.03f) t = RARE; else if (r < 0.065f) t = GOLD; break;
                                 }
                             }
-                            else if (y > SURF + 2 && r > 0.96f) t = ICE;
+                            else if (y > SURF + 2 && r > 1.25f) t = ICE;
                         }
                     }
                     grid[y * COLS + x] = t;
@@ -557,10 +567,15 @@ namespace MarsDiner
             if (Lake) CarveLake(); // v0.70 湖水
             if (Canyon) CarveDrafts(); // v0.71 熱風
             AddVeins();
+            CarveMountains(); // v0.82 山洞
             for (int x = AIRLOCK_LEFT; x <= AIRLOCK_RIGHT; x++) grid[SURF * COLS + x] = BEDROCK; // 居住艙金屬地基
             for (int y = SURF; y < SURF + 9; y++)
-                for (int x = 12; x < 15; x++) grid[y * COLS + x] = EMPTY; // 起始坑道
+                for (int x = OX + 12; x < OX + 15; x++) grid[y * COLS + x] = EMPTY; // 起始坑道
 
+        }
+
+        void Populate()
+        {
             for (int y = SURF + 6; y < ROWS - 1; y++)
                 for (int x = 1; x < COLS - 1; x++)
                 {
@@ -587,13 +602,15 @@ namespace MarsDiner
                 if (CanPlace(sp, x, y)) crawlers.Add(MakeCreature(sp, x, y));
             }
 
+            FillSurface(); // v0.82 山洞和山頂的東西
+
             // 最深處的 Boss（v0.63：每個潛點不同）
             SpawnBoss();
             SpawnLayerBosses(); // v0.64 第 1～4 章
             PlaceQuestItems();
 
             // 遺落的補給箱（v0.33）：藏在洞穴地上，碰到就打開
-            int crates = 5 + rng.Next(4), ctries = 0;
+            int crates = 8 + rng.Next(5), ctries = 0;
             while (crates > 0 && ctries++ < 4000)
             {
                 int x = rng.Next(3, COLS - 3), y = rng.Next(SURF + 10, ROWS - 2);
@@ -743,20 +760,22 @@ namespace MarsDiner
         {
             var bg = new GameObject("backdrop").transform;
             bg.SetParent(world, false);
-            Layer(bg, "sky_bg", 60f + (COLS - 64), 220f, 110f, -SURF - 30f, false);
-            Layer(bg, "mesa_0", 45f + (COLS - 64), 180f, 90f, -SURF - 22.5f, true);
-            Layer(bg, "mesa_1", 30f + (COLS - 64), 140f, 70f, -SURF - 12f, true);
-            Layer(bg, "mesa_2", 16f + (COLS - 64), 110f, 55f, -SURF - 5f, true);
+            Layer(bg, "sky_bg", 60f + FAR, 220f, 110f, -SURF - 30f, false);
+            Layer(bg, "mesa_0", 45f + FAR, 180f, 90f, -SURF - 22.5f, true);
+            Layer(bg, "mesa_1", 30f + FAR, 140f, 70f, -SURF - 12f, true);
+            Layer(bg, "mesa_2", 16f + FAR, 110f, 55f, -SURF - 5f, true);
         }
+
+        const float FAR = 56f; // 遠景離多遠（跟地圖寬度無關）
 
         void Layer(Transform parent, string tex, float z, float w, float h, float bottom, bool cutout)
         {
-            for (int i = -1; i <= 1; i++) // v0.80：左右各接一張鏡射的，飛高、走到最邊邊才不會看到山被切掉
+            for (int i = -2; i <= 2; i++) // v0.80：左右各接一張鏡射的，飛高、走到最邊邊才不會看到山被切掉
             {
                 var go = new GameObject(tex);
                 go.transform.SetParent(parent, false);
                 go.transform.localPosition = new Vector3(COLS / 2f + i * w, bottom, z);
-                go.AddComponent<MeshFilter>().sharedMesh = Art.Quad(w, h, i != 0);
+                go.AddComponent<MeshFilter>().sharedMesh = Art.Quad(w, h, i % 2 != 0);
                 var mr = go.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = Art.Glow(tex, Color.white, 1f, cutout);
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -769,7 +788,7 @@ namespace MarsDiner
         {
             var h = new GameObject("habitat").transform;
             h.SetParent(world, false);
-            h.localPosition = new Vector3(0, -SURF, 1.35f);
+            h.localPosition = new Vector3(OX, -SURF, 1.35f);
             Art.Stand("d_hab", h, new Vector3(4.78f, 0, 0));
             Art.Stand("d_lamp", h, new Vector3(2.45f, 2.6f, -0.02f), 2.6f).gameObject.AddComponent<Blinker>();
             for (int i = 0; i < 2; i++) Art.Stand("d_solar", h, new Vector3(9.1f + i * 1.15f, 0, 0.2f));
@@ -783,8 +802,8 @@ namespace MarsDiner
         {
             var col = new GameObject("colony").transform;
             col.SetParent(world, false);
-            float deep = COLS - 64 + 16f; // 平原一路鋪到最近的山腳，中間不留縫
-            Art.Box(col, new Vector3(COLS / 2f, -SURF - 0.5f, TerrainChunk.BACK + deep / 2f), new Vector3(COLS + 220f, 1f, deep),
+            float deep = FAR + 16f; // 平原一路鋪到最近的山腳，中間不留縫
+            Art.Box(col, new Vector3(COLS / 2f, -SURF - 0.5f, TerrainChunk.BACK + 0.08f + deep / 2f), new Vector3(COLS + 220f, 1f, deep),
                 Art.Solid(GameState.Hex("#b5653c"), 0.1f), "plain");
             float wide = COLS + 220f; // 上面鋪一層沙地的像素紋路（一張圖 4 格）
             var sand = new Material(Art.Lit("d_plain", false, true));
@@ -801,11 +820,13 @@ namespace MarsDiner
             {
                 var site = new GameObject("site_" + order[i]).transform;
                 site.SetParent(col, false);
-                site.localPosition = new Vector3(19f + i * 7f, -SURF, 6f);
+                site.localPosition = new Vector3(OX + SITE_X[i], -SURF, 6f);
                 if (GameState.Has(order[i])) BuildBuilding(order[i], site);
                 else Art.Stand("d_plot", site, Vector3.zero);
             }
         }
+
+        static readonly float[] SITE_X = { 18f, 25f, -5f, -12f, 32f, -19f }; // 分在氣閘左右兩邊
 
         void BuildBuilding(string id, Transform s)
         {
@@ -862,7 +883,7 @@ namespace MarsDiner
             {
                 time += Time.deltaTime;
                 UpdateVisuals();
-                FollowCamera(new Vector3(9f, -SURF + 2.2f, 0), true);
+                FollowCamera(new Vector3(OX + 9f, -SURF + 2.2f, 0), true);
                 return;
             }
             if (ended || GameManager.Blocked || DiscoveryCard.Open || BestiaryPanel.IsOpen || ElevatorPanel.IsOpen) return;
@@ -899,7 +920,7 @@ namespace MarsDiner
                     return 0;
                 };
             UpdateTutorial(depthM);
-            if (center.x > AIRLOCK_RIGHT + 2 || depthCells > 0) leftBase = true;
+            if (center.x > AIRLOCK_RIGHT + 2 || center.x < AIRLOCK_LEFT - 1 || depthCells > 0) leftBase = true;
 
             float drain = 1f;
             float depthRatio = Mathf.Clamp01(depthCells / (float)(ROWS - SURF));
@@ -946,14 +967,15 @@ namespace MarsDiner
             UpdateTaskHud();
             if (DiveSite.Main) { UpdateStations(); UpdateGate(); }
             else if (Keys.ElevatorPressed) ShowMsg("中繼信標只能架在赤岩地底。", 2f);
-            if (!torchTip && depthCells >= 4 && torches.Count == 0)
+            bool sky = Outdoor(Mathf.FloorToInt(center.x), Mathf.FloorToInt(center.y));
+            if (!torchTip && !sky && depthCells >= -6 && light[Idx(Mathf.Clamp(Mathf.FloorToInt(center.x), 0, COLS - 1), Mathf.Clamp(Mathf.FloorToInt(center.y), 0, ROWS - 1))] < 0.65f && torches.Count == 0)
             {
                 torchTip = true;
                 ShowMsg("好暗！用" + Ui.Key("滑鼠右鍵") + "（或 " + Ui.Key("F") + "）插火把照亮洞穴。火把可以在補給站買。", 4.5f);
             }
 
             // 越深越暗、頭燈越亮
-            float dk = Mathf.Clamp01(depthCells / 18f);
+            float dk = sky ? 0f : Mathf.Clamp01(depthCells / 18f);
             // 黑暗改由光照圖處理；環境光只稍微偏向該層色調，火把照到的地方才看得清楚
             GameManager.I.SetAmbient(Color.Lerp(GameState.Hex("#8a6a5e"), Color.Lerp(LAYERS[Mathf.Max(layer, 0)].Dark, GameState.Hex("#a89aa0"), 0.55f), dk));
             headlamp.intensity = Mathf.MoveTowards(headlamp.intensity, inWater ? 1.6f : 0f, dt * 3f); // v0.33：主角沒有光源，要靠火把；v0.70：湖水會發微光
@@ -1456,7 +1478,7 @@ namespace MarsDiner
 
         void SnapCamera()
         {
-            var c = Demo ? new Vector3(9f, -SURF + 2.2f, 0) : new Vector3(pPos.x, -pPos.y, 0);
+            var c = Demo ? new Vector3(OX + 9f, -SURF + 2.2f, 0) : new Vector3(pPos.x, -pPos.y, 0);
             cam.transform.position = CamTarget(c);
         }
 
@@ -1569,22 +1591,30 @@ namespace MarsDiner
             if (v > light[i]) light[i] = v;
         }
 
+        int lx0, lx1, ly0, ly1;
+
         void ComputeLight()
         {
-            System.Array.Clear(light, 0, light.Length);
-            // 日光：地表以上全亮，從洞口往下照，越深越弱（約 12 格後就照不到）
-            for (int x = 0; x < COLS; x++)
-                for (int y = 0; y < ROWS; y++)
+            // v0.82：地圖變大了，只算玩家附近（畫面看得到的範圍再多一圈）
+            int pcx = Mathf.FloorToInt(pPos.x), pcy = Mathf.FloorToInt(pPos.y);
+            lx0 = Mathf.Clamp(pcx - 46, 0, COLS - 1); lx1 = Mathf.Clamp(pcx + 46, 0, COLS - 1);
+            ly0 = Mathf.Clamp(pcy - 28, 0, ROWS - 1); ly1 = Mathf.Clamp(pcy + 28, 0, ROWS - 1);
+            for (int y = ly0; y <= ly1; y++) System.Array.Clear(light, y * COLS + lx0, lx1 - lx0 + 1);
+            // 日光：露天的地方全亮，從洞口往下照，越深越弱（約 12 格後就照不到）
+            for (int x = lx0; x <= lx1; x++)
+            {
+                for (int y = ly0; y <= ly1; y++) if (outdoor[Idx(x, y)]) light[Idx(x, y)] = 1f;
+                for (int y = surfTop[x]; y <= ly1; y++)
                 {
-                    if (y < SURF) { light[Idx(x, y)] = 1f; continue; }
                     if (grid[Idx(x, y)] != EMPTY) break;
-                    float sun = 1f - (y - SURF) * 0.08f;
+                    float sun = 1f - (y - surfTop[x] + 1) * 0.08f;
                     if (sun <= 0f) break;
-                    light[Idx(x, y)] = sun;
+                    if (y >= ly0) light[Idx(x, y)] = sun;
                 }
+            }
             foreach (var kv in torches) AddLight(kv.Key % COLS, kv.Key / COLS, 1f);
             if (Lake) // v0.70：湖水自己會發一點微光，遠處的岩島看得到輪廓
-                for (int i = WaterRow * COLS; i < light.Length; i++) if (grid[i] == EMPTY) light[i] = Mathf.Max(light[i], 0.2f);
+                for (int y = Mathf.Max(WaterRow, ly0); y <= ly1; y++) for (int x = lx0; x <= lx1; x++) { int i = Idx(x, y); if (grid[i] == EMPTY) light[i] = Mathf.Max(light[i], 0.2f); }
             for (int k = glowSources.Count - 1; k >= 0; k--)
             {
                 var g = glowSources[k];
@@ -1599,8 +1629,8 @@ namespace MarsDiner
             // 兩輪「正掃＋反掃」把光往四周擴散（8 方向，斜角衰減 ×1.41）
             for (int it = 0; it < 2; it++)
             {
-                for (int y = 0; y < ROWS; y++)
-                    for (int x = 0; x < COLS; x++)
+                for (int y = ly0; y <= ly1; y++)
+                    for (int x = lx0; x <= lx1; x++)
                     {
                         int i = Idx(x, y);
                         if (x > 0) Relax(i, i - 1, 1f);
@@ -1611,8 +1641,8 @@ namespace MarsDiner
                             if (x < COLS - 1) Relax(i, i - COLS + 1, 1.41f);
                         }
                     }
-                for (int y = ROWS - 1; y >= 0; y--)
-                    for (int x = COLS - 1; x >= 0; x--)
+                for (int y = ly1; y >= ly0; y--)
+                    for (int x = lx1; x >= lx0; x--)
                     {
                         int i = Idx(x, y);
                         if (x < COLS - 1) Relax(i, i + 1, 1f);
@@ -1636,15 +1666,18 @@ namespace MarsDiner
             for (int py = 0; py < ROWS; py++)
             {
                 int y = ROWS - 1 - py; // 貼圖由下往上，格子由上往下
+                if (y < ly0 || y > ly1) continue;
                 for (int px = 0; px < W; px++)
                 {
                     int x = px - DARK_PAD;
-                    float l = x >= 0 && x < COLS ? light[Idx(x, y)] : (y < SURF ? 1f : 0f);
+                    if (x >= 0 && x < COLS && (x < lx0 || x > lx1)) continue;
+                    float l = x >= 0 && x < COLS ? light[Idx(x, y)] : (y < SURF - 18 ? 1f : 0f);
                     if (x >= 0 && x < COLS)
                     {
                         int si = Idx(x, y);
                         if (l > 0.3f) seen[si] = 0.24f;
                         if (seen[si] > l) l = seen[si];
+                        if (y < SURF && l < 0.62f && grid[si] != EMPTY) l = 0.62f; // 山的外形遠遠就看得到，洞裡才是暗的
                     }
                     float a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(l / 0.8f));
                     darkPx[py * W + px] = new Color32(4, 2, 8, (byte)Mathf.RoundToInt(a * 255f));
@@ -1739,7 +1772,7 @@ namespace MarsDiner
                 cell = new Vector2Int(Mathf.FloorToInt(m.x), Mathf.FloorToInt(m.y));
             }
             else cell = new Vector2Int(Mathf.FloorToInt(pPos.x + P_SIZE.x / 2), Mathf.FloorToInt(pPos.y + P_SIZE.y / 2)); // F：插在腳邊
-            if (cell.x < 1 || cell.x >= COLS - 1 || cell.y <= SURF || cell.y >= ROWS - 1) return;
+            if (cell.x < 1 || cell.x >= COLS - 1 || cell.y < 1 || cell.y >= ROWS - 1 || Outdoor(cell.x, cell.y)) return;
             int key = Idx(cell.x, cell.y);
             GameObject t;
             if (torches.TryGetValue(key, out t))
@@ -1859,7 +1892,7 @@ namespace MarsDiner
             string goal = "今晚的食材 " + Ui.C(food + "／5") + (ore > 0 ? "　礦 " + Ui.C(ore + "") : "");
             string[] text =
             {
-                "往右走出氣閘　" + Ui.Key(Keys.Name("right")),
+                "往左或往右走出氣閘　" + Ui.Key(Keys.Name("left")) + Ui.Key(Keys.Name("right")),
                 "跳進旁邊的洞，或按住 " + Ui.Key(Keys.Name("fire")) + " 自己往下挖",
                 "按住 " + Ui.Key(Keys.Name("fire")) + " 對準方塊：灰點是鐵礦、藍白色是冰晶",
                 "撿香菇、挖冰晶，都是今晚的菜！　" + goal,
@@ -1884,11 +1917,18 @@ namespace MarsDiner
             oxyLabel.text = "氧氣 " + Ui.Y(Mathf.CeilToInt(oxygen) + "") + " / " + (int)mx + " 秒";
             bool low = oxygen < mx * 0.25f;
             oxyFill.color = low ? ((time % 0.5f) < 0.25f ? GameState.Hex("#ff5a4a") : GameState.Hex("#ff9a3a")) : GameState.Hex("#4fb4ff");
+            int up = SURF - Mathf.FloorToInt(pPos.y + P_SIZE.y + 0.05f);
             string zone = depthM > 0 ? LAYERS[Mathf.Max(layer, 0)].Name : (DiveSite.Main ? "地表" : (DiveSite.Current.Name.Length > 5 ? "\n" : "") + DiveSite.Current.Name); // 名字太長就換行
+            var under = pPos + P_SIZE / 2;
+            bool open = Outdoor(Mathf.FloorToInt(under.x), Mathf.FloorToInt(under.y));
+            if (up > 1) zone = open ? "地表" : "山洞裡"; // 高度那行比較長，潛點名字會超出面板
+            else if (depthM > 0 && open) zone = "峽谷";
             if (inWater) zone = "湖水裡";
             if (!inWater && depthM > 0 && layer > 0 && (HazardDrain(layer) > 0 || (layer == 2 && GameState.SuitRating < 30)))
                 zone += "\n" + Ui.C("！危險：" + LAYERS[layer].Hazard);
-            depthLabel.text = "深度：" + Ui.Y(depthM + "") + "公尺" + (zone.StartsWith("\n") ? "" : "｜") + zone;
+            depthLabel.text = (up > 1 ? "高度：+" + Ui.Y(up * METERS_PER_TILE + "") : "深度：" + Ui.Y(depthM + "")) + "公尺" + (zone.StartsWith("\n") ? "" : "｜") + zone;
+            string way = WayHome();
+            if (way != "") depthLabel.text += "\n<size=18>" + way + "</size>"; // v0.82：氣閘在中間，左右都要找得到路
             bagLabel.text = "背包：" + Ui.Y(BagCount() + "") + "/" + GameState.BagCapacity;
             bagItems.text = bag.Count > 0 ? GameState.ItemsText(bag) : "";
             bagItems.gameObject.SetActive(bag.Count > 0);
@@ -1916,7 +1956,7 @@ namespace MarsDiner
             if (low && msgT <= 0 && !InAirlock()) { ShowMsg("氧氣不足！快回氣閘！", 1.5f); Sfx.Play("alarm", 0.6f, 1f, 3f); }
 
             if (InAirlock())
-                hintLabel.text = (leftBase ? Ui.Key("E") + " 返回基地，結束今天的探勘" : "往右走出氣閘，開始探勘 →　" + Ui.Key("A/D") + " 移動") +
+                hintLabel.text = (leftBase ? Ui.Key("E") + " 返回基地，結束今天的探勘" : "← 走出氣閘，兩邊都可以探勘 →　" + Ui.Key("A/D") + " 移動") +
                                  (Elevator.Count > 0 && DiveSite.Main ? "｜" + Ui.Key("T") + " 信標傳送" : "");
             else if (AtGate())
                 hintLabel.text = Ui.Key("E") + " 走進石門，去晶語族村落（結束今天的探勘）";

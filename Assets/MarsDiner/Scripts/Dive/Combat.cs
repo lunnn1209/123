@@ -68,7 +68,7 @@ namespace MarsDiner
         /// <summary>雷射打不到那麼遠：提醒一下，不要讓人一直按著不知道為什麼。</summary>
         void TooFar(Vector2 target, bool hit, float dt)
         {
-            if (hit || target.y < SURF - 1) { farT = 0; return; }
+            if (hit || Outdoor(Mathf.FloorToInt(target.x), Mathf.FloorToInt(target.y))) { farT = 0; return; }
             float d = Vector2.Distance(target, pPos + P_SIZE / 2);
             farT = d > LASER_RANGE + 0.6f ? farT + dt : 0;
             if (farT < 0.45f) return;

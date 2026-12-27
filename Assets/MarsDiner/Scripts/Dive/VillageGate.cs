@@ -22,7 +22,7 @@ namespace MarsDiner
         void CarveGate()
         {
             if (!Village.GateOpen) return;
-            foreach (int x in new[] { 84, 66, 100, 48, 30 }) // 避開玩家自己架的信標
+            foreach (int x in new[] { OX + 42, OX - 46, OX + 66, OX - 70, OX + 20 }) // 避開玩家自己架的信標
             {
                 bool clash = false;
                 for (int i = 0; i < Elevator.Count; i++)

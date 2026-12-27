@@ -38,6 +38,13 @@ namespace MarsDiner
         /// <summary>舊存檔（v0.49～v0.60 固定中繼站）：啟用過幾站就退幾個信標。</summary>
         public static void Migrate()
         {
+            // v0.82：地圖加大、氣閘移到中間，以前架好的信標跟著搬（離氣閘一樣遠、一樣深）
+            if (GameState.Flag("eb_v82") == 0)
+            {
+                GameState.Flags["eb_v82"] = 1;
+                for (int i = 0; i < Count; i++)
+                    GameState.Flags["eb_" + i] = (Row(i) + DivePhase.SURF - 6) * 1000 + Mathf.Clamp(X0(i) + DiveSite.All[0].AirX, 1, DivePhase.COLS - 1 - W);
+            }
             if (GameState.Flag("eb_migrated") > 0) return;
             GameState.Flags["eb_migrated"] = 1;
             int n = 0;
@@ -149,7 +156,7 @@ namespace MarsDiner
         void TeleportTo(int i)
         {
             Sfx.Play("jet", 0.7f, 0.8f);
-            if (i < 0) pPos = new Vector2(4f, SURF - P_SIZE.y - 0.01f);
+            if (i < 0) pPos = new Vector2(OX + 4f, SURF - P_SIZE.y - 0.01f);
             else pPos = new Vector2(Elevator.X0(i) + Elevator.W / 2f, Elevator.Row(i) - P_SIZE.y - 0.01f);
             pVel = Vector2.zero;
             leftBase = true;

@@ -22,9 +22,9 @@ namespace MarsDiner
         {
             drafts.Clear();
             int tries = 0;
-            while (drafts.Count < 7 && tries++ < 400)
+            while (drafts.Count < 13 && tries++ < 700)
             {
-                int h = 9 + rng.Next(9), x = rng.Next(18, COLS - 9), y = rng.Next(RowOfMeters(16), RowOfMeters(128) - h);
+                int h = 9 + rng.Next(9), x = rng.Next(8, COLS - 9), y = rng.Next(RowOfMeters(16), RowOfMeters(128) - h);
                 var r = new RectInt(x, y, 3, h);
                 bool near = false;
                 foreach (var o in drafts) if (Mathf.Abs(o.x - x) < 13 && y < o.yMax + 4 && y + h > o.y - 4) { near = true; break; }
